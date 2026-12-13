@@ -583,8 +583,8 @@ function siteNear(px,py,dmin,dmax,way){
  let best=null,bs=0;
  for(let t=0;t<60;t++){const a=Math.random()*Math.PI*2,d=rnd(dmin,dmax),x=Math.round(px+Math.cos(a)*d),y=Math.round(py+Math.sin(a)*d);
   if(x<4||y<4||x>M-5||y>M-5)continue;const i=y*M+x;if(!(ter[i]===2||ter[i]===3||ter[i]===1)||!fits(i))continue;
-  if(S.set.some(o=>!o.dead&&Math.hypot(o.x-x,o.y-y)<11))continue;
-  let sc=1,feat='plain',sea=0;for(let k=0;k<16;k++){const j=Math.round(y+rnd(-3,3))*M+Math.round(x+rnd(-3,3));if(j<0||j>=N)continue;if(riv[j]){sc+=1.2;if(feat!=='coast')feat='river'}else if(ter[j]===0){sea=1;sc+=way==='sea'?3:1.6;feat='coast'}else if(tree[j]){sc+=way==='wood'?1.2:.3;if(feat==='plain')feat='forest'}else if(ter[j]===2)sc+=way==='farm'?.6:.3;else if(elev[j]>=7&&feat==='plain')feat='hills'}
+  let nd=99;for(const o of S.set)if(!o.dead){const d=Math.hypot(o.x-x,o.y-y);if(d<nd)nd=d}if(nd<11)continue;
+  let sc=1+Math.min(2.5,(nd-11)/7),feat='plain',sea=0;for(let k=0;k<16;k++){const j=Math.round(y+rnd(-3,3))*M+Math.round(x+rnd(-3,3));if(j<0||j>=N)continue;if(riv[j]){sc+=1.2;if(feat!=='coast')feat='river'}else if(ter[j]===0){sea=1;sc+=way==='sea'?3:1.6;feat='coast'}else if(tree[j]){sc+=way==='wood'?1.2:.3;if(feat==='plain')feat='forest'}else if(ter[j]===2)sc+=way==='farm'?.6:.3;else if(elev[j]>=7&&feat==='plain')feat='hills'}
   if(sc>bs){bs=sc;best=[x,y,feat]}}
  return best;
 }
@@ -598,7 +598,8 @@ function newTribe(x,y,par){
 }
 function newTown(x,y,pop,t){const s={id:S.nid++,name:S.tribes[t].sp?mkNameSp(S.tribes[t].sp):mkName(),x,y,pop,t,born:S.year,fields:0,unrest:0,dead:false,nh:0,nf:0,mon:0,mill:0,fort:0,links:[],cap:pop*2,bless:0};S.set.push(s);for(let k=0;k<Math.ceil(pop/HP[tE(s)]);k++)if(build(s,'home'))s.nh++;return s}
 function found(s){
- const tr=tribeOf(s),Ee=tr.E,p=siteNear(s.x,s.y,11,(tr.way==='sea'?20:14)+Ee*2,tr.way);if(!p)return;
+ if(S.heir&&!tribeOf(s).sp)return;
+ const tr=tribeOf(s),Ee=tr.E,far0=Ee>=2&&Math.random()<.3+Ee*.04,p=far0?siteNear(s.x,s.y,16,28+Ee*4,tr.way)||siteNear(s.x,s.y,11,16+Ee*3,tr.way):siteNear(s.x,s.y,11,(tr.way==='sea'?20:16)+Ee*3,tr.way);if(!p)return;
  let t=s.t;const far=Math.hypot(p[0]-s.x,p[1]-s.y)>17;
  if(far&&Math.random()<.35&&liveTribes()<12)t=newTribe(p[0],p[1],tr);
  s.pop-=6;const n=newTown(p[0],p[1],6,t);
@@ -607,9 +608,10 @@ function found(s){
  if(liveMode)for(let k=0;k<3;k++)agents.push(mkAgent(s,{tx:n.x,ty:n.y,job:'mig',to:n.id,w:0}));
 }
 function voyage(s){
- const tr=tribeOf(s),home=comp[s.y*M+s.x],R=30+tr.E*6+(tr.way==='sea'?20:0);let best=null;
- for(let t=0;t<120&&!best;t++){const x=Math.floor(rnd(5,M-5)),y=Math.floor(rnd(5,M-5)),i=y*M+x;if(comp[i]===home||!fits(i)||Math.hypot(x-s.x,y-s.y)>R)continue;
-  if(S.set.some(o=>!o.dead&&Math.hypot(o.x-x,o.y-y)<11))continue;let w=0;for(let k=0;k<12;k++){const j=Math.round(y+rnd(-2,2))*M+Math.round(x+rnd(-2,2));if(j>=0&&j<N&&ter[j]===0)w++}if(w>=2)best=[x,y]}
+ if(S.heir&&!tribeOf(s).sp)return;
+ const tr=tribeOf(s),home=comp[s.y*M+s.x],R=30+tr.E*12+(tr.way==='sea'?24:0);let best=null,bsc=-1;
+ for(let t=0;t<160;t++){const x=Math.floor(rnd(5,M-5)),y=Math.floor(rnd(5,M-5)),i=y*M+x;if(comp[i]===home||!fits(i)||Math.hypot(x-s.x,y-s.y)>R)continue;
+  let nd=99;for(const o of S.set)if(!o.dead){const d=Math.hypot(o.x-x,o.y-y);if(d<nd)nd=d}if(nd<11)continue;let w=0;for(let k=0;k<12;k++){const j=Math.round(y+rnd(-2,2))*M+Math.round(x+rnd(-2,2));if(j>=0&&j<N&&ter[j]===0)w++}if(w<2)continue;const sc=Math.min(nd,40)+(S.set.every(o=>o.dead||comp[o.y*M+o.x]!==comp[i])?25:0)+Math.random()*8;if(sc>bsc){bsc=sc;best=[x,y]}}
  if(!best)return;
  let t=s.t;const isl=S.set.every(o=>o.dead||comp[o.y*M+o.x]!==comp[best[1]*M+best[0]]);
  if(Math.random()<.45&&liveTribes()<12)t=newTribe(best[0],best[1],tr);
@@ -665,8 +667,8 @@ function yearStep(){
   if(Ee>=8&&!s.mill&&Math.random()<.05){const b=build(s,'wind');if(b)s.mill=b.id}
   if(w==='war'&&Ee>=2&&!s.fort&&s.pop>16&&Math.random()<.06){const b=build(s,'fort');if(b)s.fort=b.id}
   if(Math.random()<Math.min(.8,s.pop*.004*(Ee>=4&&Ee<=7?1.3:Ee>=8?.5:1)*(w==='wood'?.3:1)))cutTree(s);
-  if(s.pop>16&&s.pop>.75*cap&&Math.random()<.006*(.5+Ee*.3)*(w==='sea'?1.6:1)*Math.max(0,1-L.length/32))found(s);
-  if(Ee>=(w==='sea'?1:2)&&s.pop>18&&n.w>0&&Math.random()<.003*(w==='sea'?3:1)*Math.max(0,1-L.length/32))voyage(s);
+  if(s.pop>16&&s.pop>.75*cap&&Math.random()<.006*(.5+Ee*.3)*(w==='sea'?1.6:1)*Math.max(0,1-L.length/56)*(L.some(o=>o!==s&&Math.hypot(o.x-s.x,o.y-s.y)<15)?1:2))found(s);
+  if(Ee>=(w==='sea'?1:2)&&s.pop>18&&n.w>0&&Math.random()<.003*(w==='sea'?3:1)*(1+Ee*.15)*Math.max(0,1-L.length/56))voyage(s);
   if(Ee>=2&&Math.random()<.05)link(s);
   if(Ee>=2&&n.w>0&&Math.random()<(w==='sea'?.05:.02))seaLink(s);
   if(s.pop<2)abandon(s);
@@ -740,7 +742,7 @@ const SPN={lizard:'lizard folk',roach:'cockroach folk',alien:'visitors',robot:'m
 const SPSYL={robot:['unit','ax','zero','ion','kr','vex','tron','ix','one'],lizard:['ss','ka','rakh','zi','ssa','th','ix','ur','sith','kha'],roach:['kk','tch','ik','ch','tk','ri','kz','chi','tik'],alien:['ae','lu','vy','oon','iel','sy','qua','nn']};
 const mkNameSp=sp=>cap1(pick(SPSYL[sp])+pick(SPSYL[sp])+(Math.random()<.4?pick(SPSYL[sp]):''));
 let FSP=0;
-const BIGT=new Set(['The Sky Tears Open','The Grey Tide','They Came From the Stars','The End of the World','The Long Peace','The Ascension','A New Dawn','A Star Fell','The Mountain Woke','The Great Flood','The Seas Rise','The Long Cold','The Great Thaw','The Machines Wake Up','They Left for the Stars','Something in the Deep','The Portal','Gone','A Tower to Heaven','The Tower Falls','Visitors','The World Warms','Land Bridges','The Land Splits','A New Island','The Plates Move']);
+const BIGT=new Set(['The Lizard Folk','The Cockroach Folk','The Machines Inherit','A New World','The Sky Tears Open','The Grey Tide','They Came From the Stars','The End of the World','The Long Peace','The Ascension','A New Dawn','A Star Fell','The Mountain Woke','The Great Flood','The Seas Rise','The Long Cold','The Great Thaw','The Machines Wake Up','They Left for the Stars','Something in the Deep','The Portal','Gone','A Tower to Heaven','The Tower Falls','Visitors','The World Warms','Land Bridges','The Land Splits','A New Island','The Plates Move']);
 function event(title,tx,s,big){big=big||BIGT.has(title);log(tx,4,title);banner(title,tx,s,!big);if(big&&alertFn&&liveMode&&!pend&&(document.hidden||!document.hasFocus()||document.body.classList.contains('wall')))alertFn((title+': '+tx).slice(0,300))}
 function bigSite(c,R=5){
  for(let t=0;t<50;t++){const x=Math.round(c.x+rnd(-R,R)),y=Math.round(c.y+rnd(-R,R)),i=y*M+x;const foot=[];let ok=x>1&&y>1&&x<M-2&&y<M-2;
@@ -774,10 +776,18 @@ function nukeWar(L){
  return true;
 }
 function spawnMutants(){
- const c=[];for(let k=0;k<400;k++){const i=Math.floor(Math.random()*N);if(fall[i]>90&&ter[i]>=1&&ter[i]<=3&&!occ[i]&&!riv[i])c.push(i)}if(!c.length)return;
- const i=pick(c),sp=Math.random()<.5?'lizard':'roach',ti=spTribe(sp,i%M,(i/M)|0,0,sp==='roach'?'farm':pick(['war','build','learn']));
- FSP=1;const s=newTown(i%M,(i/M)|0,8,ti);FSP=0;S.mutDone=1;
- event(sp==='lizard'?'The Lizard Folk':'The Cockroach Folk',sp==='lizard'?`In the glowing ruins, something new has learned to make fire. The lizard folk, the ${S.tribes[ti].name}, have built ${s.name}.`:`The cockroaches survived, as everyone always said they would. Now they are building. The ${S.tribes[ti].name} have founded ${s.name}.`,s);
+ const c=[];for(let k=0;k<900;k++){const i=Math.floor(Math.random()*N);if(fall[i]>70&&ter[i]>=1&&ter[i]<=3&&!occ[i]&&!riv[i]&&fits(i))c.push(i)}if(!c.length)return;
+ const r=Math.random(),sp=r<.4?'lizard':r<.8?'roach':'robot',ti=spTribe(sp,0,0,sp==='robot'?2:0,sp==='roach'?'farm':pick(['war','build','learn','sea']));
+ const made=[];FSP=1;for(let q=0;q<c.length&&made.length<3;q++){const i=c[q];if(made.some(o=>Math.hypot(o.x-i%M,o.y-((i/M)|0))<25))continue;made.push(newTown(i%M,(i/M)|0,10,ti))}FSP=0;S.mutDone=1;
+ if(!made.length)return;S.heir={ti,sp,y0:S.year};const s=made[0],nm=S.tribes[ti].name;
+ event({lizard:'The Lizard Folk',roach:'The Cockroach Folk',robot:'The Machines Inherit'}[sp],{lizard:`In the glowing ruins, something new has learned to make fire. The lizard folk, the ${nm}, are spreading fast. This may be their world now.`,roach:`The cockroaches survived, as everyone always said they would. Now they are building, everywhere at once. The ${nm} are the new masters of the world.`,robot:`Deep underground, the machines kept running. Now they are climbing out into the ash. The ${nm} do not need to breathe.`}[sp],s,1);
+}
+function heirYear(L){
+ const h=S.heir;if(!h)return;const hum=L.filter(s=>!tribeOf(s).sp),mine=L.filter(s=>tribeOf(s).sp===h.sp);
+ if(!mine.length&&S.year-h.y0>40){S.heir=null;return}
+ for(const s of hum){s.pop*=.96;if(Math.random()<.05)ruinShare(s,.2);if(s.pop<3)abandon(s)}
+ if(mine.length&&Math.random()<.05+Math.min(.1,hum.length*.01)){const s=pick(mine);s.pop=Math.max(s.pop,14);found(s)}
+ if(!hum.length&&!h.told){h.told=1;const t=S.tribes[h.ti];event('A New World',`The last human town has fallen quiet. The world belongs to the ${SPN[h.sp]} now.`,mine[0],1);S.heir=null}
 }
 function startBabel(L){
  const cs=L.filter(s=>{const e=tE(s);return e>=2&&e<=5&&s.pop>35&&!tribeOf(s).sp&&!hasBig(s)}).sort((a,b)=>b.pop-a.pop).slice(0,3);if(!cs.length)return;const c=pick(cs);
@@ -863,11 +873,11 @@ function iceAge(){S.chill={s:S.year,u:S.year+300+Math.floor(Math.random()*150)};
 function giants(){S.o2p={s:S.year,u:S.year+400+Math.floor(Math.random()*300)};log('Strange, sweet air is drifting over the world.',1)}
 let iceL=0;
 function rareEvents(L){
- tectYear(L);
+ tectYear(L);heirYear(L);
  trialRare(L);
  if(!S.fate)S.fate=rollFate();
  if(S.winter>0)S.winter--;
- if(S.nukeY&&!S.mutDone&&S.year-S.nukeY>60&&Math.random()<.04)spawnMutants();
+ if(S.nukeY&&!S.mutDone&&S.year-S.nukeY>40&&Math.random()<.06)spawnMutants();
  const un=L.length?L.reduce((a,s)=>a+s.unrest,0)/L.length:0;
  if(has('nuke')&&!S.utopia&&!S.trial&&S.year-(S.nukeY||-9999)>(S.nukeY?2500:800)&&Math.random()<.0012*(1+un*4)*(S.tribes.some(t=>t.E>=7&&t.way==='war')?2:1))nukeWar(L);
  if(has('babel')&&S.year-(S.babelY||-9999)>900&&Math.random()<.0025*(S.tribes.some(t=>t.way==='build'&&t.E>=2&&t.E<=5)?3:1))startBabel(L);
