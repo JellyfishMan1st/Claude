@@ -274,14 +274,24 @@ function drawTile(x,y){
  }
  for(let r=0;r<8;r++){const hw=r<4?2+2*r:2+2*(7-r),Y=sy-4+r;if(Y<0||Y>=WHp)continue;const dy=Y-sy;
   for(let dx=-hw;dx<hw;dx++){const X=sx+dx;buf[Y*WWp+X]=tileTop(i,x,y,dx,dy,X,Y,r,hw)}}
- if(ter[i]===0&&(hsh(x,y)&7)===0)waterPts.push([sx,sy]);
+ if(ter[i]===0&&(hsh(x,y)&7)===0)wpOut.push([sx,sy]);
 }
+let wpOut=[],tJob=null,tSync=true;
+function tBack(){const bg=T.bg;buf.fill(bg);for(let y=0;y<WHp;y+=2)for(let x=(y>>1)&3;x<WWp;x+=9)if(hsh(x,y)<20)buf[y*WWp+x]=SH(bg,1.12)}
 function drawTerrain(){
- const bg=T.bg;buf.fill(bg);
- for(let y=0;y<WHp;y+=2)for(let x=(y>>1)&3;x<WWp;x+=9)if(hsh(x,y)<20)buf[y*WWp+x]=SH(bg,1.12);
- waterPts=[];
+ tJob=null;tBack();wpOut=[];
  for(let d=0;d<2*M-1;d++)for(let x=Math.max(0,d-M+1);x<=Math.min(d,M-1);x++)drawTile(x,d-x);
- tcx.putImageData(img,0,0);
+ waterPts=wpOut;tcx.putImageData(img,0,0);
+}
+/* redraw the terrain a few milliseconds per frame, so a change never stalls the picture;
+   the old terrain stays on screen until the new one is ready, then goes up in bands */
+function terrainStep(ms){
+ const t0=performance.now();
+ if(!tJob){if(!tDirty)return;tDirty=false;tJob={d:0,band:-1};tBack();wpOut=[]}
+ const J=tJob;
+ if(J.band<0){while(J.d<2*M-1){const d=J.d++;for(let x=Math.max(0,d-M+1);x<=Math.min(d,M-1);x++)drawTile(x,d-x);if(performance.now()-t0>ms)return}J.band=0;return}
+ const BH=Math.ceil(WHp/4);tcx.putImageData(img,0,0,0,J.band*BH,WWp,BH);J.band++;
+ if(J.band>=4){waterPts=wpOut;tJob=null;scen=null;oDirty=true}
 }
 
 /* ================= pixel sprites ================= */
@@ -296,7 +306,7 @@ function mk(w,h,f){
   ell(cx,cy,rx,ry,col,half){for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++){const a=(x+.5-cx)/rx,b=(y+.5-cy)/ry;if(a*a+b*b<=1&&(!half||y+.5<=cy))p.set(x,y,typeof col==='function'?col(x+.5-cx,y+.5-cy):col)}},
   line(x0,y0,x1,y1,col){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))|0;for(let k=0;k<=n;k++)p.set(x0+(x1-x0)*k/(n||1),y0+(y1-y0)*k/(n||1),col)}
  };
- f(p);g.putImageData(id,0,0);return{c,lights:p.lights,smoke:p.smoke,ax:p.ax??(w>>1),ay:p.ay??(h-6)};
+ f(p);g.putImageData(id,0,0);const m=new Uint8Array(w*h);for(let k=0;k<w*h;k++)m[k]=(d[k]>>>24)>100?1:0;return{c,m,lights:p.lights,smoke:p.smoke,ax:p.ax??(w>>1),ay:p.ay??(h-6)};
 }
 const C=h=>PK(h);
 function box(p,o){
@@ -534,13 +544,14 @@ function drawFalls(g,t){
   for(let k=0;k<4;k++){const a=(t*1.7+k*.25)%1;g.fillStyle=`rgba(255,255,255,${(.7*(1-a)).toFixed(2)})`;g.fillRect(Math.round(X-2-a*5+k*2),Math.round(bot-a*3),2,2)}}
 }
 /* things standing in front hide whatever moves behind them */
-let OCC=new Map();
-function addOcc(sp,x0,y0,key){const w=sp.c.width,h=sp.c.height;for(let cy=Math.floor(y0/64);cy<=Math.floor((y0+h)/64);cy++)for(let cx=Math.floor(x0/64);cx<=Math.floor((x0+w)/64);cx++){const k=cy*1000+cx;let a=OCC.get(k);if(!a)OCC.set(k,a=[]);a.push([sp,x0,y0,key])}}
-function occMask(sp){if(!sp.m){const w=sp.c.width,h=sp.c.height,d=sp.c.getContext('2d').getImageData(0,0,w,h).data,m=new Uint8Array(w*h);for(let k=0;k<w*h;k++)m[k]=d[k*4+3]>100?1:0;sp.m=m}return sp.m}
-function hidden(sx,sy,key){const a=OCC.get(Math.floor(sy/64)*1000+Math.floor(sx/64));if(!a)return false;
- for(const [sp,x0,y0,k] of a){if(k<=key+.05)continue;const px=Math.round(sx-x0),py=Math.round(sy-y0);if(px<0||py<0||px>=sp.c.width||py>=sp.c.height)continue;if(occMask(sp)[py*sp.c.width+px])return true}return false}
+const OGW=Math.ceil(WWp/64)+1,OGH=Math.ceil(WHp/64)+1;let OCC=[],NOOCC=0;
+/* occluders go in back-to-front order, so a lookup walks each cell from the front and stops at the first one behind */
+function addOcc(sp,x0,y0,key){if(NOOCC)return;const w=sp.c.width,h=sp.c.height;for(let cy=Math.max(0,Math.floor(y0/64));cy<=Math.min(OGH-1,Math.floor((y0+h)/64));cy++)for(let cx=Math.max(0,Math.floor(x0/64));cx<=Math.min(OGW-1,Math.floor((x0+w)/64));cx++){const k=cy*OGW+cx;(OCC[k]||(OCC[k]=[])).push([sp,x0,y0,key])}}
+function occMask(sp){if(!sp.m||sp.m.length!==sp.c.width*sp.c.height){const w=sp.c.width,h=sp.c.height,d=sp.c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,m=new Uint8Array(w*h);for(let k=0;k<w*h;k++)m[k]=d[k*4+3]>100?1:0;sp.m=m}return sp.m}
+function hidden(sx,sy,key){const cx=Math.floor(sx/64),cy=Math.floor(sy/64);if(cx<0||cy<0||cx>=OGW||cy>=OGH)return false;const a=OCC[cy*OGW+cx];if(!a)return false;
+ for(let n=a.length-1;n>=0;n--){const [sp,x0,y0,k]=a[n];if(k<=key+.05)return false;const px=Math.round(sx-x0),py=Math.round(sy-y0),w=sp.c.width;if(px<0||py<0||px>=w||py>=sp.c.height)continue;if(occMask(sp)[py*w+px])return true}return false}
 function drawStatic(){
- if(tDirty){drawTerrain();tDirty=false;scen=null}
+ if(tSync||(tDirty&&!liveMode)){drawTerrain();tDirty=false;tSync=false;scen=null}
  scx.clearRect(0,0,WWp,WHp);scx.drawImage(tcv,0,0);
  if(!scen)buildScen();
  const list=[];
@@ -548,13 +559,13 @@ function drawStatic(){
  for(let i=0;i<N;i++)if(tree[i]&&land(i)&&!occ[i]&&!scen.big.has(i)&&!scen.cov.has(i)){const x=i%M,y=(i/M)|0;for(let k=0;k<tree[i];k++){const h=hsh(i,k+1),ox=((h&15)-7.5)*.06,oy=(((h>>4)&15)-7.5)*.06;list.push([x+y+ox+oy,0,i,ox,oy,k])}}
  for(const b of S.b)list.push([b.x+b.y+(b.foot?(b.R?b.R+.9:.9):0),1,b]);
  list.sort((a,b)=>a[0]-b[0]);
- lights=[];smokes=[];anims=[];OCC=new Map();zoneT();
+ lights=[];smokes=[];anims=[];OCC=[];zoneT();
  for(const it of list){
   if(it[1]===2){const q=it[2],i=q[2];if(q[1]!=='stack'&&(occ[i]||use[i]||(q[1]==='reed'&&tree[i])))continue;const sp=scenSprite(q),[sx,sy]=proj(i%M,(i/M)|0,E(i));scx.drawImage(sp.c,Math.round(sx-sp.ax),Math.round(sy-sp.ay));if(q[1]==='peak'||q[1]==='big')addOcc(sp,Math.round(sx-sp.ax),Math.round(sy-sp.ay),it[0]);continue}
   if(it[1]===0){const i=it[2],x=i%M,y=(i/M)|0,kind=treeKind(i),arr=TREES[kind];let v=hsh(i,it[5]+7)%arr.length;if(kind==='round'&&v>=3&&hsh(i,77)>40)v=v%3;const sp=arr[v];
    const [sx,sy]=proj(x+it[3],y+it[4],elev[i]);scx.drawImage(sp.c,Math.round(sx-sp.ax),Math.round(sy-sp.ay));continue}
   const b=it[2],sp=sprite(b),[sx,sy]=proj(b.x,b.y,E(b.i));
-  scx.drawImage(sp.c,Math.round(sx-sp.ax),Math.round(sy-sp.ay));if(sp.c.height>=22)addOcc(sp,Math.round(sx-sp.ax),Math.round(sy-sp.ay),it[0]);
+  scx.drawImage(sp.c,Math.round(sx-sp.ax),Math.round(sy-sp.ay));if(sp.c.height>=34)addOcc(sp,Math.round(sx-sp.ax),Math.round(sy-sp.ay),it[0]);
   if(!b.ruin){for(const l of sp.lights)if(hsh(b.id,l[0]*7+l[1])<190)lights.push([Math.round(sx)+l[0],Math.round(sy)+l[1],b.e,it[0]]);
    for(const s of sp.smoke)smokes.push([sx+s[0],sy+s[1]]);
    if(b.k==='mill'||b.k==='wind'||(b.k==='mon'&&(b.e===0||b.e===9))||(b.k==='home'&&b.e===0)||b.k==='portal'||b.k==='mega'||(b.k==='wseg'&&b.tw===3)||(b.k==='won'&&(b.w===2||b.w===8)))anims.push([b.k,sx,sy,b]);}
@@ -1028,7 +1039,7 @@ function flyTo(x,y){const [sx,sy]=proj(x,y,E(y*M+x));flyT={x:sx,y:sy-20,z:Math.m
 
 /* ================= new world ================= */
 function fresh(){
- const seed=Math.floor(Math.random()*1e9);gen(seed);
+ const seed=Math.floor(Math.random()*1e9);gen(seed);tSync=true;tJob=null;
  use=new Uint8Array(N);wear=new Uint8Array(N);occ=new Uint8Array(N);gard=new Uint8Array(N);fall=new Uint8Array(N);lava=new Uint8Array(N);fe=new Uint8Array(N);dr=new Uint8Array(N);goo=null;gooL=[];troops=[];roads={};iceL=0;snowE=12;dryK=0;lush=0;fauna=[];seaP.clear();labelComp();
  S={v:3,fate:rollFate(),nudge:S&&S.nudge,seed,year:1,E:0,top:0,P:0,drought:0,golden:0,clean:0,stress:0,forest:1,f0:1,nid:1,ev:0,tribes:[],set:[],b:[],log:[],won:[],known:[],saved:Date.now()};
  let c=0;for(let i=0;i<N;i++)c+=tree[i];S.f0=c||1;
@@ -1269,7 +1280,8 @@ function drawVolcano(g,t,dt){
 }
 function frameDraw(){
  const now=performance.now();
- if((oDirty||tDirty)&&now-lastStatic>450)drawStatic();
+ if(tDirty||tJob)terrainStep(5);
+ if(oDirty&&now-lastStatic>450)drawStatic();
  const t=RT,Lt=light(),g=wcx;
  if(flyT){view.fit=0;view.x+=(flyT.x-view.x)*.05;view.y+=(flyT.y-view.y)*.05;view.z+=(flyT.z-view.z)*.05;if(Math.abs(flyT.x-view.x)+Math.abs(flyT.y-view.y)<1&&Math.abs(flyT.z-view.z)<.02)flyT=null}
  g.drawImage(scv,0,0);
@@ -1411,7 +1423,7 @@ const enc=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.app
 const dec=b=>{const s=atob(b),u=new Uint8Array(N);for(let i=0;i<s.length&&i<N;i++)u[i]=s.charCodeAt(i);return u};
 const pack=()=>({...S,roads,A:{elev:enc(elev),ter:enc(ter),riv:enc(riv),tree:enc(tree),use:enc(use),wear:enc(wear),wd:enc(wd),gard:enc(gard),fall:enc(fall),lava:enc(lava),fe:enc(fe),dr:enc(dr),...(goo?{goo:enc(goo)}:{})}});
 function save(){if(!S)return;S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}}
-function load(d){
+function load(d){tSync=true;tJob=null;
  const {A,roads:r,...rest}=d;S=rest;roads=r||{};elev=dec(A.elev);ter=dec(A.ter);riv=dec(A.riv);tree=dec(A.tree);use=dec(A.use);wear=dec(A.wear);wd=dec(A.wd);gard=A.gard?dec(A.gard):new Uint8Array(N);fall=A.fall?dec(A.fall):new Uint8Array(N);lava=A.lava?dec(A.lava):new Uint8Array(N);fe=A.fe?dec(A.fe):new Uint8Array(N);if(!A.fe)for(let i=0;i<N;i++)if(use[i]===1)fe[i]=(Math.min(9,S.E)<<3);if(!S.fate)S.fate=rollFate();dr=A.dr?dec(A.dr):new Uint8Array(N);goo=A.goo?dec(A.goo):null;gooL=[];if(goo)for(let i=0;i<N;i++)if(goo[i])gooL.push(i);iceL=0;if(S.ice){S.chill={s:S.ice.start,u:S.ice.until};S.ice=null}clApply();seaP.clear();labelComp();
  occ=new Uint8Array(N);for(const b of S.b){occ[b.i]++;if(b.foot)for(const j of b.foot)occ[j]++}
  for(const t of S.tribes)if(t.E===undefined){t.E=S.E;t.K=S.K||KT[S.E];t.disc=S.disc||0;t.lastC=S.lastC||-999;t.dark=0;t.way=pick(WAYK)}S.top=S.top??S.E;S.known=S.known||[];setup();
@@ -1966,12 +1978,12 @@ function drawHard(g,t,dt){
  if(!liveMode||pend)return;
  burns=burns.filter(b=>{b.L+=dt;return b.L<b.l});
  for(const b of burns){const f=Math.min(1,(b.l-b.L)/10,b.L/2);
-  for(const [x,y,i,ph] of b.sp){const [sx,sy]=proj(x,y,E(i)),X=Math.round(sx),Y=Math.round(sy)-3,fl=Math.sin(t*14+ph),h=Math.round((6+fl*2)*f);if(h<1)continue;
+  for(const [x,y,i,ph] of b.sp){const [sx,sy]=proj(x,y,E(i)),X=Math.round(sx),Y=Math.round(sy)-3,fl=Math.sin(t*14+ph),h=Math.round((6+fl*2)*f);if(h<1)continue;if(hidden(X,Y-2,x+y))continue;
    g.fillStyle='rgba(255,120,40,.22)';g.fillRect(X-6,Y-h-2,13,h+5);g.fillStyle='#e03a1a';g.fillRect(X-3,Y-h+2,7,h);g.fillStyle='#ff8a1e';g.fillRect(X-2,Y-h,5,h);g.fillStyle='#ffd36b';g.fillRect(X-1,Y-Math.round(h*.6),3,Math.round(h*.6));
    if(Math.random()<dt*5*f)parts.push({x:X+rnd(-2,2),y:Y-h-2,vx:rnd(.4,1.4),vy:-rnd(3,6),l:rnd(4,8),c:'pyre'});if(Math.random()<dt*3*f)fparts.push({k:'sp',x:X,y:Y-h,vx:rnd(-5,5),vy:-rnd(10,22),l:rnd(.4,.8),L:0,col:'#ffd36b',gr:8})}}
  const P=S.plague;if(P)for(const id in P.inf){const s=byId(+id);if(!s)continue;const [sx,sy]=proj(s.x,s.y,E(s.y*M+s.x)),r=Math.min(40,16+Math.sqrt(s.pop)*1.5);
   g.fillStyle='rgba(96,118,60,.16)';for(let k=0;k<7;k++){const a=t*.25+k*.9+s.id,w=r*1.4;g.fillRect(Math.round(sx+Math.cos(a)*r*.6-w/2),Math.round(sy+Math.sin(a*1.3)*r*.25-8),Math.round(w),9)}
-  for(let k=0;k<2;k++){const px=Math.round(sx+((hsh(s.id,k)&31)-16)*.9),py=Math.round(sy+((hsh(s.id,k+5)&15)-8)*.5),fl=Math.sin(t*12+k*3);g.fillStyle='#e03a1a';g.fillRect(px-2,py-4,5,3);g.fillStyle='#ffb02e';g.fillRect(px-1,py-5-Math.round(fl),3,2);g.fillStyle='#5a4030';g.fillRect(px-3,py-1,7,1);
+  for(let k=0;k<2;k++){const px=Math.round(sx+((hsh(s.id,k)&31)-16)*.9),py=Math.round(sy+((hsh(s.id,k+5)&15)-8)*.5),fl=Math.sin(t*12+k*3);if(hidden(px,py-2,s.x+s.y))continue;g.fillStyle='#e03a1a';g.fillRect(px-2,py-4,5,3);g.fillStyle='#ffb02e';g.fillRect(px-1,py-5-Math.round(fl),3,2);g.fillStyle='#5a4030';g.fillRect(px-3,py-1,7,1);
    if(Math.random()<dt*7)parts.push({x:px+rnd(-1,1),y:py-6,vx:rnd(.2,.9),vy:-rnd(2.5,4.5),l:rnd(5,9),c:'pyre'})}
   g.fillStyle='#1a1418';for(let k=0;k<5;k++){const a=t*(.8+k*.13)+k*1.7,X=Math.round(sx+Math.cos(a)*(10+k*3)),Y=Math.round(sy-26-k*2+Math.sin(a)*5);g.fillRect(X-1,Y,1,1);g.fillRect(X+1,Y,1,1);g.fillRect(X,Y+(Math.sin(t*8+k)>0?1:0),1,1)}}
 }
@@ -2222,7 +2234,7 @@ function start(data){
  catchUp((Date.now()-S.saved)/1000);
  window.claude?.hot?.snapshot?.(()=>pack());
  drawStatic();ui();renderLog();
- window.__ta={plague:()=>{S.plagueY=-9999;const L=live();for(let k=0;k<2000&&!S.plague;k++)plagueStart(L);return S.plague&&S.plague.n},burnTown:s=>burnTown(s||live()[0],40),serpent:()=>{S.serp=null;serpent();return S.serp},serpR:()=>serpR&&{ph:serpR.ph,x:serpR.x,y:serpR.y,prey:!!serpR.prey},peakAt:()=>{let b=null;for(const q of scen||[])if(q[1]==='peak'&&(!b||q[3]>b[3]))b=q;return b?[b[2]%M,(b[2]/M)|0]:null},fallAt:()=>falls.length?[falls[0][0],falls[0][1]]:null,scenAt:k=>{const q=(scen||[]).find(q=>q[1]===k);return q?[q[2]%M,(q[2]/M)|0]:null},megaYear:k=>megaYear(live(),k),get megas(){return S.megas},get ring(){return S.ring},setRing:v=>{S.ring={y0:S.year,st:v}},startIsland,startSplit:()=>startSplit(live()),get tect(){return S.tect},newHurricane,startFire,get fire(){return fire},get bergs(){return bergs},get spx(){return spx},spxAdd,tectYear:()=>tectYear(live()),get wx(){return wx},get WTYPE(){return WTYPE},fresh:()=>{fresh();tDirty=true;oDirty=true;drawStatic()},wxSet:k=>{wx.day=Math.floor(RT/DAYLEN);wxRoll(k)},startTrial:k=>startTrial(live(),k),winTrial:()=>winTrial(live(),'Won','test'),loseTrial:()=>loseTrial(live(),'Lost','test'),ascend:()=>ascend(live()),rebirth,startWar,get troops(){return troops},get gooL(){return gooL},get cl(){return clInit()},setSea:l=>setSea(l,live()),get fauna(){return fauna},faunaBalance,giants,doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
+ window.__ta={noOcc:v=>{NOOCC=v},plague:()=>{S.plagueY=-9999;const L=live();for(let k=0;k<2000&&!S.plague;k++)plagueStart(L);return S.plague&&S.plague.n},burnTown:s=>burnTown(s||live()[0],40),serpent:()=>{S.serp=null;serpent();return S.serp},serpR:()=>serpR&&{ph:serpR.ph,x:serpR.x,y:serpR.y,prey:!!serpR.prey},peakAt:()=>{let b=null;for(const q of scen||[])if(q[1]==='peak'&&(!b||q[3]>b[3]))b=q;return b?[b[2]%M,(b[2]/M)|0]:null},fallAt:()=>falls.length?[falls[0][0],falls[0][1]]:null,scenAt:k=>{const q=(scen||[]).find(q=>q[1]===k);return q?[q[2]%M,(q[2]/M)|0]:null},megaYear:k=>megaYear(live(),k),get megas(){return S.megas},get ring(){return S.ring},setRing:v=>{S.ring={y0:S.year,st:v}},startIsland,startSplit:()=>startSplit(live()),get tect(){return S.tect},newHurricane,startFire,get fire(){return fire},get bergs(){return bergs},get spx(){return spx},spxAdd,tectYear:()=>tectYear(live()),get wx(){return wx},get WTYPE(){return WTYPE},fresh:()=>{fresh();tDirty=true;oDirty=true;drawStatic()},wxSet:k=>{wx.day=Math.floor(RT/DAYLEN);wxRoll(k)},startTrial:k=>startTrial(live(),k),winTrial:()=>winTrial(live(),'Won','test'),loseTrial:()=>loseTrial(live(),'Lost','test'),ascend:()=>ascend(live()),rebirth,startWar,get troops(){return troops},get gooL(){return gooL},get cl(){return clInit()},setSea:l=>setSea(l,live()),get fauna(){return fauna},faunaBalance,giants,doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
  requestAnimationFrame(t=>{last=t;frame(t)});
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
