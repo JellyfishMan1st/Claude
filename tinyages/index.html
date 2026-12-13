@@ -157,7 +157,7 @@ const T=P({grass:['#6cbf4e','#63b448','#74c757','#5fb045'],steppe:['#b9b866','#a
  dirt:['#c6aa78','#b89c68'],fo1:'#7d7a62',fo2:'#69675a',glow:'#b8ff6a',fow:'#5a7a5a',cob:['#a8a298','#948f86'],asph:['#50505a','#47474f'],dash:'#f2e6a0',plank:'#8a6a45',bg:'#20456e'});
 
 /* ================= state ================= */
-let elev,ter,riv,tree,use,wear,wd,occ,gard,comp,fall,lava,fe,S,roads={};
+let elev,ter,riv,tree,use,wear,wd,occ,gard,comp,fall,lava,fe,dr,S,roads={};
 let fests=[],fparts=[];
 let agents=[],boats=[],parts=[],speed=1,RT=0,tool='look',liveMode=false;
 let tDirty=true,oDirty=true,lastStatic=0;
@@ -223,7 +223,8 @@ function tileTop(i,x,y,dx,dy,X,Y,r,hw){
  else if(use[i]===3)c=pastureTop(i,x,y,u,v,hv,X,Y);
  else if(use[i]===4)c=quarryTop(i,x,y,u,v,hv);
  else {
-  const pal=t===1?T.sand:t===2?T.grass:t===3?T.steppe:t===4?T.rock:T.snow;c=pal[(hv+(i&3))%pal.length];
+  let tt=t;if(tt===5&&elev[i]<snowE)tt=4;else if(tt>=2&&tt<=4&&elev[i]>=snowE)tt=5;else if(dryAt(i))tt=t===2?3:(hsh(i,23)<dryK-60?1:3);
+  const pal=tt===1?T.sand:tt===2?T.grass:tt===3?T.steppe:tt===4?T.rock:T.snow;c=pal[(hv+(i&3))%pal.length];
   if(wear[i]>18&&hv<wear[i]*.9)c=MX(c,T.dirt[0],.6);
  }
  if(lava[i]){const k=lava[i]/255;if(hv<k*90)return hv&1?PK('#ff6a1e'):PK('#ffb02e');return MX(PK('#4a3a36'),PK('#2a2224'),hv&1?.3:0)}
@@ -406,9 +407,12 @@ function makeTrees(){
  TREES.cherry=[round('#c86890','#e890b0','#ffc8dc',4.5),round('#d07898','#f0a8c4','#ffe0ec',4)];
  TREES.orchard=[mk(20,24,p=>{p.ax=10;p.ay=20;p.line(10,20,10,15,C('#6b4a2e'));p.ell(10,12,4,3.4,(dx,dy)=>dx-dy*.6>1.5?C('#6ab858'):C('#4a9a48'));for(const [x,y] of [[8,11],[12,13],[10,10],[11,12]])p.set(x,y,C('#e04040'));shadow(p,10,20,4)})];
  TREES.birch=[mk(16,26,p=>{p.ax=8;p.ay=22;p.line(8,22,8,12,C('#eeeae0'));p.set(8,19,C('#2a2a2a'));p.set(8,15,C('#2a2a2a'));p.ell(8,11,3.5,5,(dx,dy)=>dx>.5?C('#b8d860'):C('#90b848'));shadow(p,8,22,3)})];
+ TREES.snowpine=[pine('#1f5a34','#2f7444',1),pine('#235e38','#33784a',1)];
+ TREES.fern=[mk(26,34,p=>{p.ax=13;p.ay=30;p.line(13,30,13,12,C('#5a3a22'));p.line(14,30,14,12,C('#6b4a2e'));for(const [dx,dy] of [[-11,4],[11,4],[-8,-2],[8,-2],[-3,-6],[4,-5],[-12,9],[12,9]]){const n=Math.max(Math.abs(dx),Math.abs(dy));for(let k=1;k<=n;k++){const x=13+dx*k/n,y=12+dy*k/n+k*k*.04;p.set(x,y,C(k%2?'#2e7a3a':'#3f9a48'));p.set(x,y+1,C('#226430'))}}shadow(p,13,30,5)})];
+ TREES.giant=[mk(30,42,p=>{p.ax=15;p.ay=38;p.line(15,38,15,22,C('#5a3a22'));p.line(16,38,16,22,C('#6b4a2e'));p.ell(15,16,9,8.5,(dx,dy)=>dx-dy*.6>4?C('#4fa24a'):dx-dy*.6<-3||dy>3.5?C('#1f6a30'):C('#2f8a3c'));p.ell(12,8,5,4,(dx,dy)=>dx>1?C('#4fa24a'):C('#2f8a3c'));shadow(p,15,38,8)})];
  TREES.cactus=[mk(12,16,p=>{p.ax=6;p.ay=13;p.line(6,13,6,5,C('#4f8a3a'));p.line(7,13,7,5,C('#6aa84a'));p.line(4,9,4,7,C('#4f8a3a'));p.set(5,9,C('#4f8a3a'));p.line(9,8,9,6,C('#6aa84a'));p.set(8,8,C('#6aa84a'));shadow(p,6,13,2)})];
 }
-function treeKind(i){if(gard[i])return GK[gard[i]];const t=ter[i],e=elev[i];if(t===1)return riv[i]||hsh(i,3)<160?'palm':'cactus';if(t===3)return hsh(i,5)<170?'bush':'round';if(t===4||e>=7)return'pine';return hsh(i,9)<40?'pine':'round'}
+function treeKind(i){if(gard[i])return GK[gard[i]];const t=ter[i],e=elev[i];if(t!==1&&e>=snowE-2)return'snowpine';if(dryAt(i))return'bush';if(lush&&t===2&&hsh(i,31)<120)return hsh(i,33)<128?'fern':'giant';if(t===1)return riv[i]||hsh(i,3)<160?'palm':'cactus';if(t===3)return hsh(i,5)<170?'bush':'round';if(t===4||e>=7)return'pine';return hsh(i,9)<40?'pine':'round'}
 
 /* ================= static layer ================= */
 const proj=(x,y,e)=>[OX+(x-y)*8,OY+(x+y)*4-e*LV];
@@ -620,7 +624,7 @@ function yearStep(){
  S.year++;const L=live();let tot=0;const tp={},tu={},tn={};
  for(const s of L){
   const tr=tribeOf(s),Ee=tr.E,w=tr.way,n=sample(s);FSP=tr.sp?1:0;const fz=fall[s.y*M+s.x];
-  const cap=(3+n.f*(w==='wood'?2:1.3)+n.g*.5+(n.w?(w==='sea'?10:6):0)+fEff(s,Ee,w)*FY[Ee]*(w==='farm'?1.3:1))*(1+Ee*.1)*(S.drought>0?.7:1)*(Ee>=6?1.3:1)*(tr.dark>0?.8:1)*(s.bless>0?1.3:1)*(tr.sp?1+fz/200:(1-Math.min(.85,fz/180))*(S.winter>0?.55:1))*(iceL>0&&(s.x+s.y)*.5<iceL?.45:1);s.cap=cap;
+  const cap=(3+n.f*(w==='wood'?2:1.3)+n.g*.5+(n.w?(w==='sea'?10:6):0)+fEff(s,Ee,w)*FY[Ee]*(w==='farm'?1.3:1))*(1+Ee*.1)*(S.drought>0?.7:1)*(Ee>=6?1.3:1)*(tr.dark>0?.8:1)*(s.bless>0?1.3:1)*(tr.sp?1+fz/200:(1-Math.min(.85,fz/180))*(S.winter>0?.55:1))*(iceL>0&&(s.x+s.y)*.5<iceL?.45:1)*clCap(tr,Ee,n);s.cap=cap;
   if(s.bless>0)s.bless--;
   s.pop=Math.max(0,s.pop+s.pop*.035*(1-s.pop/cap)+(Math.random()-.5)*.8);
   s.unrest=s.pop>cap*1.05?Math.min(1,s.unrest+.04):Math.max(0,s.unrest-.02);
@@ -645,7 +649,7 @@ function yearStep(){
  }
  for(const b of S.b){if(b.ruin||b.foot||b.k==='portal'||Math.random()>.06)continue;const s=byId(b.s);if(s&&!s.dead&&b.e!==tE(s)){b.e=tE(s);oDirty=true}}
  if(S.year%10===0){const keep=[];for(const b of S.b){if(b.ruin&&S.year-b.ruin>(b.k==='won'?2000:260))removeB(b);else keep.push(b)}S.b=keep}
- for(let k=0;k<60;k++){const i=Math.floor(Math.random()*N);if(wear[i])wear[i]=Math.max(0,wear[i]-10);
+ for(let k=0;k<(lush?160:60);k++){const i=Math.floor(Math.random()*N);if(wear[i])wear[i]=Math.max(0,wear[i]-10);if(tree[i]&&dryAt(i)&&Math.random()<.25){tree[i]--;oDirty=true}
   if((use[i]===1||use[i]===3||use[i]===4)&&Math.random()<.5){const x=i%M,y=(i/M)|0;if(!L.some(o=>Math.abs(o.x-x)<13&&Math.abs(o.y-y)<13)){use[i]=0;fe[i]=0;tDirty=true;continue}}
   if((ter[i]===2||ter[i]===3)&&tree[i]<3&&!use[i]&&!occ[i]&&!riv[i]&&wear[i]<25){let nbT=0;for(const j of nb4(i))nbT+=tree[j];if(nbT&&fall[i]<60&&Math.random()<.35){tree[i]++;oDirty=true}}}
  if(S.year%10===0){let c=0;for(let i=0;i<N;i++)c+=tree[i];S.forest=c/S.f0}
@@ -681,7 +685,7 @@ function yearStep(){
     const [w,l]=Math.random()<sa/(sa+sb)?[a,o]:[o,a];l.pop*=.7;w.pop*=.9;ruinShare(l,.2);
     if(Math.random()<(tribeOf(w).way==='war'?.55:.3)){const ln=tribeOf(l).name;l.t=w.t;oDirty=true;log(`The ${tribeOf(w).name} of ${w.name} conquered ${l.name}, a town of the ${ln}.`)}
     else log(pick([`War broke out between ${a.name} and ${o.name}. ${l.name} came off worse.`,`Raiders from ${w.name} burned the edges of ${l.name}.`,`The ${ta.name} and the ${tb.name} fought over the land between ${a.name} and ${o.name}.`]))}}}
- FSP=0;tryWonder(L);rareEvents(L);
+ FSP=0;tryWonder(L);climate(L);faunaYear(L);rareEvents(L);
  if(S.year%10===0&&S.sea)S.sea=S.sea.filter(k=>k.split('-').every(id=>{const t=byId(+id);return t&&!t.dead}));
  if(!L.length){const p=siteNear(M/2,M/2,0,60);if(p){newTown(p[0],p[1],8,newTribe(p[0],p[1]));log('Wanderers arrive in the empty land and light a fire.',1)}}
 }
@@ -783,7 +787,7 @@ function stepPortal(b){
  event('Gifts from Elsewhere',`Knowledge poured through the portal in ${s.name}. The ${tr.name} are suddenly years ahead.`,s);
 }
 /* ---- new rare events ---- */
-const FATES=['nuke','babel','portal','meteor','volcano','flood','serpent','machines','exodus','ice'];
+const FATES=['nuke','babel','portal','meteor','volcano','flood','serpent','machines','exodus','ice','giants'];
 function rollFate(){const f=FATES.filter(()=>Math.random()<.5);while(f.length<3){const k=pick(FATES);if(!f.includes(k))f.push(k)}return f}
 const has=k=>S.fate.includes(k);
 function meteor(L){
@@ -833,9 +837,9 @@ function exodus(L){
  S.exoY=S.year;
  event('They Left for the Stars',`The ${tr.name} built a great ship and left the world behind, all of them, all at once. Their cities stand empty and quiet.`,cap);
 }
-function iceAge(){S.ice={start:S.year,until:S.year+250+Math.floor(Math.random()*150)};event('The Long Cold','Winters are getting longer. Ice is creeping down from the north, and the northern towns are starting to move south.',null)}
+function iceAge(){S.chill={s:S.year,u:S.year+300+Math.floor(Math.random()*150)};log('The winters are getting longer. Something is changing in the north.',1)}
+function giants(){S.o2p={s:S.year,u:S.year+400+Math.floor(Math.random()*300)};log('Strange, sweet air is drifting over the world.',1)}
 let iceL=0;
-function iceLine(){if(!S.ice||S.year>S.ice.until)return 0;const a=S.year-S.ice.start,b=S.ice.until-S.year,k=Math.min(1,a/60,b/60);return k*M*.95}
 function rareEvents(L){
  if(!S.fate)S.fate=rollFate();
  if(S.winter>0)S.winter--;
@@ -851,8 +855,8 @@ function rareEvents(L){
  if(S.serp&&S.year>S.serp.until)S.serp=null;
  if(has('machines')&&!S.machY&&Math.random()<.004)machines(L);
  if(has('exodus')&&!S.exoY&&Math.random()<.002)exodus(L);
- if(has('ice')&&!S.ice&&S.year>300&&Math.random()<.0004)iceAge();
- if(S.ice){const nl=iceLine();if(Math.abs(nl-iceL)>3||(!nl&&iceL)){iceL=nl;tDirty=true}if(S.year>S.ice.until+1){S.ice=null;iceL=0;tDirty=true;log('The ice has gone back north. Green comes back to the land.')}}
+ if(has('ice')&&!S.chill&&S.year>300&&Math.random()<.0004)iceAge();
+ if(has('giants')&&!S.o2p&&S.year>200&&Math.random()<.0004)giants();
  for(const b of S.b){if(b.ruin)continue;if(b.k==='babel')stepBabel(b);else if(b.k==='portal')stepPortal(b)}
  if(S.year%5===0){let ch=0;for(let i=0;i<N;i++){if(fall[i]){fall[i]=Math.max(0,fall[i]-2);ch=1;if(fall[i]>110&&tree[i])tree[i]=0}if(lava[i]){lava[i]=Math.max(0,lava[i]-12);ch=1}}if(ch)tDirty=true}
 }
@@ -867,7 +871,7 @@ function flyTo(x,y){const [sx,sy]=proj(x,y,E(y*M+x));flyT={x:sx,y:sy-20,z:Math.m
 /* ================= new world ================= */
 function fresh(){
  const seed=Math.floor(Math.random()*1e9);gen(seed);
- use=new Uint8Array(N);wear=new Uint8Array(N);occ=new Uint8Array(N);gard=new Uint8Array(N);fall=new Uint8Array(N);lava=new Uint8Array(N);fe=new Uint8Array(N);roads={};iceL=0;seaP.clear();labelComp();
+ use=new Uint8Array(N);wear=new Uint8Array(N);occ=new Uint8Array(N);gard=new Uint8Array(N);fall=new Uint8Array(N);lava=new Uint8Array(N);fe=new Uint8Array(N);dr=new Uint8Array(N);roads={};iceL=0;snowE=12;dryK=0;lush=0;fauna=[];seaP.clear();labelComp();
  S={v:3,fate:rollFate(),nudge:S&&S.nudge,seed,year:1,E:0,top:0,P:0,drought:0,golden:0,clean:0,stress:0,forest:1,f0:1,nid:1,ev:0,tribes:[],set:[],b:[],log:[],won:[],known:[],saved:Date.now()};
  let c=0;for(let i=0;i<N;i++)c+=tree[i];S.f0=c||1;
  const picks=[];
@@ -879,7 +883,7 @@ function fresh(){
  log(`${S.tribes.map(t=>'the '+t.name).join(', ').replace(/, ([^,]*)$/,' and $1')} light their first fires on the shore.`);
  setup();
 }
-function setup(){SPR.clear();tDirty=true;oDirty=true;agents=[];boats=[];parts=[];fests=[];fparts=[];if(liveMode)balance()}
+function setup(){SPR.clear();tDirty=true;oDirty=true;agents=[];boats=[];parts=[];fests=[];fparts=[];fauna=[];if(liveMode)balance()}
 
 /* ================= agents ================= */
 const target=s=>{const e=tE(s);return clamp(Math.round(s.pop/(e>=7?30:e>=6?16:e>=3?5:2.5)),1,14)};
@@ -902,7 +906,7 @@ function stepAgents(dt){
  for(const a of agents){
   if(a.w>0){a.w-=dt;if(a.w<=0)plan(a);continue}
   const s=byId(a.s),e=s?tE(s):0;
-  const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),v=(a.job==='trade'&&e>=7?2.2:a.job==='trade'&&e>=4?1:.55)*dt;
+  const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),v=(a.job==='hunt'?1.25:a.job==='trade'&&e>=7?2.2:a.job==='trade'&&e>=4?1:.55)*dt;
   if(d<.05){
    if(a.job==='trade'&&a.path){a.pi++;if(a.pi<a.path.length){const i=a.path[a.pi];a.tx=i%M;a.ty=(i/M)|0;continue}
     if(!a.back){a.back=1;a.path=a.path.slice().reverse();a.pi=0;a.w=rnd(1,3);continue}a.back=0;a.path=null}
@@ -928,6 +932,7 @@ function balance(){
  const sea=new Set(S.sea||[]),have=new Set(boats.filter(b=>b.rk).map(b=>b.rk));
  for(const k of sea){if(have.has(k))continue;const p=seaRoute(k),A=byId(+k.split('-')[0]);if(!p||!A)continue;const tr=tribeOf(A),n=tr.way==='sea'?2:1;for(let q=0;q<n;q++){const pp=q?p.slice().reverse():p,i=pp[0];boats.push({s:A.id,rk:k,path:pp,pi:0,x:i%M,y:(i/M)|0,tx:i%M,ty:(i/M)|0,c:tr.color,E:tr.E,dir:1,w:rnd(0,6)})}}
  boats=boats.filter(b=>ok.has(b.s)&&!b.dead&&(!b.rk||sea.has(b.rk)));for(const b of boats){const s=byId(b.s);if(s){b.E=tE(s);b.c=tribeOf(s).color}}
+ faunaBalance();
 }
 
 /* ================= drawing ================= */
@@ -1038,10 +1043,11 @@ function frameDraw(){
   else if(k==='won'&&b.w===8){const yy=(t*30+b.id*13)%(sy-10);g.fillStyle='#ffd36b';g.fillRect(Math.round(sx)-1,Math.round(sy-6-yy),3,2)}
  }
  for(const s of smokes)if(Math.random()<.12)parts.push({x:s[0],y:s[1],vx:rnd(.4,1.6),vy:-rnd(2,4),l:rnd(3,5),c:'smoke'});
+ drawSea(g,t,Lt);
  for(const b of boats)drawBoat(g,b,t);
  const ddt=Math.min(.1,(performance.now()-(frameDraw.l||performance.now()))/1000);frameDraw.l=performance.now();drawSerpent(g,t,ddt);drawVolcano(g,t,ddt);
- const ag=agents.slice().sort((a,b)=>(a.x+a.y)-(b.x+b.y));
- for(const a of ag){const i=Math.round(a.y)*M+Math.round(a.x),e=i>=0&&i<N?E(i):0;const [sx,sy]=proj(a.x,a.y,e);personAt(g,Math.round(sx),Math.round(sy),a,t)}
+ const ag=agents.concat(landFauna()).sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+ for(const a of ag){const i=Math.round(a.y)*M+Math.round(a.x),e=i>=0&&i<N?E(i):0;const [sx,sy]=proj(a.x,a.y,e);if(a.k)drawBeast(g,a,Math.round(sx),Math.round(sy),t);else personAt(g,Math.round(sx),Math.round(sy),a,t)}
  if(parts.length>600)parts.splice(0,parts.length-600);
  const np=[];
  for(const p of parts){p.l-=1/60;if(p.l<=0)continue;np.push(p);p.x+=p.vx/10;p.y+=p.vy/10;
@@ -1049,7 +1055,7 @@ function frameDraw(){
   else if(p.c==='smoke'){g.globalAlpha=Math.min(.55,p.l/5);g.fillStyle=S.E>=8?'#e8eaf0':'#8a8494';const r=p.l<2?2:1;g.fillRect(Math.round(p.x),Math.round(p.y),r,r)}
   else if(p.c==='spark'){g.globalAlpha=1;g.fillStyle='#ffd36b';g.fillRect(Math.round(p.x),Math.round(p.y),1,1)}
   else{p.vy*=1.015;g.globalAlpha=1;g.fillStyle='#f2f4f8';g.fillRect(Math.round(p.x)-1,Math.round(p.y),3,8);g.fillStyle='#d9534f';g.fillRect(Math.round(p.x),Math.round(p.y)-2,1,2);g.fillStyle=Math.random()<.5?'#ffb02e':'#ff6a1e';g.fillRect(Math.round(p.x)-1,Math.round(p.y)+8,3,4);np.push({x:p.x+rnd(-1,1),y:p.y+12,vx:rnd(-.5,.5),vy:.5,l:2,c:'smoke'})}}
- parts=np;g.globalAlpha=1;
+ parts=np;g.globalAlpha=1;drawSky(g,t,Lt);
  if(!CL)cloudSprites();
  for(const c of clouds){c.x+=c.s*.15;if(c.x>WWp+100){c.x=-120;c.y=120+Math.random()*(WHp-260)}g.drawImage(CL.sh[c.v].c,Math.round(c.x-45),Math.round(c.y+70))}
  if(S.winter>0){g.fillStyle=`rgba(150,150,160,${(Math.min(.3,S.winter/45*.3)).toFixed(3)})`;g.fillRect(0,0,WWp,WHp)}
@@ -1157,10 +1163,10 @@ $('awayx').addEventListener('click',()=>{$('away').hidden=true});
 /* ================= saving ================= */
 const enc=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
 const dec=b=>{const s=atob(b),u=new Uint8Array(N);for(let i=0;i<s.length&&i<N;i++)u[i]=s.charCodeAt(i);return u};
-const pack=()=>({...S,roads,A:{elev:enc(elev),ter:enc(ter),riv:enc(riv),tree:enc(tree),use:enc(use),wear:enc(wear),wd:enc(wd),gard:enc(gard),fall:enc(fall),lava:enc(lava),fe:enc(fe)}});
+const pack=()=>({...S,roads,A:{elev:enc(elev),ter:enc(ter),riv:enc(riv),tree:enc(tree),use:enc(use),wear:enc(wear),wd:enc(wd),gard:enc(gard),fall:enc(fall),lava:enc(lava),fe:enc(fe),dr:enc(dr)}});
 function save(){if(!S)return;S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}}
 function load(d){
- const {A,roads:r,...rest}=d;S=rest;roads=r||{};elev=dec(A.elev);ter=dec(A.ter);riv=dec(A.riv);tree=dec(A.tree);use=dec(A.use);wear=dec(A.wear);wd=dec(A.wd);gard=A.gard?dec(A.gard):new Uint8Array(N);fall=A.fall?dec(A.fall):new Uint8Array(N);lava=A.lava?dec(A.lava):new Uint8Array(N);fe=A.fe?dec(A.fe):new Uint8Array(N);if(!A.fe)for(let i=0;i<N;i++)if(use[i]===1)fe[i]=(Math.min(9,S.E)<<3);if(!S.fate)S.fate=rollFate();iceL=iceLine();seaP.clear();labelComp();
+ const {A,roads:r,...rest}=d;S=rest;roads=r||{};elev=dec(A.elev);ter=dec(A.ter);riv=dec(A.riv);tree=dec(A.tree);use=dec(A.use);wear=dec(A.wear);wd=dec(A.wd);gard=A.gard?dec(A.gard):new Uint8Array(N);fall=A.fall?dec(A.fall):new Uint8Array(N);lava=A.lava?dec(A.lava):new Uint8Array(N);fe=A.fe?dec(A.fe):new Uint8Array(N);if(!A.fe)for(let i=0;i<N;i++)if(use[i]===1)fe[i]=(Math.min(9,S.E)<<3);if(!S.fate)S.fate=rollFate();dr=A.dr?dec(A.dr):new Uint8Array(N);iceL=0;if(S.ice){S.chill={s:S.ice.start,u:S.ice.until};S.ice=null}clApply();seaP.clear();labelComp();
  occ=new Uint8Array(N);for(const b of S.b){occ[b.i]++;if(b.foot)for(const j of b.foot)occ[j]++}
  for(const t of S.tribes)if(t.E===undefined){t.E=S.E;t.K=S.K||KT[S.E];t.disc=S.disc||0;t.lastC=S.lastC||-999;t.dark=0;t.way=pick(WAYK)}S.top=S.top??S.E;S.known=S.known||[];setup();
 }
@@ -1174,6 +1180,151 @@ function runPending(){
  $('awayh').textContent=`You were gone ${dur(pi.sec)}. ${fmt(pi.yrs)} year${pi.yrs>1?'s':''} passed, from year ${fmt(pi.y0)} to ${fmt(S.year)}.${n?'':' It was a quiet time.'}`;
  const ne=S.log.slice(0,n),top=ne.filter(e=>e.m>=2).concat(ne.filter(e=>e.m===1),ne.filter(e=>e.m===0)).slice(0,7).sort((a,b)=>a.y-b.y);
  $('awayl').innerHTML=top.map(e=>`<li><b style="font:400 12px 'Pixelify Sans';color:#8d97bd">Y${fmt(e.y)}</b> ${esc(e.tx)}</li>`).join('')+(n>7?`<li>…and ${n-7} more in the chronicle</li>`:'');pi=null;
+}
+
+/* ================= climate ================= */
+let snowE=12,dryK=0,lush=0;
+function clInit(){if(!S.cl)S.cl={t:0,co2:0,o2:.45,p1:(Math.random()<.5?0:4500)+rnd(-500,500),p2:Math.random()*2300,p3:(Math.random()<.5?0:7000)+rnd(-900,900),aT:.7+Math.random()*.9,aO:.2+Math.random()*.45,sl:0,st:'norm',lu:0};return S.cl}
+const ramp=(o,y,r)=>o?Math.max(0,Math.min(1,(y-o.s)/r,(o.u-y)/r)):0;
+function clApply(){
+ const c=clInit();let ch=0;
+ const ns=clamp(Math.round(12-c.t*1.4),7,15);if(ns!==snowE){snowE=ns;ch=2}
+ const nd=c.t>.8?Math.min(200,Math.round((c.t-.8)*9)*10):0;if(nd!==dryK){dryK=nd;ch=Math.max(ch,1)}
+ const nl=c.o2>.75?1:0;if(nl!==lush){lush=nl;ch=2}
+ const ni=c.t<-1.1?Math.min(M*.95,(-c.t-1.1)*M*.5):0;if(Math.abs(ni-iceL)>3||(!ni&&iceL)){iceL=ni;ch=Math.max(ch,1)}
+ if(ch){tDirty=true;if(ch>1)oDirty=true}
+}
+function dryAt(i){return dryK&&(ter[i]===2||ter[i]===3)&&elev[i]<=6&&!riv[i]&&hsh(i,21)<dryK}
+function climate(L){
+ const c=clInit(),y=S.year,tau=Math.PI*2;
+ if(S.chill&&y>S.chill.u)S.chill=null;if(S.o2p&&y>S.o2p.u)S.o2p=null;
+ const nat=c.aT*(Math.sin(tau*(y+c.p1)/9000)*.9+Math.sin(tau*(y+c.p2)/2300)*.45);
+ c.co2=(c.co2+S.P*.03*(S.clean?.25:1))*.997;
+ const tgt=nat+c.co2*1.3-2.3*ramp(S.chill,y,80)-(S.volc&&y<S.volc.until?.5:0)-(S.winter>0?1.4*Math.min(1,S.winter/60):0);
+ c.t+=(tgt-c.t)*.03;
+ c.o2=.45+c.aO*Math.sin(tau*(y+c.p3)/14000)+.55*ramp(S.o2p,y,60);
+ const was=lush;clApply();
+ // the mood of the age
+ const st=c.st==='ice'?(c.t>-.8?'norm':'ice'):c.st==='warm'?(c.t<.9?'norm':'warm'):(c.t<-1.1?'ice':c.t>1.2?'warm':'norm');
+ if(st!==c.st){const o=c.st;c.st=st;
+  if(st==='ice')event('The Long Cold','Winters are getting longer every year. Ice is creeping down from the north, and the northern towns are going hungry.',null);
+  else if(o==='ice')event('The Great Thaw','The ice is pulling back to the north. Meltwater runs everywhere, and green comes back to the land.',null);
+  else if(st==='warm')c.co2*1.3>.6?event('The World Warms','The smoke of a thousand chimneys has warmed the world. Snow is vanishing from the mountains and the deserts are spreading.',L.find(s=>s.nf>0)||null):event('A Warm Age','The world is warming on its own, as it sometimes does. Snow lines climb and the dry lands grow.',null);
+  else log('The great heat has passed. Snow is settling on the high peaks again.',2)}
+ if(lush!==was){if(lush)event('The Air Grows Rich','The air is thick and sweet. Forests are growing taller than anyone remembers, and the dragonflies are as big as birds.',null);else log('The air has thinned again. The giant insects are gone, and the forests have shrunk back.',2)}
+ const t=c.t,cur=c.sl;let want=t>2.7?2:t>1.7?(cur>=2&&t>2.4?2:1):t<-1.6?-1:(cur===-1&&t<-1.3)?-1:(cur>=1&&t>1.4)?1:0;
+ if(want!==cur)setSea(want>cur?cur+1:cur-1,L);
+}
+function setSea(level,L){
+ const c=S.cl,prev=c.sl;c.sl=level;
+ for(let i=0;i<N;i++){if(dr[i]===255){ter[i]=0;elev[i]=0;wd[i]=0;dr[i]=0;tree[i]=0;use[i]=0}else if(dr[i]){ter[i]=dr[i]-1;dr[i]=0}}
+ let drowned=0;
+ if(level>0){const q=[];for(let i=0;i<N;i++)if(ter[i]===0&&!dr[i])q.push(i);const seen=new Uint8Array(N);
+  while(q.length){const i=q.pop();for(const j of nb4(i)){if(seen[j]||!ter[j]||ter[j]>=4||elev[j]>level)continue;seen[j]=1;dr[j]=ter[j]+1;ter[j]=0;wd[j]=0;tree[j]=0;use[j]=0;gard[j]=0;lava[j]=0;q.push(j)}}}
+ else if(level<0){for(let i=0;i<N;i++)if(ter[i]===0&&wd[i]===0&&!riv[i]){dr[i]=255;ter[i]=1;elev[i]=1}}
+ for(const b of S.b)if(!b.ruin&&(ter[b.i]===0||(b.foot&&b.foot.some(j=>ter[j]===0))))ruin(b);
+ for(const s of L)if(!s.dead&&ter[s.y*M+s.x]===0){abandon(s);drowned++}
+ labelComp();seaP.clear();tDirty=true;oDirty=true;
+ if(liveMode){boats=boats.filter(b=>ter[Math.round(b.y)*M+Math.round(b.x)]===0);fauna=[]}
+ if(level>prev&&level>0)event('The Seas Rise',drowned?`The oceans are rising. ${drowned} town${drowned>1?'s':''} slipped under the waves, and the beaches are gone.`:'The oceans are rising. Beaches and low fields are slipping under the waves.',null);
+ else if(level<0)event('Land Bridges','So much water is locked up in the ice that the sea has fallen. Islands are joined by bridges of land, and animals are walking across.',null);
+ else if(prev<0)log('The sea has come back up and covered the land bridges.',2);
+ else log('The seas have fallen back a little. Old drowned fields are drying out.',2);
+}
+function clCap(tr,Ee,n){
+ let m=1;const t=S.cl?S.cl.t:0,fa=S.fa;
+ if(t>1&&tr.cul!=='desert'&&!tr.sp)m*=1-Math.min(.35,(t-1)*.15);
+ if(lush)m*=1.1;
+ if(fa&&!tr.sp){if(Ee<=2)m*=.8+.3*fa.deer+.25*fa.mam;if(n.w)m*=.9+.12*fa.fish}
+ return m;
+}
+/* ================= animals: populations ================= */
+function faunaYear(L){
+ const fa=S.fa||(S.fa={deer:1,whale:1,fish:1,bird:1,mam:0,fly:0,gone:{}}),t=S.cl.t,F=Math.min(1,S.forest||1);
+ let hunt=0,whal=0,fishg=0;
+ for(const s of L){const tr=tribeOf(s),e=tr.E;if(tr.sp)continue;hunt+=s.pop*(e<=1?.0002:e<=3?.0001:e<=5?.00002:.000003);if(e>=6&&e<=7&&!S.clean)whal+=tr.way==='sea'?.0045:.0015;if(e>=7)fishg+=.0012*(tr.way==='sea'?2:1)}
+ const step=(k,target,loss,rate)=>{if(fa.gone[k]){fa[k]=0;return}fa[k]=clamp(fa[k]+rate*(target-fa[k])-loss*fa[k],0,1)};
+ step('deer',F*(t>2?.7:1)*(lush?1.2:1),hunt,.04);
+ step('whale',1,whal,.005);
+ step('fish',1,fishg,.03);
+ step('bird',F*(1-Math.min(.6,S.P*.4)),0,.05);
+ if(t<-.9){fa.mam=Math.min(1,fa.mam+.02);if(!fa.mamS){fa.mamS=1;log('Herds of woolly mammoths have come down from the frozen north.',2)}}
+ else if(fa.mam>0){fa.mam=Math.max(0,fa.mam-.015);if(fa.mam===0&&fa.mamS){fa.mamS=0;log('The last mammoths died out as the world warmed.',2)}}
+ fa.mam=Math.max(0,fa.mam-hunt*2*fa.mam);
+ fa.fly+=((lush?1:0)-fa.fly)*.06;
+ if(fa.gone.deer&&S.year-fa.gone.deer>600&&F>.5&&Math.random()<.01){delete fa.gone.deer;fa.deer=.08;log('Deer have come back to the forests, wandering in from somewhere far away.',2)}
+ if(fa.deer<.02&&!fa.gone.deer){fa.gone.deer=S.year;event('The Last Deer','Nobody has seen a deer in years. The old hunters say the last one was taken long ago.',null)}
+ if(fa.whale<.06&&!fa.gone.whale){fa.gone.whale=S.year;event('The Last Whale','The whaling ships came home empty. There are no more whales anywhere in the sea.',null)}
+}
+/* ================= animals: the ones you can see ================= */
+let fauna=[],huntT=0;
+function findTile(pred,near,r){for(let k=0;k<250;k++){let x,y;if(near){x=Math.round(near.x+rnd(-r,r));y=Math.round(near.y+rnd(-r,r))}else{x=Math.floor(rnd(2,M-2));y=Math.floor(rnd(2,M-2))}if(x<1||y<1||x>=M-1||y>=M-1)continue;const i=y*M+x;if(pred(i))return [x,y]}return null}
+const P_={deer:i=>(ter[i]===2||ter[i]===3)&&tree[i]<=1&&!occ[i]&&!use[i]&&(tree[i-1]||tree[i+1]||tree[i-M]||tree[i+M]),sheep:i=>use[i]===3,mam:i=>land(i)&&!occ[i]&&!use[i]&&(ter[i]>=3||elev[i]>=6||(iceL&&((i%M)+((i/M)|0))*.5<iceL)),
+ fly:i=>land(i)&&tree[i]>0,whale:i=>ter[i]===0&&wd[i]>=2,dol:i=>ter[i]===0&&wd[i]>=1,fish:i=>ter[i]===0&&wd[i]<=1&&!dr[i]};
+function faunaBalance(){
+ if(!liveMode||!S.fa)return;const fa=S.fa,F=Math.min(1,S.forest||1);
+ let past=0;for(let i=0;i<N;i+=3)if(use[i]===3)past++;
+ const want={deer:fa.gone.deer?0:Math.round(4+12*Math.sqrt(fa.deer*F)),sheep:Math.min(26,Math.round(past*1.2)),mam:Math.round(10*fa.mam),fly:Math.round(10*fa.fly),whale:fa.gone.whale?0:Math.round(1+4*Math.sqrt(fa.whale)),dol:Math.round(3*Math.sqrt(fa.fish)),fish:Math.round(8*fa.fish),bird:Math.round(3*fa.bird),gull:Math.min(5,live().filter(s=>sample(s).w>0).length)};
+ fauna=fauna.filter(f=>!f.dead&&(f.k==='bird'||f.k==='gull'||P_[f.k](Math.round(f.y)*M+Math.round(f.x))||f.run>0));
+ const cnt={};for(const f of fauna)cnt[f.k]=(cnt[f.k]||0)+1;
+ for(const k in want){let c=cnt[k]||0;
+  while(c>want[k]){const j=fauna.findIndex(f=>f.k===k);fauna.splice(j,1);c--}
+  if(c<want[k]){
+   if(k==='bird'){fauna.push(newBird());continue}
+   if(k==='gull'){const ts=live().filter(s=>sample(s).w>0);if(ts.length){const s=pick(ts);fauna.push({k,cx:s.x,cy:s.y,x:s.x,y:s.y,a:Math.random()*6.3,r:rnd(1.5,3.5),ph:Math.random()*9})}continue}
+   const p=findTile(P_[k]);if(!p)continue;const herd=k==='deer'?1+Math.floor(Math.random()*3):k==='mam'?2+Math.floor(Math.random()*2):k==='dol'?3:1;
+   for(let h=0;h<herd&&c<want[k]+(herd>1?2:0);h++,c++)fauna.push({k,x:p[0]+rnd(-.4,.4),y:p[1]+rnd(-.4,.4),tx:p[0],ty:p[1],w:rnd(0,3),ph:Math.random()*20,fx:1,P:rnd(10,16),run:0})}}
+}
+function newBird(){const e=Math.floor(Math.random()*2),a=rnd(-.4,.4);return{k:'bird',x:e?-4:rnd(0,M),y:e?rnd(0,M):-4,vx:(e?1:.3)+a,vy:(e?.3:1)-a,n:3+Math.floor(Math.random()*3),ph:Math.random()*9}}
+function stepFauna(dt){
+ if(!fauna.length)return;
+ huntT+=dt;
+ if(huntT>2.5){huntT=0;
+  for(const a of agents){if(a.job==='hunt'||a.job==='trade'||a.job==='mig'||a.w<=0||Math.random()>.3)continue;const s=byId(a.s);if(!s||tE(s)>3||tribeOf(s).sp)continue;
+   const prey=fauna.find(f=>(f.k==='deer'||f.k==='mam')&&!f.dead&&Math.hypot(f.x-a.x,f.y-a.y)<7);if(prey){a.job='hunt';a.prey=prey;a.w=0;a.hT=14;break}}}
+ for(const a of agents)if(a.job==='hunt'){const p=a.prey;a.hT-=dt;if(!p||p.dead||a.hT<0){a.job='walk';const s=byId(a.s);if(s){a.tx=s.x;a.ty=s.y}continue}
+  a.tx=p.x;a.ty=p.y;if(Math.hypot(p.x-a.x,p.y-a.y)<.6){p.dead=1;a.job='walk';const s=byId(a.s);if(s){a.tx=s.x;a.ty=s.y}a.w=0}}
+ for(const f of fauna){f.ph+=dt;if(f.dead)continue;
+  if(f.k==='bird'){f.x+=f.vx*dt*1.4;f.y+=f.vy*dt*1.4;if(f.x>M+6||f.y>M+6){Object.assign(f,newBird())}continue}
+  if(f.k==='gull'){f.a+=dt*.9;f.x=f.cx+Math.cos(f.a)*f.r;f.y=f.cy+Math.sin(f.a)*f.r;continue}
+  if(f.run>0)f.run-=dt;
+  if((f.k==='deer'||f.k==='mam')&&f.run<=0&&Math.random()<dt*2){for(const a of agents){const d=Math.hypot(a.x-f.x,a.y-f.y);if(d<(a.job==='hunt'?3:1.6)){const ux=(f.x-a.x)/(d||1),uy=(f.y-a.y)/(d||1);const nx=Math.round(f.x+ux*3),ny=Math.round(f.y+uy*3);if(nx>0&&ny>0&&nx<M&&ny<M&&land(ny*M+nx)){f.tx=nx;f.ty=ny;f.run=1.5;f.w=0}break}}}
+  if(f.w>0){f.w-=dt;continue}
+  const sp={deer:f.run>0?1.5:.35,sheep:.15,mam:f.run>0?.8:.2,fly:2.2,whale:.25,dol:.9,fish:.5}[f.k];
+  const dx=f.tx-f.x,dy=f.ty-f.y,d=Math.hypot(dx,dy);
+  if(d<.05){const r={deer:2.5,sheep:1,mam:3,fly:2,whale:5,dol:4,fish:2}[f.k];const p=findTile(P_[f.k],f,r);if(p){f.tx=p[0]+rnd(-.3,.3);f.ty=p[1]+rnd(-.3,.3)}f.w={deer:rnd(1,5),sheep:rnd(2,7),mam:rnd(2,6),fly:rnd(0,.6),whale:0,dol:rnd(0,1),fish:rnd(0,2)}[f.k];continue}
+  f.x+=dx/d*Math.min(d,sp*dt);f.y+=dy/d*Math.min(d,sp*dt);f.fx=dx-dy>=0?1:-1;
+ }
+ fauna=fauna.filter(f=>!f.dead);
+}
+function drawSea(g,t,Lt){
+ for(const f of fauna){
+  if(f.k!=='whale'&&f.k!=='dol'&&f.k!=='fish')continue;const [sx,sy]=proj(f.x,f.y,0),X=Math.round(sx),Y=Math.round(sy);
+  if(f.k==='fish'){g.fillStyle=Lt<.5?'rgba(160,200,230,.35)':'rgba(220,240,255,.55)';for(let q=0;q<7;q++){const a=f.ph*1.7+q*.9,r=1.5+(q%3);if(Math.sin(f.ph*4+q)>-.3)g.fillRect(Math.round(X+Math.cos(a)*r*1.4),Math.round(Y+Math.sin(a)*r*.6),1,1)}continue}
+  if(f.k==='whale'){const q=(f.ph%f.P)/f.P;
+   if(q<.32){g.fillStyle='rgba(255,255,255,.7)';g.fillRect(X-5,Y+1,11,1);g.fillStyle='#34485e';g.fillRect(X-4,Y-1,9,2);g.fillStyle='#4a6680';g.fillRect(X-3,Y-2,6,1);
+    if(q>.03&&q<.13){g.fillStyle='rgba(240,250,255,.85)';const h=Math.round((q-.03)*60);g.fillRect(X+2,Y-3-h,1,h);g.fillRect(X+1,Y-3-h,3,1)}
+    if(q>.18){g.fillStyle='#34485e';g.fillRect(X-6,Y-3,1,2);g.fillRect(X-8,Y-4,2,1);g.fillRect(X-5,Y-4,2,1)}}
+   else{g.fillStyle='rgba(12,30,56,.42)';g.fillRect(X-5,Y-1,10,2);g.fillRect(X-7,Y-2,2,1);g.fillRect(X-7,Y+1,2,1)}continue}
+  if(f.k==='dol'){const j=(f.ph*.7+(f.x*3%1))%3;if(j<1){const h=Math.round(Math.sin(j*Math.PI)*5);g.fillStyle='#7a90a8';g.fillRect(X-1,Y-h-1,3,1);g.fillRect(X,Y-h-2,1,1);g.fillStyle='rgba(255,255,255,.6)';if(h<2)g.fillRect(X-2,Y,5,1)}else{g.fillStyle='#5a6e86';g.fillRect(X,Y-1,1,1)}}
+ }
+}
+function landFauna(){return fauna.filter(f=>f.k==='deer'||f.k==='sheep'||f.k==='mam'||f.k==='fly')}
+function drawBeast(g,f,X,Y,t){
+ const L=f.fx>0,o=L?1:-1;
+ if(f.k==='deer'){const st=f.w<=0&&Math.floor(t*8+f.ph)%2,gr=f.w>0&&Math.sin(f.ph*.7)>.3;g.fillStyle='rgba(20,40,20,.3)';g.fillRect(X-3,Y,7,1);g.fillStyle='#7a4a22';g.fillRect(X-2,Y-2,1,2-st);g.fillRect(X+2,Y-2,1,1+st);g.fillStyle='#b07a40';g.fillRect(X-2,Y-5,5,3);g.fillStyle='#c8945a';g.fillRect(X-2,Y-5,5,1);g.fillStyle='#f2ead8';g.fillRect(X-1,Y-3,3,1);g.fillRect(L?X-3:X+3,Y-5,1,1);
+  const hx=L?X+3:X-3,hy=gr?Y-3:Y-7;g.fillStyle='#b07a40';g.fillRect(hx,hy,1,gr?2:3);g.fillRect(hx+o,hy,1,1);g.fillStyle='#1b1626';g.fillRect(hx+o,hy,1,1);if((f.P*10|0)%3){g.fillStyle='#d8c8a0';g.fillRect(hx,hy-2,1,2);g.fillRect(hx-o,hy-3,1,1);g.fillRect(hx+o,hy-3,1,1)}return}
+ if(f.k==='sheep'){g.fillStyle='rgba(20,40,20,.25)';g.fillRect(X-2,Y,6,1);g.fillStyle='#3a3030';g.fillRect(X-1,Y-1,1,1);g.fillRect(X+2,Y-1,1,1);g.fillStyle='#f4f2ea';g.fillRect(X-2,Y-4,5,3);g.fillStyle='#ffffff';g.fillRect(X-1,Y-4,3,1);g.fillStyle='#2a2a2a';g.fillRect(L?X+3:X-3,Y-4,1,2);return}
+ if(f.k==='mam'){const st=f.w<=0&&Math.floor(t*5+f.ph)%2;g.fillStyle='rgba(20,40,20,.3)';g.fillRect(X-5,Y,11,1);g.fillStyle='#3e2614';g.fillRect(X-3,Y-3,1,3-st);g.fillRect(X-1,Y-3,1,2+st);g.fillRect(X+1,Y-3,1,3-st);g.fillRect(X+3,Y-3,1,2+st);g.fillStyle='#5a3a22';g.fillRect(X-4,Y-8,9,5);g.fillStyle='#7a5232';g.fillRect(X-3,Y-9,6,2);g.fillStyle='#8a6240';g.fillRect(X-2,Y-10,3,1);g.fillStyle='#4a2e1a';for(let q=-4;q<5;q+=2)g.fillRect(X+q,Y-3,1,1);
+  const hx=L?X+5:X-5;g.fillStyle='#5a3a22';g.fillRect(hx,Y-9,1,4);g.fillRect(hx+o,Y-7,1,5);g.fillStyle='#1b1626';g.fillRect(hx,Y-8,1,1);g.fillStyle='#f2ead8';g.fillRect(hx,Y-4,1,1);g.fillRect(hx+o,Y-5,1,1);g.fillRect(hx+o*2,Y-6,1,1);return}
+ if(f.k==='fly'){const h=12+Math.round(Math.sin(f.ph*3)*2),fl=Math.floor(t*24+f.ph)%2;g.fillStyle='rgba(20,40,20,.2)';g.fillRect(X-2,Y,5,1);g.fillStyle='#1f8a8a';g.fillRect(X-4,Y-h,9,1);g.fillStyle='#3ad0c0';g.fillRect(L?X+4:X-4,Y-h,1,1);g.fillRect(L?X+3:X-3,Y-h-1,1,1);g.fillStyle=fl?'rgba(230,250,255,.8)':'rgba(230,250,255,.45)';g.fillRect(X-3,Y-h-1-fl,3,1);g.fillRect(X+1,Y-h-1-fl,3,1);g.fillRect(X-3,Y-h+1+fl,3,1);g.fillRect(X+1,Y-h+1+fl,3,1)}
+}
+function drawSky(g,t,Lt){
+ if(Lt<.35)return;
+ for(const f of fauna){
+  if(f.k==='bird'){const [sx,sy]=proj(f.x,f.y,0),fl=Math.floor(t*6+f.ph)%2;g.fillStyle='#2a2e3a';for(let q=0;q<f.n;q++){const s=q%2?1:-1,r=Math.ceil(q/2),X=Math.round(sx-r*5*Math.sign(f.vx-f.vy||1)),Y=Math.round(sy-60+r*3*s);g.fillRect(X-1,Y-fl,1,1);g.fillRect(X,Y,1,1);g.fillRect(X+1,Y-fl,1,1)}}
+  else if(f.k==='gull'){const i=Math.round(f.y)*M+Math.round(f.x),[sx,sy]=proj(f.x,f.y,i>=0&&i<N?E(i):0),fl=Math.floor(t*5+f.ph)%2;const X=Math.round(sx),Y=Math.round(sy-22-Math.sin(f.ph)*3);g.fillStyle='#f6f8fa';g.fillRect(X-2,Y-fl,2,1);g.fillRect(X,Y,1,1);g.fillRect(X+1,Y-fl,2,1)}
+ }
 }
 
 /* ================= nudges ================= */
@@ -1197,7 +1348,7 @@ function nudgeTick(){
 }
 function fateOptions(L){const o=[];
  if(has('meteor'))o.push(()=>{S.metY=S.year;meteor(L)});if(has('volcano')&&!(S.volc&&S.year<S.volc.until))o.push(()=>{S.volY=S.year;volcano(L)});
- if(has('flood'))o.push(()=>flood(L));if(has('serpent')&&!S.serp)o.push(()=>{S.serpY=S.year;serpent()});if(has('ice')&&!S.ice)o.push(iceAge);
+ if(has('flood'))o.push(()=>flood(L));if(has('serpent')&&!S.serp)o.push(()=>{S.serpY=S.year;serpent()});if(has('ice')&&!S.chill)o.push(iceAge);if(has('giants')&&!S.o2p)o.push(giants);
  if(has('babel')&&!S.b.some(b=>b.k==='babel'&&!b.ruin)&&L.some(s=>tE(s)>=2))o.push(()=>startBabel(L));if(has('portal')&&L.some(s=>tE(s)>=8))o.push(()=>startPortal(L));
  if(has('machines')&&!S.machY&&L.some(s=>tE(s)>=8&&!tribeOf(s).sp))o.push(()=>machines(L));if(has('exodus')&&!S.exoY&&L.some(s=>tE(s)>=9))o.push(()=>exodus(L));
  if(has('nuke')&&S.tribes.filter((t,i)=>t.E>=7&&L.some(s=>s.t===i)).length>=2)o.push(()=>nukeWar(L));
@@ -1229,7 +1380,7 @@ function frame(now){
  const wall=Date.now();if(wall-lastWall>5000)catchUp((wall-lastWall)/1000*speed);lastWall=wall;
  const rdt=Math.min(.1,(now-last)/1000);last=now;RT+=rdt;
  if(pend>0)runPending();else{acc+=rdt*speed/YEAR_S;let n=0;while(acc>=1&&n<6){yearStep();acc--;n++}if(acc>6)acc=0}
- stepAgents(rdt*Math.min(speed,3));
+ stepAgents(rdt*Math.min(speed,3));stepFauna(rdt*Math.min(speed,3));
  if((balT+=rdt)>1){balT=0;balance()}
  frameDraw();
  if((uiT+=rdt)>.5){uiT=0;ui();renderLog();nudgeTick()}
@@ -1273,7 +1424,7 @@ function start(data){
  catchUp((Date.now()-S.saved)/1000);
  window.claude?.hot?.snapshot?.(()=>pack());
  drawStatic();ui();renderLog();
- window.__ta={doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
+ window.__ta={get cl(){return clInit()},setSea:l=>setSea(l,live()),get fauna(){return fauna},faunaBalance,giants,doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
  requestAnimationFrame(t=>{last=t;frame(t)});
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
