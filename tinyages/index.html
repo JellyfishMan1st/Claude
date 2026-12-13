@@ -776,7 +776,15 @@ function yearStep(){
   tot+=s.pop;tp[s.t]=(tp[s.t]||0)+s.pop;tu[s.t]=(tu[s.t]||0)+s.unrest;tn[s.t]=(tn[s.t]||0)+1;
  }
  for(const b of S.b){if(b.ruin||b.foot||b.k==='portal'||Math.random()>.06)continue;const s=byId(b.s);if(s&&!s.dead&&b.e!==tE(s)){b.e=tE(s);oDirty=true}}
- if(S.year%10===0){const keep=[];for(const b of S.b){if(b.ruin&&S.year-b.ruin>(b.k==='won'?2000:260))removeB(b);else keep.push(b)}S.b=keep}
+ if(S.year%10===0){const keep=[];for(const b of S.b){
+  if(!b.ruin&&(b.k==='mega'||b.k==='won'||b.k==='wseg')){const o=byId(b.s);if(!o||o.dead){if(Math.random()<.15)ruin(b)}else{const te=tribeOf(o).E;if(te<(b.e||0)-2&&Math.random()<.06)ruin(b);else if(Math.random()<.0012)ruin(b)}
+   if(b.ruin&&b.k!=='wseg'&&Math.random()<.4)log(pick(['Nobody remembers how to look after it any more. It is falling apart.','The old giant is cracking. Moss climbs its sides.','Weeds and birds have moved into the great works of the past.']),0)}
+  if(b.ruin&&S.year-b.ruin>(b.k==='won'?900:b.k==='mega'?650:b.k==='wseg'?500:260)){removeB(b);
+   if(b.k==='won'&&!S.b.some(q=>q!==b&&q.k==='won'&&q.w===b.w&&!q.ruin))S.won=S.won.filter(w=>w!==b.w);
+   if(b.k==='mega'&&S.megas)for(const m of S.megas)if(m.bid===b.id)m.done=-1;
+   if(b.k==='wseg'&&S.megas)for(const m of S.megas)if(m.id===b.mg&&m.done===1&&!S.b.some(q=>q!==b&&q.mg===m.id&&!q.ruin))m.done=-1;
+   if(b.foot)for(const j of b.foot)if((ter[j]===2||ter[j]===3)&&Math.random()<.5)tree[j]=1}
+  else keep.push(b)}S.b=keep}
  for(let k=0;k<(lush?160:60);k++){const i=Math.floor(Math.random()*N);if(wear[i])wear[i]=Math.max(0,wear[i]-10);if(tree[i]&&dryAt(i)&&Math.random()<.25){tree[i]--;oDirty=true}
   if((use[i]===1||use[i]===3||use[i]===4)&&Math.random()<.5){const x=i%M,y=(i/M)|0;if(!L.some(o=>Math.abs(o.x-x)<13&&Math.abs(o.y-y)<13)){use[i]=0;fe[i]=0;tDirty=true;continue}}
   if((ter[i]===2||ter[i]===3)&&tree[i]<3&&!use[i]&&!occ[i]&&!riv[i]&&wear[i]<25){let nbT=0;for(const j of nb4(i))nbT+=tree[j];if(nbT&&fall[i]<60&&Math.random()<.35){tree[i]++;oDirty=true}}}
@@ -844,7 +852,7 @@ const SPSYL={robot:['unit','ax','zero','ion','kr','vex','tron','ix','one'],lizar
 const mkNameSp=sp=>cap1(pick(SPSYL[sp])+pick(SPSYL[sp])+(Math.random()<.4?pick(SPSYL[sp]):''));
 let FSP=0;
 const BIGT=new Set(['The Lizard Folk','The Cockroach Folk','The Machines Inherit','A New World','The Sky Tears Open','The Grey Tide','They Came From the Stars','The End of the World','The Long Peace','The Ascension','A New Dawn','A Star Fell','The Mountain Woke','The Great Flood','The Seas Rise','The Long Cold','The Great Thaw','The Machines Wake Up','They Left for the Stars','Something in the Deep','The Portal','Gone','A Tower to Heaven','The Tower Falls','Visitors','The World Warms','Land Bridges','The Land Splits','A New Island','The Plates Move']);
-function event(title,tx,s,big){big=big||BIGT.has(title);log(tx,4,title);banner(title,tx,s,!big);if(big&&alertFn&&liveMode&&!pend&&(document.hidden||!document.hasFocus()||document.body.classList.contains('wall')))alertFn((title+': '+tx).slice(0,300))}
+function event(title,tx,s,big){big=big||BIGT.has(title);S.evc=S.evc||{};S.evc[title]=(S.evc[title]||0)+1;log(tx,4,title);banner(title,tx,s,!big);if(big&&alertFn&&liveMode&&!pend&&(document.hidden||!document.hasFocus()||document.body.classList.contains('wall')))alertFn((title+': '+tx).slice(0,300))}
 function bigSite(c,R=5){
  for(let t=0;t<50;t++){const x=Math.round(c.x+rnd(-R,R)),y=Math.round(c.y+rnd(-R,R)),i=y*M+x;const foot=[];let ok=x>1&&y>1&&x<M-2&&y<M-2;
   if(ok)for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1;dx++){const j=i+dy*M+dx;if(!(j===i?fits(j):(ter[j]>=1&&ter[j]<=3&&!riv[j]&&!occ[j]&&Math.abs(elev[j]-elev[i])<=1))){ok=false;break}foot.push(j)}
@@ -923,6 +931,7 @@ function stepPortal(b){
 const FATES=['nuke','babel','portal','meteor','volcano','flood','serpent','machines','exodus','ice','giants'];
 function rollFate(){const f=FATES.filter(()=>Math.random()<.5);while(f.length<3){const k=pick(FATES);if(!f.includes(k))f.push(k)}return f}
 const has=k=>S.fate.includes(k);
+function fateDrift(){if(S.year-(S.fateY||0)<1800||Math.random()>.004)return;S.fateY=S.year;const out=S.fate.length>3?pick(S.fate):null,nw=FATES.filter(k=>!S.fate.includes(k));if(out)S.fate=S.fate.filter(k=>k!==out);if(nw.length&&Math.random()<.85)S.fate.push(pick(nw))}
 function meteor(L){
  const s=Math.random()<.5&&L.length?pick(L):null;let x,y;
  if(s){x=s.x+Math.round(rnd(-6,6));y=s.y+Math.round(rnd(-6,6))}else{for(let t=0;t<50;t++){x=Math.floor(rnd(8,M-8));y=Math.floor(rnd(8,M-8));if(ter[y*M+x])break}}
@@ -981,7 +990,7 @@ function rareEvents(L){
  if(S.winter>0)S.winter--;
  if(S.nukeY&&!S.mutDone&&S.year-S.nukeY>40&&Math.random()<.06)spawnMutants();
  const un=L.length?L.reduce((a,s)=>a+s.unrest,0)/L.length:0;
- if(has('nuke')&&!S.utopia&&!S.trial&&S.year-(S.nukeY||-9999)>(S.nukeY?2500:800)&&Math.random()<.0012*(1+un*4)*(S.tribes.some(t=>t.E>=7&&t.way==='war')?2:1))nukeWar(L);
+ if((has('nuke')||Math.random()<.45)&&!S.utopia&&!S.trial&&S.year-(S.nukeY||-9999)>(S.nukeY?1500:800)&&Math.random()<.0012*(1+un*4)*(S.tribes.some(t=>t.E>=7&&t.way==='war')?2:1))nukeWar(L);
  if(has('babel')&&S.year-(S.babelY||-9999)>900&&Math.random()<.0025*(S.tribes.some(t=>t.way==='build'&&t.E>=2&&t.E<=5)?3:1))startBabel(L);
  if(has('portal')&&S.year-(S.portalY||-9999)>500&&Math.random()<.002*(S.tribes.some(t=>t.way==='learn'&&t.E>=8)?2:1))startPortal(L);
  if(has('meteor')&&S.year-(S.metY||-9999)>500&&Math.random()<.0007){S.metY=S.year;meteor(L)}
@@ -1991,7 +2000,7 @@ function trialYear(L){
 }
 function winTrial(L,title,tx){
  const tr=S.trial;S.trial=null;S.trialY=S.year;if(tr.k==='goo')S.gooFade=S.year;tDirty=true;oDirty=true;
- event(title,tx,L.slice().sort((a,b)=>b.pop-a.pop)[0],1);startUtopia(L);
+ event(title,tx,L.slice().sort((a,b)=>b.pop-a.pop)[0],1);if(Math.random()<.3&&S.year-(S.peaceY||-9999)>4000)startUtopia(L);
 }
 function loseTrial(L,title,tx){
  const tr=S.trial;S.trial=null;S.trialY=S.year;if(tr.k==='goo')S.gooFade=S.year;
@@ -2001,7 +2010,7 @@ function loseTrial(L,title,tx){
 }
 /* ================= the joyful end ================= */
 function startUtopia(L){
- S.utopia={y0:S.year,until:S.year+1200+Math.floor(Math.random()*900)};S.wars=[];S.clean=1;
+ S.peaceY=S.year;S.utopia={y0:S.year,until:S.year+300+Math.floor(Math.random()*400)};S.wars=[];S.clean=1;
  const LL=live().filter(s=>!tribeOf(s).sp).sort((a,b)=>b.pop-a.pop);let c=LL[0]||live()[0];
  tree:for(const R of [6,10,15])for(const t of LL.slice(0,6)){const site=bigSite(t,R);if(site){c=t;placeBig(t,'wtree',site);if(liveMode)startFest(t);break tree}}
  const lp=()=>{if(S.utopia)event('The Long Peace','The peoples of the world have joined together for good. No more wars. The forests are coming back, and every night someone, somewhere, is celebrating.',c)};if(liveMode&&!pend)setTimeout(lp,12000);else lp();
@@ -2012,12 +2021,16 @@ function utopiaYear(L){
  for(let k=0;k<30;k++){const i=Math.floor(Math.random()*N);if((use[i]===1||use[i]===3)&&!L.some(s=>Math.abs(s.x-i%M)<4&&Math.abs(s.y-((i/M)|0))<4)){use[i]=0;tDirty=true}}
  const fa=S.fa;if(fa&&S.year-u.y0>80){if(fa.gone.whale){delete fa.gone.whale;fa.whale=.15;log('Whales are swimming in the sea again. Scientists brought them back from old records.',2)}if(fa.gone.deer){delete fa.gone.deer;fa.deer=.2}}
  if(liveMode&&!pend&&Math.random()<.05&&!fests.length){const s=pick(L);if(s)startFest(s)}
- if(S.year>=u.until)ascend(L);
+ if(S.year>=u.until){if(Math.random()<.2)ascend(L);else peaceEnds(L)}
 }
+function peaceEnds(L){S.utopia=null;S.clean=0;
+ for(const t of S.tribes)if(Math.random()<.35){t.way=pick(['war','trade','build']);}
+ for(const s of L)if(Math.random()<.3)s.unrest=(s.unrest||0)+rnd(.3,.7);
+ event('The Long Peace Ends','The great union has broken apart. Old quarrels came back, the nations went their own ways, and the world is restless again.',pick(L)||null,1)}
 function ascend(L){
  S.utopia=null;S.asc={y0:S.year,until:S.year+300+Math.floor(Math.random()*300)};
  if(liveMode&&!pend)for(const s of L){const [x,y]=proj(s.x,s.y,E(s.y*M+s.x));for(let q=0;q<50;q++)fparts.push({k:'sp',x:x+rnd(-12,12),y:y-rnd(0,10),vx:rnd(-2,2),vy:-rnd(20,45),l:rnd(2,4),L:-rnd(0,3),col:pick(['#fff6d0','#ffe9a8','#bfe8ff']),gr:-6})}
- for(const s of L){s.dead=true;for(const b of S.b)if(b.s===s.id&&!b.ruin&&b.k!=='wtree'&&b.k!=='won'&&b.k!=='mega'&&b.k!=='wseg')ruin(b)}
+ for(const s of L){s.dead=true;for(const b of S.b)if(b.s===s.id&&!b.ruin&&b.k!=='wtree')ruin(b)}
  S.wars=[];oDirty=true;
  event('The Ascension','One quiet evening, every person in the world walked outside, looked up, and became light. The world belongs to the forests and the animals now.',null);
 }
@@ -2029,8 +2042,8 @@ function rebirth(){
  event('A New Dawn',`Among the roots of ${tree_?'the World Tree':'old, overgrown ruins'}, new people are lighting their first fires. They do not know who came before them.`,live()[0]);
 }
 function trialRare(L){
- if(S.top>=9&&!S.nineY)S.nineY=S.year;
- if(!S.trial&&!S.utopia&&!S.asc&&S.nineY&&S.year-S.nineY>120&&S.year-(S.trialY||-9999)>1200&&Math.random()<.012)startTrial(L);
+ if(S.top>=9&&!S.nineY)S.nineY=S.year;fateDrift();
+ if(!S.trial&&!S.utopia&&!S.asc&&S.nineY&&S.year-S.nineY>120&&S.year-(S.trialY||-9999)>2500&&Math.random()<.004)startTrial(L);
  trialYear(L);utopiaYear(L);warYear();
  if(S.asc&&S.year>=S.asc.until)rebirth();
  if(S.gooFade&&goo){let left=0;for(let k=0;k<gooL.length;k++){if(Math.random()<.08){const i=gooL[k];goo[i]=0;gooL[k]=-1;tDirty=true}else left++}gooL=gooL.filter(i=>i>=0);if(!left){S.gooFade=0}}
