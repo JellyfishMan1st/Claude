@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Ages</title>
+<meta name="claude:search" content="A slow, living pixel-art world where a civilization of tiny people grows on its own, from Stone Age campfires through farming, bronze, iron, castles, factories and skyscrapers, and can collapse and rebuild. Towns spread, roads form, forests shrink, wars and droughts come and go, and a chronicle records it all. Meant to run in the background like a live wallpaper; a god game, ant farm or civilization terrarium.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","shortcuts"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#1b1626;overflow:hidden}
+body{font:20px/1.05 VT323,monospace;color:#1b1626}
+#c{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
+.win{position:fixed;background:#d8d4e6;border:3px solid #1b1626;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #8a84a3}
+.win h2{margin:3px 3px 0;background:#5b3f8c;color:#fff;font:400 14px Silkscreen,monospace;padding:4px 4px 4px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pad{padding:8px 10px 10px}
+#hud{left:12px;top:12px;width:min(310px,calc(100vw - 24px))}
+#era{font:400 20px Silkscreen,monospace;line-height:1.1}
+#yr{color:#5b3f8c}
+.prog{height:12px;border:2px solid #1b1626;background:#fff;margin:6px 0 4px}
+.prog i{display:block;height:100%;background:#ff6b8b;width:0}
+#nums{margin:4px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+button{font:400 12px Silkscreen,monospace;min-height:36px;padding:0 10px;background:#d8d4e6;color:#1b1626;border:2px solid #1b1626;box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #8a84a3;cursor:pointer}
+button[aria-pressed=true]{background:#5b3f8c;color:#fff;box-shadow:inset 2px 2px 0 #3a2860}
+button:focus-visible{outline:3px solid #ff6b8b;outline-offset:1px}
+h2 button{min-height:24px;padding:0 8px;font-size:12px}
+#news{left:12px;bottom:12px;width:min(380px,calc(100vw - 24px))}
+#log{list-style:none;margin:0;padding:6px 10px 8px;max-height:min(220px,32vh);overflow:auto}
+#log li{padding:3px 0;border-top:1px dashed #8a84a3}
+#log li:first-child{border-top:0}
+#log em{font-style:normal;color:#5b3f8c;margin-right:6px}
+#tip{display:none;max-width:240px;z-index:3}
+#tip b{font:400 14px Silkscreen,monospace;display:block;margin-bottom:2px}
+#away{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px));z-index:4}
+#away[hidden],#hud[hidden],#news[hidden]{display:none}
+#away ul{margin:4px 0 8px;padding-left:20px}
+#show{position:fixed;right:12px;top:12px;display:none}
+body.bare #hud,body.bare #news{display:none}
+body.bare #show{display:block}
+body.wall #show{display:none}
+.small{font-size:17px;color:#4a4458;margin:6px 0 0}
+@media(max-width:600px){#news{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A tiny civilization growing across the land"></canvas>
+<div id="hud" class="win">
+<h2><span>Tiny Ages</span><button id="hide" aria-label="Hide panels" title="Hide panels (H)">hide</button></h2>
+<div class="pad">
+<div id="era">Stone Age</div>
+<div id="yr">Year 1</div>
+<div class="prog" aria-hidden="true"><i id="pg"></i></div>
+<div id="nums"></div>
+<div class="row" role="group" aria-label="Speed">
+<button id="sp1" data-sp="1" aria-pressed="true">1×</button>
+<button id="sp20" data-sp="20" aria-pressed="false">20×</button>
+<button id="sp200" data-sp="200" aria-pressed="false">200×</button>
+<button id="sp2000" data-sp="2000" aria-pressed="false">2000×</button>
+</div>
+<div class="row"><button id="newb">New world</button><button id="desk" hidden>Install as app</button><button id="wall" hidden>Wallpaper mode</button></div>
+<p class="small" id="hint">At 1× a year takes two minutes. Leave it running; history happens while you're away. Click a town to learn about it.</p>
+</div>
+</div>
+<div id="news" class="win"><h2><span>Chronicle</span></h2><ol id="log"></ol></div>
+<div id="tip" class="win pad"></div>
+<div id="away" class="win" hidden><h2><span>While you were away</span><button id="awayx">ok</button></h2><div class="pad"><div id="awayh"></div><ul id="awayl"></ul></div></div>
+<button id="show">Show panels</button>
+<script>
+{
+const WW=480,WH=270,N=WW*WH,YEAR_S=120,KEY='tinyages-v1',DAYLEN=300;
+const ERAS=['Stone Age','Farming Age','Bronze Age','Iron Age','Middle Ages','Industrial Age','Modern Age','Space Age'];
+const KT=[0,300,1500,5000,14000,36000,85000,190000,1e12];
+const HP=[3,4,5,6,7,10,26,34];
+const FY=[0,1.1,1.4,1.7,2,3.2,4.5,5.5];
+const DISC=[[],['farming','pottery','weaving'],['bronze tools','writing','the wheel'],['iron','mathematics','aqueducts'],['windmills','stone castles','the printing press'],['steam engines','railways','electric light'],['flight','computers','the internet'],['fusion power','orbital flight','moon bases']];
+const TRIBE=['#e0564f','#4f86e0','#f0c040','#a868d8','#38c0a0','#ff8f3c','#e86fb0','#8fd14f'];
+const SYL=['ka','ur','mo','ta','ri','en','sa','lo','vi','dun','ash','or','bel','tor','ne','ma','gal','ith','ra','ko','hal','um','ze','qa'];
+const SKIN=['#f1c27d','#c68642','#8d5524','#e0ac69','#ffdbac'];
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap1=s=>s[0].toUpperCase()+s.slice(1);
+const mkName=()=>cap1(pick(SYL)+pick(SYL)+(Math.random()<.4?pick(SYL):''));
+const fmt=n=>Math.round(n).toLocaleString('en');
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+let ter,tree,use,wear,occ,jit,S,buf,img;
+const tcv=document.createElement('canvas');tcv.width=WW;tcv.height=WH;const tcx=tcv.getContext('2d');
+const bcv=document.createElement('canvas');bcv.width=WW;bcv.height=WH;const bcx=bcv.getContext('2d');
+const wcv=document.createElement('canvas');wcv.width=WW;wcv.height=WH;const wcx=wcv.getContext('2d');
+const cv=$('c'),cx=cv.getContext('2d');
+let agents=[],parts=[],speed=1,RT=0,tDirty=true,bDirty=true,lastLit=-1;
+
+/* ---------- terrain ---------- */
+function gen(seed){
+ const r=mul(seed),G=new Float32Array(65536).map(()=>r()),G2=new Float32Array(65536).map(()=>r());
+ const sm=t=>t*t*(3-2*t);
+ const vn=(g,x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),u=sm(x-xi),v=sm(y-yi),X=xi&255,Y=yi&255,X1=(xi+1)&255,Y1=(yi+1)&255;const a=g[Y*256+X],b=g[Y*256+X1],c=g[Y1*256+X],d=g[Y1*256+X1];return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+ const fbm=(g,x,y)=>{let s=0,a=.5,f=1;for(let o=0;o<5;o++){s+=vn(g,x*f,y*f)*a;a*=.5;f*=2.03}return s};
+ const h=new Float32Array(N),m=new Float32Array(N),ox=r()*200,oy=r()*200;
+ for(let y=0;y<WH;y++)for(let x=0;x<WW;x++){const i=y*WW+x,dx=(x-WW/2)/(WW/2),dy=(y-WH/2)/(WH/2);h[i]=fbm(G,x/75+ox,y/75+oy)-.3*Math.pow(dx*dx+dy*dy,1.3);m[i]=fbm(G2,x/40+ox,y/40+oy)}
+ const hs=Float32Array.from(h).sort(),ms=Float32Array.from(m).sort(),q=p=>hs[Math.floor(p*(N-1))];
+ const deep=q(.25),sea=q(.33),sand=q(.355),hill=q(.88),mtn=q(.95),snow=q(.985),mm=ms[Math.floor(N*.5)];
+ ter=new Uint8Array(N);tree=new Uint8Array(N);jit=new Uint8Array(N);
+ for(let i=0;i<N;i++){const v=h[i];jit[i]=Math.floor(r()*256);
+  ter[i]=v<deep?0:v<sea?1:v<sand?3:v<hill?4:v<mtn?5:v<snow?6:7;
+  if((ter[i]===4&&m[i]>mm+.015)||(ter[i]===5&&m[i]>mm-.02&&r()<.7))tree[i]=1}
+ for(let k=0;k<7;k++){
+  let i=-1;for(let t=0;t<400;t++){const c=Math.floor(r()*N);if(ter[c]===5||ter[c]===6){i=c;break}}if(i<0)continue;
+  const seen=new Set();
+  for(let s=0;s<700;s++){seen.add(i);if(ter[i]>=3&&ter[i]<=5){ter[i]=2;tree[i]=0}
+   const x=i%WW,y=(i/WW)|0;let best=-1,bh=1e9;
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=WW||ny>=WH)continue;const j=ny*WW+nx;if(seen.has(j))continue;const hv=h[j]+r()*.004;if(hv<bh){bh=hv;best=j}}
+   if(best<0)break;if(ter[best]<=1)break;i=best}
+ }
+}
+const land=i=>ter[i]>=3&&ter[i]<=5;
+const water=i=>ter[i]<=2;
+
+/* ---------- colours ---------- */
+const P32=h=>{const n=parseInt(h.slice(1),16);return(255<<24)|((n&255)<<16)|(((n>>8)&255)<<8)|(n>>16)};
+const C={deep:['#2b4f8c','#2d5390'],shal:['#3d74b4','#4079b8'],riv:['#4a86c8'],sand:['#e0cc8c','#d8c482'],grass:['#6cbb4c','#64b146','#72c152'],hill:['#93a85c','#8a9f55'],mtn:['#857f92','#7a7487'],snow:['#eeeef5','#e2e2ec'],tree:['#2f7a3a','#3e8f45','#286c33'],fA:['#a67c45','#8fb04a'],fB:['#d8b84a','#c9a43c'],path:'#b8a070'};
+const PC={};for(const k in C)PC[k]=Array.isArray(C[k])?C[k].map(P32):P32(C[k]);
+const ROAD=[P32('#b89b6c'),P32('#a7a29a'),P32('#55555f')];
+const mix32=(a,b,t)=>{const ar=a&255,ag=(a>>8)&255,ab=(a>>16)&255,br=b&255,bg=(b>>8)&255,bb=(b>>16)&255;return(255<<24)|(Math.round(ab+(bb-ab)*t)<<16)|(Math.round(ag+(bg-ag)*t)<<8)|Math.round(ar+(br-ar)*t)};
+function col(i){
+ const t=ter[i],j=jit[i],v=a=>a[j%a.length];
+ if(use[i]===2)return ROAD[S.E<3?0:S.E<6?1:2];
+ if(t===0)return v(PC.deep);if(t===1)return v(PC.shal);
+ if(t===2)return PC.riv[0];
+ if(t===6)return v(PC.mtn);if(t===7)return v(PC.snow);
+ if(use[i]===1){const y=(i/WW)|0;return(S.E<5?PC.fA:PC.fB)[y&1]}
+ if(tree[i])return v(PC.tree);
+ let c=t===3?v(PC.sand):t===5?v(PC.hill):v(PC.grass);
+ if(wear[i]>25)c=mix32(c,PC.path,Math.min(1,(wear[i]-25)/110));
+ return c;
+}
+const paint=i=>{buf[i]=col(i);tDirty=true};
+function paintAll(){for(let i=0;i<N;i++)buf[i]=col(i);tDirty=true}
+
+/* ---------- sprites ---------- */
+const SP={
+ home:[
+  {r:['..k..','.kbk.','kbbbk'],m:{k:'#6b4a2e',b:'#b08155'}},
+  {r:['.yyy.','yyyyy','mmdmm'],m:{y:'#d9b25a',m:'#9c6b45',d:'#3a2a1e'}},
+  {r:['sssss','ttttt','ttdtt'],m:{s:'#bfa06a',t:'#d8b47a',d:'#5a3a22'}},
+  {r:['.rrr.','rrrrr','wydww'],m:{r:'#c4543a',w:'#efe9dc',d:'#6b4a2e',y:'#8a7a6a'}},
+  {r:['..r..','.rrr.','rrrrr','wbwdw','wywbw'],m:{r:'#6b3b2a',w:'#efe3c8',b:'#7a5232',d:'#3a2a1e',y:'#7a6a5a'}},
+  {r:['ggggg','bbbbb','bybdb','bbbbb'],m:{g:'#5a5a66',b:'#a8503a',y:'#3a3040',d:'#3a2a1e'}},
+  null,
+  {r:['.ww.','wwww','wyww'],m:{w:'#f2f4f8',y:'#6fe0ff'}}
+ ],
+ mon:[
+  {r:['s.s.s','s...s','s.s.s'],m:{s:'#9a96a3'}},
+  {r:['..yyyyy..','.yyyyyyy.','yyyyyyyyy','mmmmdmmmm'],m:{y:'#d9b25a',m:'#9c6b45',d:'#3a2a1e'}},
+  {r:['...ttt...','..TTTTT..','.ttttttt.','TTTTTTTTT','ttttdtttt'],m:{t:'#d8b47a',T:'#c49a5e',d:'#5a3a22'}},
+  {r:['...ppp...','.ppppppp.','ppppppppp','w.w.w.w.w','w.w.w.w.w','wwwwwwwww'],m:{p:'#e3dccb',w:'#f5f1e6'}},
+  {r:['g.g.g.g','ggggggg','gygggyg','ggggggg','gggdggg','ggggggg'],m:{g:'#9a96a3',y:'#3a3646',d:'#3a2a1e'}},
+  {r:['c.......','c.......','c..bbbbb','cbbbbbbb','bbybbyby','bbbbdbbb'],m:{c:'#6a6a74',b:'#a8503a',y:'#3a3040',d:'#3a2a1e'}},
+  null,
+  {r:['.w.','.w.','www','wyw','www','www','rwr','r.r','kkkkk'],m:{w:'#f2f4f8',y:'#6fe0ff',r:'#d9534f',k:'#55555f'}}
+ ],
+ fac:{r:['c....','cbbbb','bybyb','bbbdb'],m:{c:'#6a6a74',b:'#a8503a',y:'#3a3040',d:'#3a2a1e'}},
+ mill:{r:['..m..','.mmm.','.mdm.'],m:{m:'#efe3c8',d:'#6b4a2e'}},
+ ruin:{r:['s.s.','ssms'],m:{s:'#8a8478',m:'#6a8a4a'}}
+};
+const LIT='#ffe27a';
+function tower(id,lit,tall){
+ const h=tall?14+(id%5):6+(id%6);
+ const r=[];for(let j=0;j<h;j++)r.push(j%2?'ggg':'gyg');r.unshift('.a.');
+ return{r,m:{g:tall?'#6f8fb0':'#8fa3b8',y:lit?LIT:'#4a5a70',a:'#4a5a70'}};
+}
+function drawSprite(g,sp,x,y,lit){
+ const h=sp.r.length,w=sp.r[0].length,x0=x-(w>>1),y0=y-h+1;
+ for(let j=0;j<h;j++){const row=sp.r[j];let i=0;while(i<row.length){const ch=row[i];let n=1;while(row[i+n]===ch)n++;
+  if(ch!=='.'&&ch!==' '&&sp.m[ch]){g.fillStyle=(lit&&ch==='y')?LIT:sp.m[ch];g.fillRect(x0+i,y0+j,n,1)}i+=n}}
+}
+const FOOT={home:[2,3],mon:[4,6],fac:[3,4],mill:[2,3]};
+const rectCells=(b,f)=>{const [hw,hh]=FOOT[b.k];const out=[];for(let y=b.y-hh;y<=b.y;y++)for(let x=b.x-hw;x<=b.x+hw;x++)if(x>=0&&y>=0&&x<WW&&y<WH)out.push(y*WW+x);return out};
+const mark=(b,d)=>{for(const i of rectCells(b))occ[i]=clamp(occ[i]+d,0,255)};
+
+/* ---------- world logic ---------- */
+const log=(tx,m=1)=>{S.log.unshift({y:S.year,tx,m});S.ev++;if(S.log.length>80)S.log.pop()};
+const live=()=>S.set.filter(s=>!s.dead);
+const byId=id=>S.set.find(s=>s.id===id);
+const tribeOf=s=>S.tribes[s.t];
+function fits(x,y,k){if(x<5||y<8||x>WW-6||y>WH-3)return false;const [hw,hh]=FOOT[k];for(let yy=y-hh;yy<=y;yy++)for(let xx=x-hw;xx<=x+hw;xx++){const i=yy*WW+xx;if(!land(i)||occ[i]||use[i])return false}return true}
+function spot(s,k){
+ const R=6+S.E*2+Math.sqrt(s.pop)*1.3;
+ for(let r=2;r<R;r+=1.5)for(let t=0;t<8;t++){const a=Math.random()*Math.PI*2,x=Math.round(s.x+Math.cos(a)*r),y=Math.round(s.y+Math.sin(a)*r*.8);if(fits(x,y,k))return[x,y]}
+ return null;
+}
+function build(s,k){
+ const p=spot(s,k);if(!p)return null;
+ const b={id:S.nid++,x:p[0],y:p[1],s:s.id,k,e:S.E,ruin:0};
+ mark(b,1);for(const i of rectCells(b))if(tree[i]){tree[i]=0;paint(i)}
+ S.b.push(b);bDirty=true;return b;
+}
+function ruin(b){if(b.ruin)return;b.ruin=S.year;bDirty=true;const s=byId(b.s);if(s){if(b.k==='home')s.nh--;if(b.k==='mon')s.mon=0;if(b.k==='fac')s.nf--;if(b.k==='mill')s.mill=0}}
+function addField(s){
+ const hs=S.b.filter(b=>b.s===s.id&&!b.ruin);const c=hs.length?pick(hs):{x:s.x,y:s.y};
+ for(let t=0;t<12;t++){const x=Math.round(c.x+rnd(-9,9)),y=Math.round(c.y+rnd(-7,7));let ok=0;const cells=[];
+  for(let yy=y;yy<y+2;yy++)for(let xx=x;xx<x+3;xx++){if(xx<1||yy<1||xx>=WW-1||yy>=WH-1)continue;const i=yy*WW+xx;if((ter[i]===4||ter[i]===5)&&!occ[i]&&!use[i]){cells.push(i);ok++}}
+  if(ok>=4){for(const i of cells){use[i]=1;tree[i]=0;paint(i)}s.fields+=cells.length;return}}
+}
+function cutTree(s){const R=10+S.E*2;for(let t=0;t<30;t++){const x=Math.round(s.x+rnd(-R,R)),y=Math.round(s.y+rnd(-R,R));if(x<0||y<0||x>=WW||y>=WH)continue;const i=y*WW+x;if(tree[i]){tree[i]=0;paint(i);return}}}
+function sample(s){const R=7+S.E;let f=0,g=0,w=0;for(let t=0;t<20;t++){const x=Math.round(s.x+rnd(-R,R)),y=Math.round(s.y+rnd(-R,R));if(x<0||y<0||x>=WW||y>=WH)continue;const i=y*WW+x;if(water(i))w++;else if(tree[i])f++;else if(ter[i]===4&&!use[i])g++}return{f,g,w}}
+function road(a,b){
+ let x=a.x,y=a.y;const n=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y));if(n>160)return false;
+ const cells=[];for(let k=0;k<=n;k++){const xx=Math.round(a.x+(b.x-a.x)*k/n),yy=Math.round(a.y+(b.y-a.y)*k/n),i=yy*WW+xx;if(ter[i]<=1)return false;if(ter[i]>=6)return false;cells.push(i)}
+ for(const i of cells)if(!occ[i]&&use[i]!==1){use[i]=2;tree[i]=0;paint(i)}return true;
+}
+function siteNear(px,py,dmin,dmax){
+ let best=null,bs=0;
+ for(let t=0;t<50;t++){const a=Math.random()*Math.PI*2,d=rnd(dmin,dmax),x=Math.round(px+Math.cos(a)*d),y=Math.round(py+Math.sin(a)*d*.8);
+  if(x<8||y<10||x>WW-9||y>WH-5)continue;const i=y*WW+x;if(ter[i]!==4||use[i]||occ[i])continue;
+  if(S.set.some(o=>!o.dead&&Math.hypot(o.x-x,o.y-y)<17+S.E*2))continue;
+  let sc=1;for(let k=0;k<16;k++){const j=Math.round(y+rnd(-5,5))*WW+Math.round(x+rnd(-5,5));if(j<0||j>=N)continue;if(water(j))sc+=1.2;else if(tree[j])sc+=.4;else if(ter[j]===4)sc+=.3}
+  if(sc>bs){bs=sc;best=[x,y]}}
+ return best;
+}
+function newTown(x,y,pop,t){const s={id:S.nid++,name:mkName(),x,y,pop,t,born:S.year,fields:0,unrest:0,dead:false,nh:0,nf:0,mon:0,mill:0,links:[]};S.set.push(s);for(let k=0;k<Math.ceil(pop/HP[S.E]);k++)if(build(s,'home'))s.nh++;return s}
+function found(s){
+ const p=siteNear(s.x,s.y,14,30+S.E*12);if(!p)return;
+ let t=s.t;const far=Math.hypot(p[0]-s.x,p[1]-s.y)>45;
+ if(far&&Math.random()<.3&&S.tribes.length<8){t=S.tribes.length;S.tribes.push({name:mkName(),color:TRIBE[t%TRIBE.length]})}
+ s.pop-=6;const n=newTown(p[0],p[1],6,t);
+ if(t!==s.t)log(`A band from ${s.name} wandered far away and became a new people, the ${S.tribes[t].name}. They named their home ${n.name}.`);
+ else log(`Settlers from ${s.name} founded ${n.name}.`,0);
+ if(liveMode)for(let k=0;k<4;k++)agents.push(mkAgent(s,{tx:n.x,ty:n.y,job:'mig',to:n.id,w:0}));
+}
+function link(s){
+ let best=null,bd=40+S.E*18;for(const o of live()){if(o===s||s.links.includes(o.id))continue;const d=Math.hypot(o.x-s.x,o.y-s.y);if(d<bd){bd=d;best=o}}
+ if(best&&road(s,best)){s.links.push(best.id);best.links.push(s.id);if(Math.random()<.12)log(`A road now joins ${s.name} and ${best.name}.`,0)}
+ else if(best){s.links.push(best.id)}
+}
+function abandon(s){s.dead=true;for(const b of S.b)if(b.s===s.id&&!b.ruin)ruin(b);log(`${s.name} was abandoned. Its ruins remain.`)}
+function ruinShare(s,f){for(const b of S.b)if(b.s===s.id&&!b.ruin&&Math.random()<f)ruin(b)}
+function collapse(){
+ const drop=S.E>=5&&Math.random()<.5?2:1,old=S.E;S.E=Math.max(1,S.E-drop);S.K=KT[S.E]+(KT[S.E+1]-KT[S.E])*.15;S.P*=.3;S.dark=120;S.lastC=S.year;
+ for(const s of live()){s.pop*=rnd(.25,.6);s.unrest=.3;ruinShare(s,.45);if(s.pop<3)abandon(s)}
+ log(`THE COLLAPSE. ${S.E<old?`The ${ERAS[old]} is over. `:''}Cities emptied, knowledge was lost and the world fell back into the ${ERAS[S.E]}.`);
+ paintAll();
+}
+function eraUp(){
+ S.E++;S.disc=0;paintAll();bDirty=true;
+ const lines=[,'Someone planted seeds on purpose. The Farming Age begins.','Metal glows in the first furnaces. The Bronze Age begins.','Iron tools spread from town to town. The Iron Age begins.','Castles rise and windmills turn. The Middle Ages begin.','Smoke pours from the first factories. The Industrial Age begins.','Lights stay on all night now. The Modern Age begins.','The first rocket leaves the sky. The Space Age begins.'];
+ log(lines[S.E]);
+}
+function yearStep(){
+ S.year++;const E=S.E,L=live();let tot=0;
+ for(const s of L){
+  const n=sample(s),hunt=4+n.f*1.1+n.g*.45,fish=n.w?7:0;
+  const cap=(hunt+fish+s.fields*FY[E])*(1+E*.12)*(S.drought>0?.7:1)*(E>=5?1.4:1)*(S.dark>0?.8:1);s.cap=cap;
+  s.pop=Math.max(0,s.pop+s.pop*.035*(1-s.pop/cap)+(Math.random()-.5)*.8);
+  s.unrest=s.pop>cap*1.05?Math.min(1,s.unrest+.04):Math.max(0,s.unrest-.02);
+  if(E>=1&&s.pop>.55*cap&&s.fields<12+E*12&&Math.random()<.5)addField(s);
+  const need=Math.ceil(s.pop/HP[E]);
+  for(let k=0;k<2&&s.nh<need;k++){if(build(s,'home'))s.nh++;else break}
+  if(s.nh>need+2&&Math.random()<.3){const b=S.b.find(b=>b.s===s.id&&b.k==='home'&&!b.ruin);if(b)ruin(b)}
+  if(E>=1&&!s.mon&&s.pop>22){const b=build(s,'mon');if(b)s.mon=b.id}
+  if(E>=5&&s.nf<Math.floor(s.pop/140)){if(build(s,'fac'))s.nf++}
+  if(E===4&&!s.mill&&s.fields>8&&Math.random()<.06){const b=build(s,'mill');if(b)s.mill=b.id}
+  if(Math.random()<Math.min(.6,s.pop*.002*(E>=5?.4:1)))cutTree(s);
+  if(s.pop>14&&s.pop>.7*cap&&Math.random()<.03*(1+E*.25)*Math.max(0,1-L.length/48))found(s);
+  if(E>=2&&Math.random()<.05)link(s);
+  if(s.pop<2)abandon(s);
+  tot+=s.pop;
+ }
+ for(const b of S.b){if(!b.ruin&&b.e<S.E&&Math.random()<.06){b.e=S.E;bDirty=true}}
+ if(S.year%10===0){const keep=[];for(const b of S.b){if(b.ruin&&S.year-b.ruin>260){mark(b,-1);bDirty=true}else keep.push(b)}S.b=keep}
+ for(let k=0;k<300;k++){const i=Math.floor(Math.random()*N);if(wear[i]){wear[i]=Math.max(0,wear[i]-12);paint(i)}
+  if((ter[i]===4||ter[i]===5)&&!tree[i]&&!use[i]&&!occ[i]&&wear[i]<20&&(tree[i-1]||tree[i+1]||tree[i-WW]||tree[i+WW])&&Math.random()<.5){tree[i]=1;paint(i)}}
+ S.K+=Math.pow(tot,.6)*.5*(1+E*.15)*(S.dark>0?.35:1)*(S.golden>0?2:1);
+ const fr=(S.K-KT[E])/(KT[E+1]-KT[E]);
+ if(E>=1&&DISC[E].length&&fr>(S.disc+1)/(DISC[E].length+1)&&S.disc<DISC[E].length){const t=L.length?pick(L):null;log(`${t?`Thinkers in ${t.name}`:'Someone'} worked out ${DISC[E][S.disc]}.`);S.disc++}
+ if(E<7&&S.K>=KT[E+1])eraUp();
+ if(E>=5&&E<7)S.P+=tot*.6e-6*(E===5?1.4:1)*(S.clean?.2:1);S.P*=E>=7?.97:.99;
+ if(E>=6&&!S.clean&&Math.random()<.01){S.clean=1;log('Inventors cracked clean energy. The air slowly starts to clear.')}
+ if(S.year%10===0){let c=0;for(let i=0;i<N;i++)c+=tree[i];S.forest=c/S.f0}
+ const un=L.length?L.reduce((a,s)=>a+s.unrest,0)/L.length:0;
+ S.stress=un*.6+S.P+Math.max(0,.4-S.forest)*1.5;
+ if(S.drought>0)S.drought--;if(S.golden>0)S.golden--;if(S.dark>0)S.dark--;
+ const big=L.slice().sort((a,b)=>b.pop-a.pop);
+ if(Math.random()<.004&&L.length){S.drought=8;log('The rains failed. A long drought dries the fields.')}
+ if(Math.random()<.003&&L.length){S.golden=20;log(`A golden age of learning begins in ${big[0].name}.`)}
+ if(E>=2&&Math.random()<.004&&big.length){const s=pick(big.slice(0,4));ruinShare(s,.3);s.pop*=.8;log(`A great fire swept through ${s.name}.`)}
+ if(E>=2&&Math.random()<.007*(1+un*3)){const a=pick(L),o=a&&a.links.map(byId).find(o=>o&&!o.dead&&o.t!==a.t);
+  if(o){const [w,l]=Math.random()<a.pop/(a.pop+o.pop)?[a,o]:[o,a];l.pop*=.7;w.pop*=.9;ruinShare(l,.2);
+   if(Math.random()<.35){l.t=w.t;log(`The ${tribeOf(w).name} of ${w.name} conquered ${l.name}.`)}else log(`War broke out between ${a.name} and ${o.name}. ${l.name} came off worse.`)}}
+ if(E>=3&&S.stress>.55&&S.year-(S.lastC||-999)>350&&Math.random()<.006*S.stress)collapse();
+ if(!L.length){const p=siteNear(WW/2,WH/2,0,200);if(p){S.tribes.push({name:mkName(),color:TRIBE[S.tribes.length%TRIBE.length]});newTown(p[0],p[1],8,S.tribes.length-1);log('Wanderers arrive in the empty land and light a fire.')}}
+}
+
+/* ---------- new world ---------- */
+function fresh(){
+ const seed=Math.floor(Math.random()*1e9);gen(seed);
+ use=new Uint8Array(N);wear=new Uint8Array(N);occ=new Uint8Array(N);img=tcx.createImageData(WW,WH);buf=new Uint32Array(img.data.buffer);
+ S={v:1,seed,year:1,K:0,E:0,P:0,dark:0,drought:0,golden:0,clean:0,disc:0,stress:0,forest:1,f0:1,nid:1,ev:0,tribes:[],set:[],b:[],log:[],saved:Date.now()};
+ let c=0;for(let i=0;i<N;i++)c+=tree[i];S.f0=c||1;
+ const picks=[];
+ for(let t=0;t<4000&&picks.length<3;t++){const x=Math.floor(rnd(20,WW-20)),y=Math.floor(rnd(20,WH-12)),i=y*WW+x;if(ter[i]!==4)continue;
+  let w=0;for(let k=0;k<20;k++){const j=Math.round(y+rnd(-4,4))*WW+Math.round(x+rnd(-4,4));if(water(j))w++}
+  if(w&&picks.every(p=>Math.hypot(p[0]-x,p[1]-y)>110))picks.push([x,y])}
+ picks.forEach(([x,y],k)=>{S.tribes.push({name:mkName(),color:TRIBE[k]});newTown(x,y,10,k)});
+ log(`${S.tribes.map(t=>'the '+t.name).join(', ').replace(/, ([^,]*)$/,' and $1')} gather around their first fires.`);
+ setup();
+}
+function setup(){
+ img=tcx.createImageData(WW,WH);buf=new Uint32Array(img.data.buffer);paintAll();bDirty=true;agents=[];parts=[];
+ if(liveMode)for(const s of live())for(let k=0;k<target(s);k++)agents.push(mkAgent(s));
+}
+
+/* ---------- agents (just for show) ---------- */
+let liveMode=false;
+const target=s=>clamp(Math.round(s.pop/(S.E>=6?40:S.E>=5?20:S.E>=3?6:2.5)),1,18);
+function mkAgent(s,o={}){const a={s:s.id,x:s.x+rnd(-4,4),y:s.y+rnd(-3,3),tx:s.x,ty:s.y,w:rnd(0,3),job:'idle',sk:pick(SKIN),ph:rnd(0,6),c:tribeOf(s).color,last:-1,...o};return a}
+function nearCell(s,R,test){for(let t=0;t<14;t++){const x=Math.round(s.x+rnd(-R,R)),y=Math.round(s.y+rnd(-R,R));if(x<1||y<1||x>=WW-1||y>=WH-1)continue;const i=y*WW+x;if(test(i))return[x,y]}return null}
+function plan(a){
+ const s=byId(a.s);if(!s||s.dead){a.dead=1;return}
+ a.c=tribeOf(s).color;if(a.job==='mig')return;const r=Math.random();let p=null;a.job='walk';
+ if(r<.32&&S.E>=1){p=nearCell(s,10,i=>use[i]===1);a.job='field'}
+ else if(r<.5){p=nearCell(s,12,i=>tree[i]===1);a.job='wood'}
+ else if(r<.6){p=nearCell(s,10,i=>water(i)&&!(ter[i]===0));a.job='fish'}
+ else if(r<.72&&s.links.length){const o=byId(pick(s.links));if(o&&!o.dead){p=[o.x+Math.round(rnd(-2,2)),o.y+Math.round(rnd(-2,2))];a.job='trade'}}
+ if(!p){const hs=S.b.filter(b=>b.s===s.id&&!b.ruin);p=hs.length&&Math.random()<.6?(b=>[b.x+1,b.y+1])(pick(hs)):[Math.round(s.x+rnd(-6,6)),Math.round(s.y+rnd(-4,4))];a.job='walk'}
+ a.tx=p[0];a.ty=p[1];
+}
+function stepAgents(dt){
+ for(const a of agents){
+  if(a.w>0){a.w-=dt;if(a.w<=0)plan(a);continue}
+  const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),v=(a.job==='trade'&&S.E>=6?14:4.5)*dt;
+  if(d<.6){if(a.job==='mig'){a.s=a.to;a.job='walk'}if(a.job==='trade'&&a.back===undefined){a.back=1;const s=byId(a.s);if(s){a.tx=s.x;a.ty=s.y;continue}}delete a.back;a.w=a.job==='field'||a.job==='wood'||a.job==='fish'?rnd(3,9):rnd(1,5);continue}
+  a.x+=dx/d*Math.min(d,v);a.y+=dy/d*Math.min(d,v);a.moving=1;
+  const i=Math.round(a.y)*WW+Math.round(a.x);
+  if(i!==a.last&&i>=0&&i<N){a.last=i;if(land(i)&&!use[i]&&!tree[i]){const o=wear[i];wear[i]=Math.min(255,o+4);if((o>>4)!==(wear[i]>>4))paint(i)}}
+ }
+ agents=agents.filter(a=>!a.dead);
+}
+function balance(){
+ if(!liveMode)return;const cnt={};for(const a of agents)cnt[a.s]=(cnt[a.s]||0)+1;
+ for(const s of live()){const t=target(s),c=cnt[s.id]||0;if(c<t&&agents.length<520)agents.push(mkAgent(s));else if(c>t+1){const k=agents.findIndex(a=>a.s===s.id&&a.w>0);if(k>=0)agents.splice(k,1)}}
+ agents=agents.filter(a=>{const s=byId(a.s);return s&&!s.dead});
+}
+
+/* ---------- drawing ---------- */
+function light(){const p=(RT%DAYLEN)/DAYLEN;if(p<.18||p>.86)return 0;if(p<.28)return(p-.18)/.1;if(p>.76)return(.86-p)/.1;return 1}
+function drawBuildings(lit){
+ bcx.clearRect(0,0,WW,WH);
+ const list=S.b.slice().sort((a,b)=>a.y-b.y);
+ for(const b of list){
+  const on=lit&&(b.id%3!==0);
+  if(b.ruin){drawSprite(bcx,{r:SP.ruin.r,m:{s:SP.ruin.m.s,m:S.year-b.ruin>80?SP.ruin.m.m:SP.ruin.m.s}},b.x,b.y,false);continue}
+  let sp;
+  if(b.k==='home')sp=b.e===6?tower(b.id,on,false):SP.home[b.e];
+  else if(b.k==='mon')sp=b.e===6?tower(b.id,on,true):SP.mon[b.e];
+  else sp=SP[b.k];
+  drawSprite(bcx,sp,b.x,b.y,on&&b.e>=3);
+  if(b.k==='mon'&&b.e>=2&&b.e!==5){const s=byId(b.s);if(s){const h=(b.e===6?16+(b.id%5):sp.r.length)+3;bcx.fillStyle='#3a2a1e';bcx.fillRect(b.x,b.y-h,1,4);bcx.fillStyle=tribeOf(s).color;bcx.fillRect(b.x+1,b.y-h,2,2)}}
+ }
+}
+function frameDraw(){
+ const W=innerWidth,H=innerHeight;
+ if(tDirty){tcx.putImageData(img,0,0);tDirty=false}
+ const L=light(),lit=L<.45;
+ if(bDirty||lit!==lastLit){drawBuildings(lit);bDirty=false;lastLit=lit}
+ wcx.drawImage(tcv,0,0);wcx.drawImage(bcv,0,0);
+ const t=RT;
+ for(const b of S.b){if(b.ruin)continue;
+  if(b.k==='mon'&&b.e===0){wcx.fillStyle=Math.sin(t*9+b.id)>0?'#ffb02e':'#ff6a1e';wcx.fillRect(b.x,b.y-1,1,1)}
+  else if(b.k==='home'&&b.e===0&&b.id%2){wcx.fillStyle=Math.sin(t*11+b.id)>0?'#ffb02e':'#ff6a1e';wcx.fillRect(b.x+3,b.y,1,1)}
+  if(b.k==='mill'){wcx.fillStyle='#efe3c8';const f=Math.floor(t*3+b.id)%2;if(f){wcx.fillRect(b.x-2,b.y-4,5,1);wcx.fillRect(b.x,b.y-6,1,5)}else{for(let k=-2;k<=2;k++){wcx.fillRect(b.x+k,b.y-4+k,1,1);wcx.fillRect(b.x+k,b.y-4-k,1,1)}}}
+  if((b.k==='fac'||(b.k==='mon'&&b.e===5))&&Math.random()<.08)parts.push({x:b.x-(b.k==='fac'?2:4),y:b.y-(b.k==='fac'?4:6),vy:-rnd(2,4),vx:rnd(.5,2),l:rnd(2,4),c:'smoke'});
+  if(b.k==='mon'&&b.e===7&&Math.random()<.0008)parts.push({x:b.x,y:b.y-8,vy:-12,vx:0,l:4,c:'rocket'});
+ }
+ for(const a of agents){
+  const x=Math.round(a.x),y=Math.round(a.y);
+  if(a.job==='trade'&&S.E>=6&&a.w<=0){wcx.fillStyle=a.c;wcx.fillRect(x-1,y-1,3,1);wcx.fillStyle='#1b1626';wcx.fillRect(x-1,y,1,1);wcx.fillRect(x+1,y,1,1);continue}
+  wcx.fillStyle=a.sk;wcx.fillRect(x,y-3,1,1);
+  wcx.fillStyle=a.c;wcx.fillRect(x-(a.ph>3?1:0),y-2,2,2);
+  wcx.fillStyle='#2a2230';const st=a.w<=0&&Math.floor(t*6+a.ph)%2;wcx.fillRect(x+(st?1:0)-(a.ph>3?1:0),y,1,1);
+ }
+ parts=parts.filter(p=>(p.l-=1/60)>0);
+ for(const p of parts){p.x+=p.vx/60;p.y+=p.vy/60;
+  if(p.c==='smoke'){wcx.globalAlpha=Math.min(.6,p.l/4);wcx.fillStyle='#8a8494';wcx.fillRect(Math.round(p.x),Math.round(p.y),1+(p.l<2?1:0),1)}
+  else{p.vy*=1.01;wcx.globalAlpha=1;wcx.fillStyle='#f2f4f8';wcx.fillRect(Math.round(p.x),Math.round(p.y),1,3);wcx.fillStyle=Math.random()<.5?'#ffb02e':'#ff6a1e';wcx.fillRect(Math.round(p.x),Math.round(p.y)+3,1,2)}}
+ wcx.globalAlpha=1;
+ if(S.P>.05){wcx.fillStyle=`rgba(120,100,70,${Math.min(.35,S.P*.3)})`;wcx.fillRect(0,0,WW,WH)}
+ if(L<1){wcx.fillStyle=`rgba(10,14,46,${(1-L)*.58})`;wcx.fillRect(0,0,WW,WH);
+  if(lit){wcx.globalAlpha=1-L;for(const b of S.b){if(b.ruin||b.id%3===0)continue;
+   if(b.e>=3){wcx.fillStyle=LIT;const sp=b.k==='home'?(b.e===6?null:SP.home[b.e]):null;
+    if(b.e===6){const h=(b.k==='mon'?14:6)+(b.id%(b.k==='mon'?5:6));for(let j=1;j<=h;j+=2)wcx.fillRect(b.x,b.y-h+j,1,1)}
+    else wcx.fillRect(b.x-1,b.y-1,1,1)}
+   else if(b.k==='mon'&&b.e===0){wcx.fillStyle='rgba(255,150,40,.35)';wcx.fillRect(b.x-2,b.y-3,5,4)}}
+   wcx.globalAlpha=1}}
+ for(let k=0;k<5;k++){const x=((k*137+t*3)%(WW+80))-40,y=30+k*47%(WH-40);wcx.fillStyle='rgba(255,255,255,.10)';wcx.fillRect(Math.round(x),y,22,5);wcx.fillRect(Math.round(x)+5,y-2,12,9)}
+ const sc=Math.max(W/WW,H/WH),dw=WW*sc,dh=WH*sc;
+ cx.imageSmoothingEnabled=false;cx.drawImage(wcv,(W*dpr-dw*dpr)/2,(H*dpr-dh*dpr)/2,dw*dpr,dh*dpr);
+}
+let dpr=1;
+function resize(){dpr=devicePixelRatio||1;cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr)}
+addEventListener('resize',resize);
+
+/* ---------- ui ---------- */
+function ui(){
+ const L=live(),tot=L.reduce((a,s)=>a+s.pop,0),peoples=new Set(L.map(s=>s.t)).size;
+ $('era').textContent=S.dark>0?`${ERAS[S.E]} (dark years)`:ERAS[S.E];
+ $('yr').textContent=`Year ${fmt(S.year)}`;
+ $('pg').style.width=S.E>=7?'100%':Math.round(clamp((S.K-KT[S.E])/(KT[S.E+1]-KT[S.E]),0,1)*100)+'%';
+ $('nums').textContent=`${fmt(tot)} people · ${L.length} town${L.length===1?'':'s'} · ${peoples} ${peoples===1?'people':'peoples'}`;
+}
+let logN=-1;function renderLog(){if(logN===S.ev)return;logN=S.ev;$('log').innerHTML=S.log.slice(0,40).map(e=>`<li><em>Y${fmt(e.y)}</em>${esc(e.tx)}</li>`).join('')}
+const toWorld=e=>{const W=innerWidth,H=innerHeight,sc=Math.max(W/WW,H/WH);return{x:(e.clientX-(W-WW*sc)/2)/sc,y:(e.clientY-(H-WH*sc)/2)/sc}};
+cv.addEventListener('pointerdown',e=>{
+ const p=toWorld(e);let best=null,bd=14;for(const s of live()){const d=Math.hypot(s.x-p.x,s.y-p.y);if(d<bd){bd=d;best=s}}
+ const tip=$('tip');if(!best){tip.style.display='none';return}
+ const tr=tribeOf(best);
+ tip.innerHTML=`<b>${esc(best.name)}</b>${fmt(best.pop)} people of the ${esc(tr.name)}<br>Founded in year ${fmt(best.born)}<br>${best.pop>best.cap*.95?'Crowded and hungry':best.pop<best.cap*.5?'Plenty of room to grow':'Doing fine'}${best.links.length?`<br>Trades with ${best.links.length} town${best.links.length>1?'s':''}`:''}`;
+ tip.style.display='block';tip.style.left=Math.min(innerWidth-250,e.clientX+12)+'px';tip.style.top=Math.min(innerHeight-120,e.clientY+12)+'px';tip.style.borderColor=tr.color;
+});
+document.querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+const bare=v=>document.body.classList.toggle('bare',v);
+$('hide').addEventListener('click',()=>bare(true));$('show').addEventListener('click',()=>bare(false));
+addEventListener('keydown',e=>{if(e.key==='h'||e.key==='H'){if(e.target.tagName!=='INPUT')bare(!document.body.classList.contains('bare'))}});
+let armed=0;$('newb').addEventListener('click',()=>{const b=$('newb');if(Date.now()-armed<3000){armed=0;b.textContent='New world';fresh();logN=-1;save();return}armed=Date.now();b.textContent='Sure? Click again';setTimeout(()=>{if(Date.now()-armed>=2900)b.textContent='New world'},3000)});
+$('awayx').addEventListener('click',()=>{$('away').hidden=true});
+
+/* ---------- saving ---------- */
+const enc=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const dec=b=>{const s=atob(b),u=new Uint8Array(N);for(let i=0;i<s.length&&i<N;i++)u[i]=s.charCodeAt(i);return u};
+const pack=()=>({...S,tree:enc(tree),use:enc(use),wear:enc(wear)});
+function save(){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}}
+function load(d){
+ const {tree:t,use:u,wear:w,...rest}=d;gen(rest.seed);S=rest;img=tcx.createImageData(WW,WH);buf=new Uint32Array(img.data.buffer);tree=dec(t);use=dec(u);wear=dec(w);occ=new Uint8Array(N);for(const b of S.b)mark(b,1);setup();
+}
+const dur=s=>s<3600?`${Math.round(s/60)} minutes`:s<172800?`${Math.round(s/3600)} hours`:`${Math.round(s/86400)} days`;
+let pend=0,pi=null;
+function catchUp(sec){
+ const yrs=Math.min(3000-pend,Math.floor(sec/YEAR_S));if(yrs<1)return;
+ if(!pi)pi={ev:S.ev,y0:S.year,sec:0,yrs:0};pi.sec+=sec;pi.yrs+=yrs;pend+=yrs;
+ $('awayl').innerHTML='';$('away').hidden=false;
+}
+function runPending(){
+ const k=Math.min(pend,30);liveMode=false;for(let j=0;j<k;j++)yearStep();liveMode=true;pend-=k;
+ $('awayh').textContent=`You were gone ${dur(pi.sec)}. Catching up on history… year ${fmt(S.year)}`;
+ if(pend>0)return;
+ balance();const n=S.ev-pi.ev;
+ $('awayh').textContent=`You were gone ${dur(pi.sec)}. ${fmt(pi.yrs)} year${pi.yrs>1?'s':''} passed (year ${fmt(pi.y0)} to ${fmt(S.year)}).${n?'':' It was quiet.'}`;
+ const ne=S.log.slice(0,n),top=ne.filter(e=>e.m!==0).concat(ne.filter(e=>e.m===0)).slice(0,7).sort((a,b)=>a.y-b.y);
+ $('awayl').innerHTML=top.map(e=>`<li><b>Y${fmt(e.y)}</b> ${esc(e.tx)}</li>`).join('')+(n>7?`<li>…and ${n-7} more in the chronicle</li>`:'');
+ pi=null;
+}
+
+/* ---------- loop ---------- */
+let last=performance.now(),lastWall=Date.now(),acc=0,uiT=0,svT=0,balT=0;
+function frame(now){
+ const wall=Date.now();if(wall-lastWall>5000)catchUp((wall-lastWall)/1000*speed);lastWall=wall;
+ const rdt=Math.min(.1,(now-last)/1000);last=now;RT+=rdt;
+ if(pend>0)runPending();else{acc+=rdt*speed/YEAR_S;let n=0;while(acc>=1&&n<8){yearStep();acc--;n++}if(acc>8)acc=0}
+ stepAgents(rdt*Math.min(speed,3));
+ if((balT+=rdt)>1){balT=0;balance()}
+ frameDraw();
+ if((uiT+=rdt)>.5){uiT=0;ui();renderLog()}
+ if((svT+=rdt)>20){svT=0;save()}
+ requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+addEventListener('pagehide',save);
+
+/* ---------- desktop app ---------- */
+const WALLKEY='tinyages-wall';
+function icon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+ g.fillStyle='#3d74b4';g.fillRect(0,0,256,256);g.fillStyle='#6cbb4c';g.fillRect(0,96,256,160);g.fillStyle='#2f7a3a';g.fillRect(16,104,48,40);
+ const sp=SP.mon[3];g.save();g.scale(16,16);drawSprite(g,sp,9,12,false);g.restore();return c.toDataURL('image/png')}
+(async()=>{
+ try{
+  const d=await window.claude?.use?.('desktop');if(!d)return;
+  if(!d.window){const st=await d.install?.state?.();if(st==='available'||(st==='installed'&&d.install.open)){const b=$('desk');b.hidden=false;b.textContent=st==='installed'?'Open app':'Install as app';b.onclick=()=>d.install[st==='installed'?'open':'request']().catch(()=>{})}return}
+  d.app.dock.setIcon(icon()).catch(()=>{});
+  let on=false;try{on=localStorage.getItem(WALLKEY)==='1'}catch(e){}
+  const w=$('wall');w.hidden=false;w.textContent=on?'Leave wallpaper':'Wallpaper mode';
+  w.onclick=async()=>{try{localStorage.setItem(WALLKEY,on?'0':'1')}catch(e){}save();
+   try{await d.window.setOptions(on?{}:{frame:false,resizable:false,hasShadow:false})}catch(e){$('hint').textContent='Wallpaper mode needs the overlay permission: '+e.message}};
+  if(on){
+   await d.window.setOptions({frame:false,resizable:false,hasShadow:false});
+   await d.window.place({anchor:'center',width:screen.width,height:screen.height}).catch(()=>{});
+   d.window.setVisibleOnAllWorkspaces(true).catch(()=>{});
+   let inter=false;const setI=async v=>{inter=v;bare(!v);document.body.classList.toggle('wall',!v);await d.window.setIgnoreMouseEvents(!v,{forward:true}).catch(()=>{})};
+   await setI(false);
+   $('hint').textContent='Wallpaper mode: clicks pass through to your other windows. Press Alt+Shift+T to toggle the controls.';
+   d.globalShortcut.register('Alt+Shift+T',()=>setI(!inter)).catch(()=>{});
+  }
+ }catch(e){}
+})();
+
+function start(data){
+ let d=data&&data.seed?data:null;
+ if(!d){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.seed)d=s}catch(e){}}
+ resize();liveMode=true;
+ if(d){try{load(d)}catch(e){fresh()}}else fresh();
+ catchUp((Date.now()-S.saved)/1000);
+ window.claude?.hot?.snapshot?.(()=>pack());
+ ui();renderLog();window.__ta={get S(){return S},yearStep,get agents(){return agents}};
+ requestAnimationFrame(t=>{last=t;frame(t)});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
