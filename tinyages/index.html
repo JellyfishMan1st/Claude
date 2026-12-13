@@ -107,7 +107,7 @@ body.bare #zoom{display:none}
 <button id="rain">Send rain</button>
 </div>
 <div class="row"><button id="newb">New world</button><button id="desk" hidden>Install as app</button><button id="wall" hidden>Wallpaper mode</button><button id="alrt" hidden>Alerts: off</button></div>
-<p id="hint">A year takes two minutes at 1×. History keeps going while you're away. Click a town to meet it; drag to look around, scroll to zoom.</p>
+<p id="hint">A year takes two minutes at 1×. History keeps going while you're away. Click a town to meet it; drag to look around, scroll to zoom. Press N to show or hide borders.</p>
 </div>
 <div id="chron" class="pn" hidden><div class="ttl"><span>THE CHRONICLE</span></div><div id="log"></div></div>
 <div id="card" class="pn">
@@ -561,6 +561,7 @@ function hidden(sx,sy,key){const cx=Math.floor(sx/64),cy=Math.floor(sy/64);if(cx
 function drawStatic(){
  if(tSync||(tDirty&&!liveMode)){drawTerrain();tDirty=false;tSync=false;scen=null}
  scx.clearRect(0,0,WWp,WHp);scx.drawImage(tcv,0,0);
+ if(showN){if(terrY<0||terrY>S.year)terrCalc();if(bDirty)drawNations();scx.drawImage(bcv,0,0)}
  if(!scen)buildScen();
  const list=[];
  for(const s of scen)list.push([s[0],2,s]);
@@ -582,6 +583,7 @@ function drawStatic(){
  for(let i=0;i<N;i++)if(fall[i]>70&&hsh(i,13)<14&&ter[i]){const [sx,sy]=proj(i%M,(i/M)|0,E(i));lights.push([sx,sy-1,-2])}
  for(const s of live()){const t=tribeOf(s);if(!t||t.pas!=='lantern')continue;for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){const x=s.x+dx,y=s.y+dy;if(x<0||y<0||x>=M||y>=M)continue;const i=y*M+x;if((use[i]===2||use[i]===5)&&hsh(i,19)<200){const [sx,sy]=proj(x,y,E(i));lights.push([Math.round(sx)-3,Math.round(sy)-6,-4,undefined,hsh(i,21)%4]);lights.push([Math.round(sx)+3,Math.round(sy)-5,-4,undefined,hsh(i,22)%4])}}}
  if(S.E>=6)for(let i=0;i<N;i++)if(use[i]===2&&hsh(i,11)<50){const [sx,sy]=proj(i%M,(i/M)|0,E(i));lights.push([sx,sy-3,-1])}
+ if(showN){scx.globalAlpha=.85;scx.drawImage(blv,0,0);scx.globalAlpha=1}
  lights=lights.filter(l=>l[3]===undefined||!hidden(l[0],l[1],l[3]));anims=anims.filter(a=>{const b=a[3];return !hidden(a[1],a[2]-8,b.x+b.y+(b.foot?(b.R?b.R+.9:.9):0))});
  oDirty=false;lastStatic=performance.now();
 }
@@ -777,16 +779,153 @@ function projYear(L){
   if(Math.random()<.55){const line=findCanal(s);if(line){S.proj={k:'canal',s:s.id,tiles:line,n:0,nx:S.year+2};use[line[0]]=4;tDirty=true;event('A Canal Is Begun',`The ${tribeOf(s).name} of ${s.name} have started digging a canal across the land, to join two seas.`,{x:line[0]%M,y:(line[0]/M)|0});return}}
   else if(e>=4){const t=findPolder(s);if(t){S.proj={k:'polder',s:s.id,tiles:t,n:0,nx:S.year+2};event('Dykes Against the Sea',`The people of ${s.name} are building dykes out into the shallows, to win land from the sea.`,s);return}}}
 }
+/* ================= nations: their land, their borders, and what they want from each other ================= */
+let terr=new Int16Array(N).fill(-1),tStr=new Float32Array(N),BORD={},NLAB=[],bDirty=true,terrY=-99,showN=localStorage.getItem('ta-nat')!=='0',bIm=null;
+const bcv=document.createElement('canvas');bcv.width=WWp;bcv.height=WHp;const bcx=bcv.getContext('2d');
+const blv=document.createElement('canvas');blv.width=WWp;blv.height=WHp;const blx=blv.getContext('2d');
+const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+const pk=(a,b)=>a<b?a+'|'+b:b+'|'+a,sdOf=(a,b)=>a<b?0:1,ORD=['','','Second','Third','Fourth','Fifth','Sixth','Seventh'];
+function capOf(ti){const tr=S.tribes[ti],c=tr.capId&&byId(tr.capId);return c&&!c.dead&&c.t===ti?c:null}
+function terrCalc(){
+ terr.fill(-1);tStr.fill(0);BORD={};
+ for(const s of live()){const tr=tribeOf(s),R=Math.min(16,3.5+Math.sqrt(s.pop)*.42+tr.E*.5)*(tr.capId===s.id?1.15:1),c=comp[s.y*M+s.x],r=Math.ceil(R),w=1+Math.sqrt(s.pop)*.03;
+  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=s.x+dx,y=s.y+dy;if(x<0||y<0||x>=M||y>=M)continue;const i=y*M+x;if(!ter[i]||comp[i]!==c)continue;const d=Math.hypot(dx,dy);if(d>R)continue;const sc=(1-d/R)*w;if(sc>tStr[i]){tStr[i]=sc;terr[i]=s.t}}}
+ const ax={},ay={},n={};
+ for(let i=0;i<N;i++){const t=terr[i];if(t<0)continue;const x=i%M,y=(i/M)|0;ax[t]=(ax[t]||0)+x;ay[t]=(ay[t]||0)+y;n[t]=(n[t]||0)+1;
+  for(const j of [x+1<M?i+1:-1,y+1<M?i+M:-1]){if(j<0)continue;const u=terr[j];if(u>=0&&u!==t){const k=pk(t,u);BORD[k]=(BORD[k]||0)+1}}}
+ NLAB=[];for(const t in n){const cx=ax[t]/n[t],cy=ay[t]/n[t];let i=Math.round(cy)*M+Math.round(cx);
+  if(terr[i]!=t){let bd=1e9;for(let j=0;j<N;j++)if(terr[j]==t){const d=(j%M-cx)**2+(((j/M)|0)-cy)**2;if(d<bd){bd=d;i=j}}}
+  NLAB.push({t:+t,i,n:n[t]})}
+ bDirty=true;oDirty=true;terrY=S.year}
+/* the map layer: a faint wash of each people's colour, and a bright line where two peoples meet */
+function drawNations(){
+ bDirty=false;bcx.clearRect(0,0,WWp,WHp);blx.clearRect(0,0,WWp,WHp);if(!showN)return;const segs=[];
+ if(!bIm)bIm=bcx.createImageData(WWp,WHp);const u=new Uint32Array(bIm.data.buffer);u.fill(0);
+ const col=S.tribes.map(t=>hexRGB(t.color));let x0=WWp,y0=WHp,x1=0,y1=0;
+ const px=(X,Y,c,a)=>{if(X<0||Y<0||X>=WWp||Y>=WHp)return;u[Y*WWp+X]=((a<<24)|(c[2]<<16)|(c[1]<<8)|c[0])>>>0};
+ for(let d=0;d<2*M-1;d++)for(let x=Math.max(0,d-M+1);x<=Math.min(M-1,d);x++){const y=d-x,i=y*M+x,t=terr[i];if(t<0)continue;const c=col[t],sx=OX+(x-y)*8,sy=OY+(x+y)*4-E(i)*LV;
+  x0=Math.min(x0,sx-8);x1=Math.max(x1,sx+8);y0=Math.min(y0,sy-4);y1=Math.max(y1,sy+4);
+  for(let r=0;r<8;r++){const hw=r<4?2+2*r:2+2*(7-r),Y=sy-4+r;for(let dx=-hw;dx<hw;dx++)px(sx+dx,Y,c,38)}
+  const nb=[y>0?i-M:-1,x+1<M?i+1:-1,y+1<M?i+M:-1,x>0?i-1:-1];
+  for(let q=0;q<4;q++){const j=nb[q];if(j<0)continue;const o=terr[j];if(o===t||(o<0&&!ter[j]))continue;
+   if(o<0){for(let k=0;k<4;k++){const r=q===0||q===3?k:4+k,hw=r<4?2+2*r:2+2*(7-r),Y=sy-4+r,X=q<2?sx+hw-2:sx-hw;px(X,Y,c,110);px(X+1,Y,c,110)}}
+   else segs.push([sx,sy,q,S.tribes[t].color])}}
+ for(const [sx,sy,q] of segs)for(let k=0;k<4;k++){const r=q===0||q===3?k:4+k,hw=r<4?2+2*r:2+2*(7-r),Y=sy-4+r,X=q<2?sx+hw-2:sx-hw;blx.fillStyle='rgba(16,14,30,.6)';blx.fillRect(X-1,Y-1,4,4)}
+ for(const [sx,sy,q,cl] of segs){blx.fillStyle=cl;for(let k=0;k<4;k++){const r=q===0||q===3?k:4+k,hw=r<4?2+2*r:2+2*(7-r),Y=sy-4+r,X=q<2?sx+hw-2:sx-hw;blx.fillRect(X,Y,2,2)}}
+ if(x1>x0)bcx.putImageData(bIm,0,0,Math.max(0,x0),Math.max(0,y0),x1-x0+1,y1-y0+1)}
+function natState(ti){
+ const ws=(S.wars||[]).map(w=>{const a=byId(w.a),d=byId(w.d);return a&&d?a.t===ti?d.t:d.t===ti?a.t:-1:-1}).filter(t=>t>=0&&t!==ti);
+ if(ws.length)return{war:1,tx:`at war with the ${S.tribes[ws[0]].name}`};
+ const L=live().filter(s=>s.t===ti);if(S.plague&&L.some(s=>S.plague.inf[s.id]))return{tx:`stricken by ${S.plague.n.replace(/^The /,'the ')}`};
+ if(S.tribes[ti].dark>0&&S.year-S.tribes[ti].lastC<120)return{tx:'in ruins after their fall'};
+ if(L.length&&L.filter(s=>s.pop>s.cap*.95).length/L.length>.5)return{tx:'hungry'};
+ return{tx:ERAS[S.tribes[ti].E].replace(/^The /,'')}}
+function drawLabels(){
+ if(!showN||!NLAB.length)return;const z=view.z,al=clamp((2.6-z)/1.2,0,1);if(al<=0)return;
+ const vw=innerWidth/z,vh=innerHeight/z,ox=view.x-vw/2,oy=view.y-vh/2,k=z*dpr,box=[];
+ cx.save();cx.textAlign='center';cx.textBaseline='middle';
+ for(const L of NLAB.slice().sort((a,b)=>b.n-a.n)){const tr=S.tribes[L.t];if(!tr)continue;const i=L.i,[wx,wy]=proj(i%M,(i/M)|0,E(i));
+  const f=Math.round(clamp(clamp(Math.sqrt(L.n)*.6,7,20)*k,13*dpr,30*dpr)),X=(wx-ox)*k,Y=(wy-oy)*k-f*.4;
+  cx.font=`600 ${f}px Spectral, Georgia, serif`;cx.letterSpacing=Math.round(f*.2)+'px';const nm=tr.name.toUpperCase(),w=cx.measureText(nm).width;
+  const bb=[X-w/2-4,Y-f*.7,X+w/2+4,Y+f*1.4];if(box.some(b=>b[0]<bb[2]&&bb[0]<b[2]&&b[1]<bb[3]&&bb[1]<b[3]))continue;box.push(bb);
+  cx.globalAlpha=al*.9;cx.lineJoin='round';cx.lineWidth=Math.max(2,f*.16);cx.strokeStyle='rgba(14,18,36,.7)';cx.strokeText(nm,X,Y);cx.fillStyle='#f6f0e0';cx.fillText(nm,X,Y);
+  const st=natState(L.t),f2=Math.max(9*dpr,Math.round(f*.5));cx.font=`italic 400 ${f2}px Spectral, Georgia, serif`;cx.letterSpacing='0px';const Y2=Y+f*.85;
+  cx.lineWidth=Math.max(2,f2*.25);cx.strokeText(st.tx,X,Y2);cx.fillStyle=st.war?'#ffab9a':'#dfe3f2';cx.fillText(st.tx,X,Y2);
+  cx.fillStyle=tr.color;const sw=Math.max(2,Math.round(f*.18));cx.fillRect(Math.round(X-w/2-sw*3),Math.round(Y-sw/2),sw*2,sw)}
+ cx.restore()}
+/* how two peoples feel about each other, and why */
+function relOf(a,b){S.rel=S.rel||{};const k=pk(a,b);return S.rel[k]||(S.rel[k]={t:.1,g:[0,0],gw:['',''],gt:[0,0],al:0,py:-999,w:0,nw:0})}
+const warSides=w=>{const a=byId(w.a),d=byId(w.d);return a&&d?[a.t,d.t]:null};
+function atWar(a,b){return (S.wars||[]).some(w=>{const s=warSides(w);return s&&((s[0]===a&&s[1]===b)||(s[0]===b&&s[1]===a))})}
+let natCache=null;
+function relYear(L){
+ const by={};for(const s of L)(by[s.t]=by[s.t]||[]).push(s);const ids=Object.keys(by).map(Number);
+ for(const ti of ids){const tr=S.tribes[ti],ts=by[ti];let c=capOf(ti);
+  if(!c){const nw=ts.slice().sort((a,b)=>b.pop-a.pop)[0],old=tr.capId&&byId(tr.capId);
+   if(old&&ts.length>2&&old.name!==nw.name){log(old.dead?`With ${old.name} gone, the ${tr.name} rule from ${nw.name} now. Their far towns grumble.`:`${old.name} has fallen to the ${tribeOf(old).name}, so the ${tr.name} rule from ${nw.name} now.`,1);for(const s of ts)s.unrest=Math.min(1,s.unrest+.15)}
+   tr.capId=nw.id;c=nw}
+  for(const s of ts){const d=Math.hypot(s.x-c.x,s.y-c.y);if(d>13)s.unrest=Math.min(1,s.unrest+.006*Math.min(3,(d-13)/9))}}
+ if(S.year-terrY>=5||terrY>S.year)terrCalc();
+ const hun={},weak={},str={};
+ for(const ti of ids){const ts=by[ti],tr=S.tribes[ti];hun[ti]=Math.max(0,ts.filter(s=>s.pop>s.cap*1.05).length/ts.length-.25)*1.33+(S.drought>0?.3:0);
+  weak[ti]=(S.plague?ts.filter(s=>S.plague.inf[s.id]).length/ts.length:0)+(tr.dark>0?.4:0)+(S.year-tr.lastC<80?.4:0)+(S.year-(tr.lostY||-999)<30?.15:0);
+  str[ti]=ts.reduce((a,s)=>a+s.pop,0)*(1+tr.E*.3)*(tr.way==='war'?1.4:1)}
+ natCache={hun,weak,str};
+ if(S.utopia||S.trial)return;
+ for(let p=0;p<ids.length;p++)for(let q=p+1;q<ids.length;q++){const a=Math.min(ids[p],ids[q]),b=Math.max(ids[p],ids[q]),r=relOf(a,b),bord=BORD[a+'|'+b]||0,A=S.tribes[a],B=S.tribes[b];
+  r.g[0]*=.996;r.g[1]*=.996;
+  let near=bord>0;if(!near&&A.E>=3&&B.E>=3){let md=1e9;for(const s of by[a])for(const o of by[b])md=Math.min(md,Math.hypot(s.x-o.x,s.y-o.y));near=md<24}
+  if(!near){r.t*=.97;if(r.al&&Math.random()<.01)r.al=0;continue}
+  const mo=(x,y,s)=>{const X=S.tribes[x],Y=S.tribes[y];return{border:.0017*Math.min(1.5,(bord||10)/25),hunger:.007*Math.min(1,hun[x])*(1-Math.min(1,hun[y])*.6),grudge:.006*r.g[s],weak:.0045*Math.min(1,weak[y])*(str[x]>str[y]*.8?1:.2),war:X.way==='war'?.0025:0,pride:X.E-Y.E>=2?.003:0}};
+  const ma=mo(a,b,0),mb=mo(b,a,1),sum=o=>Object.values(o).reduce((s,v)=>s+v,0),sa=sum(ma),sb=sum(mb);
+  let links=0;for(const s of by[a])for(const id of s.links){const o=byId(id);if(o&&!o.dead&&o.t===b)links++}
+  const calm=.003+.0016*Math.min(4,links)+(r.al?.004:0)+(S.year-r.py<70?.007:0)+(A.way==='learn'||B.way==='learn'?.001:0)+(S.golden>0?.002:0);
+  r.t=clamp(r.t+sa+sb-calm,0,1);
+  const war=atWar(a,b);
+  if(r.al&&(r.t>.4||war)){r.al=0;log(`The friendship between the ${A.name} and the ${B.name} has soured.`,0)}
+  if(!r.al&&!war&&r.t<.08&&links>=2&&Math.random()<.005){r.al=1;log(`The ${A.name} and the ${B.name} swore friendship${links>=3?', bound by years of trade':''}. If one is attacked, the other will come.`,1)}
+  if(war)continue;
+  const [at,df,m]=sa>=sb?[a,b,ma]:[b,a,mb],ck=Object.keys(m).sort((x,y)=>m[y]-m[x])[0];
+  if(r.t>.45&&!r.w){r.w=1;warnLog(at,df,ck,r,by)}
+  if(r.t<.3)r.w=0;
+  if(r.t>.6&&S.tribes[at].E>=2&&(S.wars||[]).length<4&&Math.random()<.05*(r.t-.45))declare(at,df,ck,r,by)}
+}
+const T_=ti=>S.tribes[ti].name;
+function warnLog(at,df,ck,r,by){
+ const ts=by[at],os=by[df],a=pick(ts),o=pick(os),A=T_(at),B=T_(df);
+ log(ck==='hunger'?`The ${A} are going hungry, and they look over the border at the ${B}'s full fields.`:
+  ck==='grudge'?`The ${A} have not forgotten ${r.gw[sdOf(at,df)]||'the last war'}. There is talk of revenge in ${a.name}.`:
+  ck==='weak'?`The ${B} are weak, and the ${A} have noticed.`:
+  ck==='pride'?`The ${A} have started calling the ${B} savages.`:
+  ck==='war'?`Young warriors from ${a.name} keep raiding the farms of the ${B}.`:
+  pick([`Raids and burned barns along the border between the ${A} and the ${B}.`,`Shepherds from ${a.name} and ${o.name} came to blows over grazing land.`]),0)}
+function declare(at,df,ck,r,by){
+ const A=by[at],D=by[df],s_=sdOf(at,df);let tgt=ck==='grudge'&&r.gt[s_]?byId(r.gt[s_]):null;if(tgt&&(tgt.dead||tgt.t!==df))tgt=null;
+ let best=null,bd=1e9;for(const s of A)for(const o of tgt?[tgt]:D){let d=Math.hypot(s.x-o.x,s.y-o.y);if(ck==='hunger')d-=Math.min(8,o.fields*.4);if(comp[s.y*M+s.x]!==comp[o.y*M+o.x])d+=6;if(d<bd){bd=d;best=[s,o]}}
+ if(best)startWar(best[0],best[1],ck,r,!!tgt)}
+function warWords(ck,a,o,r,back){
+ const A=tribeOf(a).name,B=tribeOf(o).name,n=r?r.nw:0,P=S.plague,tb=tribeOf(o);
+ const ord=nm=>n>=1&&ORD[n+1]?nm.replace(/^The /,`The ${ORD[n+1]} `):nm;
+ if(ck==='hunger')return[ord(pick([`The Hunger War`,`The Bread War`,`The War for the ${o.name} Fields`])),`The ${A} are hungry${S.drought>0?' after years of drought':''}, and the fields around ${o.name} are full. They have come to take them.`];
+ if(ck==='grudge')return[r.lw?`The ${ORD[Math.min(7,n+1)]||'Last'} ${r.lw.replace(/^The (Second |Third |Fourth |Fifth |Sixth |Seventh )?/,'')}`:'The War of Revenge',`The ${A} never forgave the ${B} for ${r.gw[sdOf(a.t,o.t)]||'the last war'}. ${back?`They have come to take ${o.name} back.`:`They have marched on ${o.name}.`}`];
+ if(ck==='weak')return[pick([`The Siege of ${o.name}`,`The War of the Vultures`]),`The ${B} are ${P&&P.inf[o.id]?`dying of ${P.n.replace(/^The /,'the ')}`:tb.dark>0?'in disarray after their fall':'reeling from their losses'}, and the ${A} have seen their chance. They marched on ${o.name}.`];
+ if(ck==='pride')return[ord(`The ${A}–${B} War`),`The ${A} are a people of the ${ERAS[tribeOf(a).E].replace(/^The /,'')} and think the ${B} backward. They have come to rule them.`];
+ if(ck==='war')return[ord(pick([`The War of ${a.name} and ${o.name}`,`The ${A} Conquest`])),`The ${A} are warriors, and they want ${o.name}. They marched out of ${a.name} with banners flying.`];
+ if(ck==='oath')return[`The War of the Oath`,`The ${A} keep their oath to the ${r.of} and march on ${o.name}.`];
+ if(ck==='free')return[`The War of ${o.name}'s Freedom`,`${a.name} will not let them go. The ${A} have marched on ${o.name}.`];
+ return[ord(pick([`The Border War`,`The War of the ${o.name} Marches`])),`The ${A} and the ${B} both claim the land between ${a.name} and ${o.name}. Years of skirmishing have turned into war.`]}
+/* when a war ends, it leaves something behind */
+function warAfter(w,a,o,attWon,took,sacked,tn){
+ const at=w.ta??a.t,df=w.td??o.t;if(at===df)return;const r=relOf(at,df);r.t=.12;r.py=S.year;r.nw=(r.nw||0)+1;r.lw=w.n;r.w=0;
+ if(attWon){const s=sdOf(df,at);r.g[s]=Math.min(1,r.g[s]+(sacked?.8:took?.6:.25));r.gw[s]=sacked?`the burning of ${tn}`:took?`the taking of ${tn}`:w.n.replace(/^The /,'the ');if(took)r.gt[s]=o.id;S.tribes[df].lostY=S.year;
+  for(const s2 of live())if(s2.t===df)s2.unrest=Math.min(1,s2.unrest+.1)}
+ else{const s=sdOf(at,df);r.g[s]=Math.min(1,r.g[s]+.25);r.gw[s]=`their defeat at ${tn}`;for(const s2 of live())if(s2.t===at)s2.unrest=Math.min(1,s2.unrest+.06)}
+ if(took&&!live().some(s=>s.t===df))log(`The ${T_(df)} are no more. Their last town now belongs to the ${T_(at)}.`,1);
+ terrY=-99}
+/* the smallest peoples sometimes give up and join a friendly neighbour */
+function unions(L){
+ if(S.year%10)return;const by={};for(const s of L)(by[s.t]=by[s.t]||[]).push(s);
+ for(const ti in by){const ts=by[ti];if(ts.length>2||S.tribes[ti].sp)continue;
+  let best=-1,bs=0;for(const k in BORD){const [p,q]=k.split('|').map(Number);const o=p==ti?q:q==ti?p:-1;if(o<0||!by[o]||by[o].length<3||S.tribes[o].sp)continue;const r=relOf(+ti,o);if(r.t>.2&&!r.al)continue;if(atWar(+ti,o))continue;const sc=by[o].length*(r.al?2:1);if(sc>bs){bs=sc;best=o}}
+  if(best>=0&&Math.random()<(ts.length===1?.06:.025)){const nm=T_(ti);for(const s of ts){s.t=best;s.unrest=.1}terrY=-99;oDirty=true;log(ts.length===1?`${ts[0].name}, the last town of the ${nm}, has joined the ${T_(best)}.`:`The ${nm} of ${ts[0].name} and ${ts[1].name} have chosen to join the ${T_(best)}. They were too small to stand alone.`,1)}}}
+function relText(ti){
+ const out=[];for(const t of S.tribes.keys()){if(t===ti||!live().some(s=>s.t===t))continue;const r=S.rel&&S.rel[pk(ti,t)];if(!r)continue;const nm=esc(T_(t));
+  if(atWar(ti,t))out.push(`<b style="color:#ff9a8a">At war with the ${nm}</b>`);else if(r.al)out.push(`Sworn friends of the ${nm}`);
+  else if(r.g[sdOf(ti,t)]>.35)out.push(`Bitter about ${esc(r.gw[sdOf(ti,t)])} (the ${nm})`);else if(r.t>.45)out.push(`Tense border with the ${nm}`)}
+ const c=capOf(ti);return (c?`Ruled from ${esc(c.name)}`:'')+(out.length?'<br>'+out.slice(0,3).join('<br>'):'')}
 /* ================= provinces that have had enough ================= */
 function breakaway(L){
- if(S.utopia||S.year-(S.splitY||-9999)<300)return;const by={};for(const s of L)(by[s.t]=by[s.t]||[]).push(s);
- for(const ti in by){const ts=by[ti],t=S.tribes[ti];if(ts.length<7||t.sp)continue;const un=ts.reduce((a,s)=>a+(s.unrest||0),0)/ts.length;if(Math.random()>.002*(1+un*4)*(ts.length/7))continue;
-  const cap=ts.slice().sort((a,b)=>b.pop-a.pop)[0],far=ts.filter(s=>s!==cap).sort((a,b)=>Math.hypot(b.x-cap.x,b.y-cap.y)-Math.hypot(a.x-cap.x,a.y-cap.y));const lead=far[0];if(!lead||Math.hypot(lead.x-cap.x,lead.y-cap.y)<12)continue;
-  const go=far.filter(s=>Math.hypot(s.x-lead.x,s.y-lead.y)<Math.hypot(s.x-cap.x,s.y-cap.y)).slice(0,Math.max(2,Math.floor(ts.length*.45)));if(go.length<2)continue;
-  const ni=newTribe(lead.x,lead.y,t),nt=S.tribes[ni];nt.E=t.E;nt.K=t.K;nt.disc=t.disc;nt.cul=t.cul;nt.pas=pick(PASK.filter(k=>k!==t.pas));nt.lay=pick(['organic','grid','ring'].filter(k=>k!==t.lay));
-  for(const s of go){s.t=ni;s.unrest=0}oDirty=true;S.splitY=S.year;
-  event(`The ${nt.name} Break Away`,`${lead.name} and ${go.length-1} other town${go.length>2?'s':''} have had enough of being ruled from ${cap.name}. They call themselves the ${nt.name} now, and they mean to do things differently.`,lead,go.length>=4);
-  if(Math.random()<.5&&!S.utopia){S.wars=S.wars||[];S.wars.push({id:S.nid++,a:cap.id,d:lead.id,y0:S.year,y1:S.year+3+Math.floor(Math.random()*6),n:`The War of ${lead.name}'s Freedom`})}
+ if(S.utopia||S.year-(S.splitY||-9999)<200)return;const by={};for(const s of L)(by[s.t]=by[s.t]||[]).push(s);
+ for(const ti in by){const ts=by[ti],t=S.tribes[ti];if(ts.length<4||t.sp)continue;const cap=capOf(+ti)||ts.slice().sort((a,b)=>b.pop-a.pop)[0];
+  const far=ts.filter(s=>s!==cap&&s.unrest>.35&&Math.hypot(s.x-cap.x,s.y-cap.y)>11).sort((a,b)=>b.unrest*Math.hypot(b.x-cap.x,b.y-cap.y)-a.unrest*Math.hypot(a.x-cap.x,a.y-cap.y));if(far.length<2)continue;
+  const lead=far[0],go=far.filter(s=>Math.hypot(s.x-lead.x,s.y-lead.y)<Math.hypot(s.x-cap.x,s.y-cap.y)).slice(0,Math.max(2,Math.floor(ts.length*.45)));if(go.length<2)continue;
+  const u=go.reduce((a,s)=>a+s.unrest,0)/go.length,nt0=new Set(L.map(s=>s.t)).size;if(Math.random()>.03*u*(nt0>9?.25:nt0>6?.6:1))continue;
+  const d=Math.hypot(lead.x-cap.x,lead.y-cap.y),why=go.some(s=>S.year-(s.plg||-999)<40)?`being left to die while ${cap.name} shut its gates`:t.lastWar&&S.year-t.lastWar.y<40?`dying in ${t.lastWar.n.replace(/^The /,'the ')}`:go.some(s=>s.pop>s.cap*.95)?`going hungry while ${cap.name} eats`:d>24?`being ruled from far-off ${cap.name}`:`taking orders from ${cap.name}`;
+  const ni=newTribe(lead.x,lead.y,t),nt=S.tribes[ni];nt.E=t.E;nt.K=t.K;nt.disc=t.disc;nt.cul=t.cul;nt.pas=pick(PASK.filter(k=>k!==t.pas));nt.lay=pick(['organic','grid','ring'].filter(k=>k!==t.lay));nt.capId=lead.id;
+  for(const s of go){s.t=ni;s.unrest=0}oDirty=true;S.splitY=S.year;terrY=-99;
+  const r=relOf(+ti,ni),sd=sdOf(+ti,ni);r.t=.5;r.g[sd]=.5;r.gw[sd]=`the rebellion of ${lead.name}`;r.gt[sd]=lead.id;
+  event(`The ${nt.name} Break Away`,`${lead.name} and ${go.length-1} other town${go.length>2?'s':''} are sick of ${why}. They call themselves the ${nt.name} now, and they mean to do things differently.`,lead,go.length>=4);
+  if(Math.random()<.5&&!S.utopia)startWar(cap,lead,'free',r);
   return}
 }
 function newTown(x,y,pop,t){const s={id:S.nid++,name:S.tribes[t].sp?mkNameSp(S.tribes[t].sp):mkName(),x,y,pop,t,born:S.year,fields:0,unrest:0,dead:false,nh:0,nf:0,mon:0,mill:0,fort:0,links:[],cap:pop*2,bless:0};S.set.push(s);for(let k=0;k<Math.ceil(pop/HP[tE(s)]);k++)if(build(s,'home'))s.nh++;return s}
@@ -907,8 +1046,6 @@ function yearStep(){
  if(Math.random()<.004&&L.length){S.drought=8;log(pick(['The rains failed. A long drought cracks the fields.','Years without rain. Rivers shrink to trickles.']))}
  if(Math.random()<.003&&L.length){const s=pick(big.slice(0,5));S.golden=20;S.goldT=s.t;log(`A golden age of learning begins in ${s.name}.`)}
  if(Math.random()<.004&&big.length){const s=pick(big.slice(0,4));if(tE(s)>=2){ruinShare(s,.3);s.pop*=.8;log(pick([`A great fire swept through ${s.name}.`,`Fire broke out in ${s.name} and burned for three days.`]))}}
- if(L.length&&!S.trial&&!S.utopia){const a=pick(L),ta=tribeOf(a);
-  if(ta.E>=2&&!(S.wars||[]).some(w=>w.a===a.id||w.d===a.id||w.d===a.id)&&(S.wars||[]).length<3&&Math.random()<.007*(1+un*3)*(ta.way==='war'?3:1)){const o=a.links.map(byId).find(o=>o&&!o.dead&&o.t!==a.t&&!(S.wars||[]).some(w=>w.d===o.id));if(o)startWar(a,o)}}
  FSP=0;spreadOut(L);tryWonder(L);climate(L);faunaYear(L);rareEvents(L);
  if(S.year%10===0&&S.sea)S.sea=S.sea.filter(k=>k.split('-').every(id=>{const t=byId(+id);return t&&!t.dead}));
  if(!L.length&&!S.asc){const p=siteNear(M/2,M/2,0,60);if(p){newTown(p[0],p[1],8,newTribe(p[0],p[1]));log('Wanderers arrive in the empty land and light a fire.',1)}}
@@ -1110,7 +1247,7 @@ function flyTo(x,y){const [sx,sy]=proj(x,y,E(y*M+x));flyT={x:sx,y:sy-20,z:Math.m
 
 /* ================= new world ================= */
 function fresh(){
- const seed=Math.floor(Math.random()*1e9);gen(seed);tSync=true;tJob=null;
+ const seed=Math.floor(Math.random()*1e9);gen(seed);tSync=true;tJob=null;terrY=-99;NLAB=[];
  use=new Uint8Array(N);wear=new Uint8Array(N);occ=new Uint8Array(N);gard=new Uint8Array(N);fall=new Uint8Array(N);lava=new Uint8Array(N);fe=new Uint8Array(N);dr=new Uint8Array(N);goo=null;gooL=[];troops=[];roads={};iceL=0;snowE=12;dryK=0;lush=0;fauna=[];seaP.clear();labelComp();
  S={v:3,fate:rollFate(),nudge:S&&S.nudge,seed,year:1,E:0,top:0,P:0,drought:0,golden:0,clean:0,stress:0,forest:1,f0:1,nid:1,ev:0,tribes:[],set:[],b:[],log:[],won:[],known:[],saved:Date.now()};
  let c=0;for(let i=0;i<N;i++)c+=tree[i];S.f0=c||1;
@@ -1406,6 +1543,7 @@ function frameDraw(){
  cx.setTransform(1,0,0,1,0,0);cx.fillStyle=Lt<.5?'#12223e':'#20456e';cx.fillRect(0,0,cv.width,cv.height);
  cx.imageSmoothingEnabled=view.z*dpr<1;
  cx.drawImage(wcv,view.x-vw/2,view.y-vh/2,vw,vh,0,0,cv.width,cv.height);
+ drawLabels();
 }
 const view={x:WWp/2,y:WHp/2,z:1,fit:1};
 let dpr=1;
@@ -1442,7 +1580,7 @@ let cardS=null;
 const CULN={meadow:'Meadow',east:'Eastern',north:'Northern',desert:'Desert',lizard:'Lizard',roach:'Hive',alien:'Crystal',robot:'Machine'};
 function townInfo(s){
  const tr=tribeOf(s),ws=S.b.filter(b=>b.s===s.id&&b.k==='won'&&!b.ruin).map(b=>WONDERS[b.w].n);
- return `${fmt(s.pop)} people · founded in year ${fmt(s.born)}<br>${s.pop>s.cap*.95?'Crowded and hungry':s.pop<s.cap*.5?'Plenty of room to grow':'Getting by well'}${s.bless>0?', blessed with good harvests':''}<br><i>The ${esc(tr.name)} are ${WAYS[tr.way][0]}. ${WAYS[tr.way][1]}</i>${tp_(tr).pas?`<br><i>They are ${PASS[tr.pas][0]}: ${PASS[tr.pas][1]} Their towns have ${LAYN[tr.lay]}.</i>`:''}${S.proj&&S.proj.s===s.id?`<br><b>${S.proj.k==='canal'?'Digging a great canal':'Building dykes to win land from the sea'}.</b>`:''}<br>${ERAS[tr.E]} · ${CULN[tr.cul]}-style buildings${s.links.length?` · trades with ${s.links.length} town${s.links.length>1?'s':''}`:''}${ws.length?`<br>Home of the ${esc(ws.join(' and the '))}`:''}`;
+ return `${fmt(s.pop)} people · founded in year ${fmt(s.born)}<br>${s.pop>s.cap*.95?'Crowded and hungry':s.pop<s.cap*.5?'Plenty of room to grow':'Getting by well'}${s.bless>0?', blessed with good harvests':''}<br><i>The ${esc(tr.name)} are ${WAYS[tr.way][0]}. ${WAYS[tr.way][1]}</i>${tp_(tr).pas?`<br><i>They are ${PASS[tr.pas][0]}: ${PASS[tr.pas][1]} Their towns have ${LAYN[tr.lay]}.</i>`:''}${S.proj&&S.proj.s===s.id?`<br><b>${S.proj.k==='canal'?'Digging a great canal':'Building dykes to win land from the sea'}.</b>`:''}<br>${ERAS[tr.E]} · ${CULN[tr.cul]}-style buildings${s.links.length?` · trades with ${s.links.length} town${s.links.length>1?'s':''}`:''}${ws.length?`<br>Home of the ${esc(ws.join(' and the '))}`:''}${S.rel||capOf(s.t)?`<br>${relText(s.t)}`:''}`;
 }
 function openCard(s,cxp,cyp){
  cardS=s.id;const tr=tribeOf(s),c=$('card');$('tn').value=s.name;$('tp').value='the '+tr.name;$('tsw').style.background=tr.color;$('tinfo').innerHTML=townInfo(s);
@@ -1489,7 +1627,7 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
 const bare=v=>document.body.classList.toggle('bare',v);
 $('hide').addEventListener('click',()=>bare(true));$('show').addEventListener('click',()=>bare(false));
 $('chb').addEventListener('click',()=>{const h=!$('chron').hidden;$('chron').hidden=h;$('chb').setAttribute('aria-pressed',!h)});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='h'||e.key==='H')bare(!document.body.classList.contains('bare'))});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='h'||e.key==='H')bare(!document.body.classList.contains('bare'));if(e.key==='n'||e.key==='N'){showN=!showN;localStorage.setItem('ta-nat',showN?'1':'0');bDirty=true;oDirty=true}});
 let armed=0;$('newb').addEventListener('click',()=>{const b=$('newb');if(Date.now()-armed<3000){armed=0;b.textContent='New world';$('card').style.display='none';cardS=null;fresh();logN=-1;save();return}armed=Date.now();b.textContent='Sure? Click again';setTimeout(()=>{if(Date.now()-armed>=2900)b.textContent='New world'},3000)});
 $('awayx').addEventListener('click',()=>{$('away').hidden=true});
 
@@ -1498,7 +1636,7 @@ const enc=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.app
 const dec=b=>{const s=atob(b),u=new Uint8Array(N);for(let i=0;i<s.length&&i<N;i++)u[i]=s.charCodeAt(i);return u};
 const pack=()=>({...S,roads,A:{elev:enc(elev),ter:enc(ter),riv:enc(riv),tree:enc(tree),use:enc(use),wear:enc(wear),wd:enc(wd),gard:enc(gard),fall:enc(fall),lava:enc(lava),fe:enc(fe),dr:enc(dr),...(goo?{goo:enc(goo)}:{})}});
 function save(){if(!S)return;S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}}
-function load(d){tSync=true;tJob=null;
+function load(d){tSync=true;tJob=null;terrY=-99;NLAB=[];
  const {A,roads:r,...rest}=d;S=rest;roads=r||{};elev=dec(A.elev);ter=dec(A.ter);riv=dec(A.riv);tree=dec(A.tree);use=dec(A.use);wear=dec(A.wear);wd=dec(A.wd);gard=A.gard?dec(A.gard):new Uint8Array(N);fall=A.fall?dec(A.fall):new Uint8Array(N);lava=A.lava?dec(A.lava):new Uint8Array(N);fe=A.fe?dec(A.fe):new Uint8Array(N);if(!A.fe)for(let i=0;i<N;i++)if(use[i]===1)fe[i]=(Math.min(9,S.E)<<3);if(!S.fate)S.fate=rollFate();dr=A.dr?dec(A.dr):new Uint8Array(N);goo=A.goo?dec(A.goo):null;gooL=[];if(goo)for(let i=0;i<N;i++)if(goo[i])gooL.push(i);iceL=0;if(S.ice){S.chill={s:S.ice.start,u:S.ice.until};S.ice=null}clApply();seaP.clear();labelComp();
  occ=new Uint8Array(N);for(const b of S.b){occ[b.i]++;if(b.foot)for(const j of b.foot)occ[j]++}
  for(const t of S.tribes)if(t.E===undefined){t.E=S.E;t.K=S.K||KT[S.E];t.disc=S.disc||0;t.lastC=S.lastC||-999;t.dark=0;t.way=pick(WAYK)}S.top=S.top??S.E;S.known=S.known||[];setup();
@@ -2046,10 +2184,14 @@ function drawRing(g,t,Lt,night){const R=S.ring;if(!R||R.st<=0)return;const cx=WW
 let troops=[];
 const liveTribes=()=>{const s=new Set();for(const t of live())s.add(t.t);return s.size};
 function warName(a,o){return pick([`The War of ${a.name} and ${o.name}`,`The ${tribeOf(a).name}–${tribeOf(o).name} War`,`The Siege of ${o.name}`,`The Border War`])}
-function startWar(a,o){
- S.wars=S.wars||[];const yrs=3+Math.floor(Math.random()*6),n=warName(a,o);S.wars.push({id:S.nid++,a:a.id,d:o.id,y0:S.year,y1:S.year+yrs,n});
- const big=a.pop+o.pop>220||tE(a)>=6;
- if(big)event(n,`The ${tribeOf(a).name} of ${a.name} have marched on ${o.name}, a town of the ${tribeOf(o).name}.`,o);else log(`${n} began. The ${tribeOf(a).name} of ${a.name} marched on ${o.name}.`,2);
+function startWar(a,o,ck,r,back){
+ S.wars=S.wars||[];const yrs=3+Math.floor(Math.random()*6),rr=r||relOf(a.t,o.t),[n,tx]=ck?warWords(ck,a,o,rr,back):[warName(a,o),`The ${tribeOf(a).name} of ${a.name} have marched on ${o.name}, a town of the ${tribeOf(o).name}.`];
+ S.wars.push({id:S.nid++,a:a.id,d:o.id,y0:S.year,y1:S.year+yrs,n,ta:a.t,td:o.t,c:ck||''});rr.w=0;tribeOf(a).lastWar={y:S.year,n};tribeOf(o).lastWar={y:S.year,n};
+ const big=a.pop+o.pop>220||tE(a)>=6||ck==='grudge'||ck==='hunger'||ck==='oath';
+ if(big)event(n,tx,o);else log(`${n} began. ${tx}`,2);
+ if(ck!=='oath'&&ck!=='free')for(const t of S.tribes.keys()){if(t===a.t||t===o.t||S.wars.length>=5)continue;const ra=S.rel&&S.rel[pk(t,o.t)];if(!ra||!ra.al||atWar(t,a.t))continue;
+  const en=live().filter(x=>x.t===a.t);let best=null,bd=22;for(const s of live())if(s.t===t)for(const e of en){const d=Math.hypot(s.x-e.x,s.y-e.y);if(d<bd){bd=d;best=[s,e]}}
+  if(best&&Math.random()<.3){const ro=relOf(t,a.t);ro.of=tribeOf(o).name;startWar(best[0],best[1],'oath',ro)}}
 }
 /* ================= hard times: sacked towns and plagues ================= */
 let burns=[];
@@ -2070,7 +2212,8 @@ function plagueYear(L){
  for(const id in P.inf){const s=byId(+id);if(!s||s.dead||S.year-P.inf[id]>rnd(7,13)){delete P.inf[id];P.done[id]=1;continue}
   const k=s.pop*lethal*rnd(.5,1.2);s.pop-=k;P.dead+=k;s.unrest=Math.min(1,(s.unrest||0)+.04);ruinShare(s,.025);if(s.pop<5){abandon(s);continue}
   const near=L.filter(o=>!P.inf[o.id]&&!P.done[o.id]&&(s.links.includes(o.id)||Math.hypot(o.x-s.x,o.y-s.y)<(P.E>=7?40:12)));
-  for(const o of near)if(Math.random()<(s.links.includes(o.id)?.35:P.E>=7?.12:.18))P.inf[o.id]=S.year}
+  for(const o of near)if(Math.random()<(s.links.includes(o.id)?.35:P.E>=7?.12:.18))P.inf[o.id]=S.year;s.plg=S.year;
+  for(const w of S.wars||[]){const o=w.a===s.id?byId(w.d):w.d===s.id?byId(w.a):null;if(o&&!o.dead&&!P.inf[o.id]&&!P.done[o.id]&&Math.random()<.4){P.inf[o.id]=S.year;if(!P.army){P.army=1;log(`Soldiers carried ${P.n.replace(/^The /,'the ')} home from the fighting at ${s.name}.`,1)}}}}
  if(!Object.keys(P.inf).length){const d=Math.round(P.dead*(HP[Math.min(9,P.E)]||10));log(`${P.n} has burned itself out. Around ${d.toLocaleString()} people died.`,2);if(P.E<=4&&Math.random()<.5)for(const t of S.tribes)if(Math.random()<.3)t.dark=Math.max(t.dark,60);S.plague=null}}
 function drawHard(g,t,dt){
  if(!liveMode||pend)return;
@@ -2091,10 +2234,12 @@ function warYear(){
   o.pop*=.94;a.pop*=.97;ruinShare(o,.06);ruinShare(a,.015);o.unrest=Math.min(1,o.unrest+.07);if(liveMode&&!pend&&Math.random()<.25&&o.pop>20)burnTown(o,14);
   if(S.year<w.y1){keep.push(w);continue}
   const ta=tribeOf(a),tb=tribeOf(o),str=(s,t)=>s.pop*(1+t.E*.3)*(t.way==='war'?1.5:1)*(s.fort?1.4:1),sa=str(a,ta),sb=str(o,tb);
-  const [wn,l]=Math.random()<sa/(sa+sb)?[a,o]:[o,a];l.pop*=.7;ruinShare(l,.2);if(wn===a&&Math.random()<(ta.way==='war'?.4:.22)){sack(a,l);if(l.dead)continue}
+  const [wn,l]=Math.random()<sa/(sa+sb)?[a,o]:[o,a],tn=o.name;let sk=0,tk=0;l.pop*=.7;ruinShare(l,.2);if(wn===a&&Math.random()<(ta.way==='war'?.4:.22)){sack(a,l);sk=1;if(l.dead){warAfter(w,a,o,true,false,true,tn);continue}}
   const tl=tribeOf(l);if(Math.random()<.12&&tl.E>=3){tl.K=Math.max(KT[tl.E],tl.K*.92);tl.dark=Math.max(tl.dark,40)}
-  if(wn===a&&Math.random()<(ta.way==='war'?.55:.3)){const ln=tribeOf(l).name;l.t=a.t;oDirty=true;log(`${w.n} is over. The ${ta.name} took ${l.name} from the ${ln}.`,2)}
-  else log(`${w.n} is over. ${wn===a?`${o.name} held on, barely.`:`The army of ${a.name} limped home.`}`,1);
+  if(wn===a&&Math.random()<(ta.way==='war'?.55:.3)){const ln=tribeOf(l).name;l.t=a.t;tk=1;oDirty=true;log(`${w.n} is over. The ${ta.name} took ${l.name} from the ${ln}.`,2)}
+  else log(`${w.n} is over. ${wn===a?w.c==='hunger'?`The ${ta.name} carried off the harvest of ${o.name}.`:`${o.name} held on, barely.`:`The army of ${a.name} limped home.`}`,1);
+  if(wn===a&&w.c==='hunger'&&!tk)for(const s2 of live())if(s2.t===a.t)s2.cap*=1.08;
+  warAfter(w,a,o,wn===a,tk,sk,tn);
  }
  S.wars=keep;
 }
@@ -2205,7 +2350,7 @@ function rebirth(){
 function trialRare(L){
  if(S.top>=9&&!S.nineY)S.nineY=S.year;fateDrift();
  if(!S.trial&&!S.utopia&&!S.asc&&S.nineY&&S.top>=8&&S.year-S.nineY>120&&S.year-(S.trialY||-9999)>2500&&Math.random()<.004)startTrial(L);
- trialYear(L);utopiaYear(L);warYear();plagueYear(L);passYear(L);
+ trialYear(L);utopiaYear(L);relYear(L);warYear();plagueYear(L);passYear(L);unions(L);
  if(S.asc&&S.year>=S.asc.until)rebirth();
  if(S.gooFade&&goo){let left=0;for(let k=0;k<gooL.length;k++){if(Math.random()<.08){const i=gooL[k];goo[i]=0;gooL[k]=-1;tDirty=true}else left++}gooL=gooL.filter(i=>i>=0);if(!left){S.gooFade=0}}
 }
@@ -2332,7 +2477,7 @@ function start(data){
  catchUp((Date.now()-S.saved)/1000);
  window.claude?.hot?.snapshot?.(()=>pack());
  drawStatic();ui();renderLog();
- window.__ta={noOcc:v=>{NOOCC=v},plague:()=>{S.plagueY=-9999;const L=live();for(let k=0;k<2000&&!S.plague;k++)plagueStart(L);return S.plague&&S.plague.n},burnTown:s=>burnTown(s||live()[0],40),serpent:()=>{S.serp=null;serpent();return S.serp},serpR:()=>serpR&&{ph:serpR.ph,x:serpR.x,y:serpR.y,prey:!!serpR.prey},peakAt:()=>{let b=null;for(const q of scen||[])if(q[1]==='peak'&&(!b||q[3]>b[3]))b=q;return b?[b[2]%M,(b[2]/M)|0]:null},fallAt:()=>falls.length?[falls[0][0],falls[0][1]]:null,scenAt:k=>{const q=(scen||[]).find(q=>q[1]===k);return q?[q[2]%M,(q[2]/M)|0]:null},megaYear:k=>megaYear(live(),k),get megas(){return S.megas},get ring(){return S.ring},setRing:v=>{S.ring={y0:S.year,st:v}},startIsland,startSplit:()=>startSplit(live()),get tect(){return S.tect},newHurricane,startFire,get fire(){return fire},get bergs(){return bergs},get spx(){return spx},spxAdd,tectYear:()=>tectYear(live()),get wx(){return wx},get WTYPE(){return WTYPE},fresh:()=>{fresh();tDirty=true;oDirty=true;drawStatic()},wxSet:k=>{wx.day=Math.floor(RT/DAYLEN);wxRoll(k)},startTrial:k=>startTrial(live(),k),winTrial:()=>winTrial(live(),'Won','test'),loseTrial:()=>loseTrial(live(),'Lost','test'),ascend:()=>ascend(live()),rebirth,startWar,get troops(){return troops},get gooL(){return gooL},get cl(){return clInit()},setSea:l=>setSea(l,live()),get fauna(){return fauna},faunaBalance,giants,doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
+ window.__ta={nat:()=>({info:live().slice(0,4).map(townInfo),rel:S.rel,bord:BORD,lab:NLAB,wars:S.wars,tribes:S.tribes.map((t,i)=>({i,n:t.name,E:t.E,cap:t.capId,towns:live().filter(s=>s.t===i).length}))}),showN:v=>{showN=v;bDirty=true;oDirty=true},noOcc:v=>{NOOCC=v},plague:()=>{S.plagueY=-9999;const L=live();for(let k=0;k<2000&&!S.plague;k++)plagueStart(L);return S.plague&&S.plague.n},burnTown:s=>burnTown(s||live()[0],40),serpent:()=>{S.serp=null;serpent();return S.serp},serpR:()=>serpR&&{ph:serpR.ph,x:serpR.x,y:serpR.y,prey:!!serpR.prey},peakAt:()=>{let b=null;for(const q of scen||[])if(q[1]==='peak'&&(!b||q[3]>b[3]))b=q;return b?[b[2]%M,(b[2]/M)|0]:null},fallAt:()=>falls.length?[falls[0][0],falls[0][1]]:null,scenAt:k=>{const q=(scen||[]).find(q=>q[1]===k);return q?[q[2]%M,(q[2]/M)|0]:null},megaYear:k=>megaYear(live(),k),get megas(){return S.megas},get ring(){return S.ring},setRing:v=>{S.ring={y0:S.year,st:v}},startIsland,startSplit:()=>startSplit(live()),get tect(){return S.tect},newHurricane,startFire,get fire(){return fire},get bergs(){return bergs},get spx(){return spx},spxAdd,tectYear:()=>tectYear(live()),get wx(){return wx},get WTYPE(){return WTYPE},fresh:()=>{fresh();tDirty=true;oDirty=true;drawStatic()},wxSet:k=>{wx.day=Math.floor(RT/DAYLEN);wxRoll(k)},startTrial:k=>startTrial(live(),k),winTrial:()=>winTrial(live(),'Won','test'),loseTrial:()=>loseTrial(live(),'Lost','test'),ascend:()=>ascend(live()),rebirth,startWar,get troops(){return troops},get gooL(){return gooL},get cl(){return clInit()},setSea:l=>setSea(l,live()),get fauna(){return fauna},faunaBalance,giants,doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
  requestAnimationFrame(t=>{last=t;frame(t)});
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
