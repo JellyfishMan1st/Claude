@@ -157,7 +157,7 @@ const T=P({grass:['#6cbf4e','#63b448','#74c757','#5fb045'],steppe:['#b9b866','#a
  dirt:['#c6aa78','#b89c68'],fo1:'#7d7a62',fo2:'#69675a',glow:'#b8ff6a',fow:'#5a7a5a',cob:['#a8a298','#948f86'],asph:['#50505a','#47474f'],dash:'#f2e6a0',plank:'#8a6a45',bg:'#20456e'});
 
 /* ================= state ================= */
-let elev,ter,riv,tree,use,wear,wd,occ,gard,comp,fall,lava,S,roads={};
+let elev,ter,riv,tree,use,wear,wd,occ,gard,comp,fall,lava,fe,S,roads={};
 let fests=[],fparts=[];
 let agents=[],boats=[],parts=[],speed=1,RT=0,tool='look',liveMode=false;
 let tDirty=true,oDirty=true,lastStatic=0;
@@ -219,12 +219,10 @@ function tileTop(i,x,y,dx,dy,X,Y,r,hw){
  }
  if(riv[i]){let c=T.river;if(hv<12)c=T.foam;else if(hv<60)c=SH(c,1.06);return c}
  let c;
- if(use[i]===1){
-  const ct=tCrop(i);
-  if(Math.abs(u)>.44||Math.abs(v)>.44)return ct===2?SH(T.rice[0],.85):T.hedge;
-  const s=Math.floor((u+.5)*9)&1;
-  c=ct===0?(s?T.wheat[hv&1]:T.soil):ct===1?(s?T.green[hv&1]:SH(T.green[1],.82)):ct===2?(s?T.rice[0]:T.water[0]):(s?T.lav[hv&1]:T.soil);
- } else {
+ if(use[i]===1)c=fieldTop(i,x,y,u,v,hv);
+ else if(use[i]===3)c=pastureTop(i,x,y,u,v,hv,X,Y);
+ else if(use[i]===4)c=quarryTop(i,x,y,u,v,hv);
+ else {
   const pal=t===1?T.sand:t===2?T.grass:t===3?T.steppe:t===4?T.rock:T.snow;c=pal[(hv+(i&3))%pal.length];
   if(wear[i]>18&&hv<wear[i]*.9)c=MX(c,T.dirt[0],.6);
  }
@@ -463,12 +461,76 @@ function place(s,k,i){if(i<0)return null;const b={id:S.nid++,i,x:i%M,y:(i/M)|0,s
 function build(s,k){return place(s,k,spot(s))}
 function ruin(b){if(b.ruin)return;b.ruin=S.year;oDirty=true;const s=byId(b.s);if(s){if(b.k==='home')s.nh--;if(b.k==='mon')s.mon=0;if(b.k==='fac')s.nf--;if(b.k==='mill'||b.k==='wind')s.mill=0;if(b.k==='fort')s.fort=0}}
 function removeB(b){occ[b.i]=Math.max(0,occ[b.i]-1);if(b.foot)for(const j of b.foot)occ[j]=Math.max(0,occ[j]-1);oDirty=true}
-function addField(s){
- const R=1.5+Math.sqrt(s.fields)*.75+tE(s)*.15;
- for(let t=0;t<14;t++){const x=Math.round(s.x+rnd(-R,R)),y=Math.round(s.y+rnd(-R,R)),i=y*M+x;if(x<1||y<1||x>=M-1||y>=M-1)continue;
-  if((ter[i]===2||ter[i]===3)&&fits(i)&&Math.hypot(x-s.x,y-s.y)>1.5){use[i]=1;tree[i]=0;s.fields++;tDirty=true;oDirty=true;return}}
+/* ---- land use: farmland that spreads and changes with the ages ---- */
+const CULI={meadow:0,desert:1,east:2,north:3,lizard:4,roach:5,alien:6,robot:7};
+const FC=P({barley:['#dccf86','#d2c47a'],hay:['#a8c45a','#9cba50'],ochre:['#d9b45a','#cfa94e'],canola:['#f2d54a','#e8c93e'],deep:['#3f8f3a','#47993f'],vine:['#5a7a30','#6b8a3a'],
+ glass:['#d8eef0','#c4e2e8'],pivot:['#5fae3e','#4f9e34'],solar:['#2a3a5e','#34466e'],fung:['#9a6ab0','#8a5aa0'],moss:['#7a8a3a','#6a7a30'],crys:['#7adcd0','#6accc0'],
+ fence:['#7a5a36','#6a4c2c'],pit:['#b4ab9c','#8a8174'],ore:['#c98a4a','#a8703c'],path:['#b89a6a','#a88a5a']});
+function slopeAt(i){const x=i%M,y=(i/M)|0;let d=0;for(const j of [i-1,i+1,i-M,i+M]){if(j<0||j>=N)continue;d=Math.max(d,Math.abs(E(j)-E(i)))}return d}
+function stampFe(i,s){const t=tribeOf(s);fe[i]=(Math.min(9,t.E)<<3)|(CULI[t.cul]??0)}
+function fieldTop(i,x,y,u,v,hv){
+ const f=fe[i],e=f>>3,cu=f&7,A=Math.abs(u),B=Math.abs(v);
+ // species & machines farm their own way
+ if(cu===7)return (A>.42||B>.42)?SH(FC.solar[0],.7):((Math.floor((u+.5)*5)&1)^(Math.floor((v+.5)*3)&1)?FC.solar[0]:FC.solar[1]);
+ if(cu===6)return (A>.42||B>.42)?T.soil:(hv&3?FC.crys[hv&1]:SH(FC.crys[0],1.15));
+ if(cu===4||cu===5){const p=cu===4?FC.moss:FC.fung;return (A>.44||B>.44)?T.soil:(Math.floor((u+.5)*6)&1?p[hv&1]:T.soil)}
+ const k=hsh(e>=6?x>>2:x>>1,e>=6?y>>2:y>>1),wet=ter[i-1]===0||ter[i+1]===0||ter[i-M]===0||ter[i+M]===0||riv[i-1]||riv[i+1]||riv[i-M]||riv[i+M];
+ // terraces on slopes (from the Bronze Age)
+ if(e>=2&&slopeAt(i)>=2){const band=Math.floor((v+.5)*4),edge=((v+.5)*4)%1<.2;if(cu===2)return edge?SH(T.rice[0],.8):band&1?T.rice[0]:T.water[0];return edge?T.hedge:(Math.floor((u+.5)*8)&1?FC.vine[hv&1]:T.soil)}
+ // centre-pivot circles on dry land (Modern Age)
+ if(e>=7&&(cu===1||ter[i]===3)&&k<170){const px=(x&1)+u+.5,py=(y&1)+v+.5,d=Math.hypot(px-1,py-1);if(d<.95)return Math.floor(d*7)&1?FC.pivot[0]:FC.pivot[1];return cu===1?T.sand[hv%3]:T.steppe[hv%3]}
+ // greenhouses (Information Age)
+ if(e>=8&&hsh(x,y)<50){if(A>.44||B>.44)return T.hedge;return (((u+.5)*4)%1<.12||((v+.5)*3)%1<.14)?SH(FC.glass[0],.82):FC.glass[hv&1]}
+ // hedges: small plots early, long strips in the middle ages, big blocks in the modern world
+ const edgeU=e>=6?((x&3)===3&&u>.44)||((x&3)===0&&u<-.44):A>.44,edgeV=e>=6?((y&3)===3&&v>.44)||((y&3)===0&&v<-.44):B>.44;
+ if(edgeU||(e<4||e>=6?edgeV:false))return e>=6?T.hedge:(e>=3?T.hedge:SH(T.soil,.9));
+ const rows=e>=6?Math.floor((u+.5)*14)&1:e>=4?Math.floor((v+.5)*3)&1:Math.floor((u+.5)*9)&1;
+ let cr;
+ if(cu===2)cr=wet||k<130?'rice':k<200?'green':'wheat';
+ else if(cu===1)cr=wet&&k<120?'green':k<140?'ochre':k<200?'wheat':'soil';
+ else if(cu===3)cr=k<110?'barley':k<200?'hay':'soil';
+ else cr=k<100?'wheat':k<160?'green':k<185?(e>=4?'vine':'lav'):k<215&&e>=6?'canola':'soil';
+ if(e<=1&&k%3===0)cr='soil';
+ switch(cr){
+  case 'rice':return rows?T.rice[0]:T.water[0];
+  case 'wheat':return rows?T.wheat[hv&1]:T.soil;
+  case 'green':return rows?T.green[hv&1]:SH(T.green[1],.82);
+  case 'lav':return rows?T.lav[hv&1]:T.soil;
+  case 'vine':return (Math.floor((u+.5)*7)&1)&&hv&2?FC.vine[hv&1]:T.soil;
+  case 'canola':return rows?FC.canola[hv&1]:SH(FC.canola[0],.9);
+  case 'barley':return rows?FC.barley[hv&1]:SH(FC.barley[1],.9);
+  case 'hay':return rows?FC.hay[hv&1]:SH(FC.hay[0],.88);
+  case 'ochre':return rows?FC.ochre[hv&1]:T.soil;
+  default:return rows?SH(T.soil,1.08):T.soil;
+ }
 }
-function cutTree(s){const R=3+tE(s)*.5;for(let t=0;t<20;t++){const x=Math.round(s.x+rnd(-R,R)),y=Math.round(s.y+rnd(-R,R));if(x<0||y<0||x>=M||y>=M)continue;const i=y*M+x;if(tree[i]){tree[i]--;oDirty=true;return}}}
+function pastureTop(i,x,y,u,v,hv,X,Y){
+ if(Math.abs(u)>.46||Math.abs(v)>.46)return (X+Y)&1?FC.fence[0]:T.grass[hv&3];
+ if(hsh(X>>1,Y*7+3)<5)return PK('#f4f2ea');
+ return MX(T.grass[(hv+(i&3))&3],FC.hay[0],.35);
+}
+function quarryTop(i,x,y,u,v,hv){
+ const d=Math.max(Math.abs(u),Math.abs(v)),band=Math.floor(d*6),ind=fe[i]>>3>=6;
+ const p=ind?FC.ore:FC.pit;return SH(band&1?p[0]:p[1],1-(.5-d)*.5);
+}
+function nearUse(i,s){for(const j of [i-1,i+1,i-M,i+M])if(use[j]===1||use[j]===3||use[j]===2||occ[j])return true;return false}
+function addField(s){
+ const tr=tribeOf(s),R=2+Math.sqrt(s.fields)*.95+tE(s)*.2,past=(tr.cul==='north'||tr.cul==='meadow'||tr.way==='farm')&&!tr.sp;
+ for(let t=0;t<24;t++){const x=Math.round(s.x+rnd(-R,R)),y=Math.round(s.y+rnd(-R,R)),i=y*M+x;if(x<1||y<1||x>=M-1||y>=M-1)continue;
+  if((ter[i]===2||ter[i]===3)&&fits(i)&&Math.hypot(x-s.x,y-s.y)>1.5&&(Math.hypot(x-s.x,y-s.y)<3||nearUse(i,s))){
+   use[i]=past&&tE(s)>=2&&Math.random()<(ter[i]===3?.45:.22)?3:1;tree[i]=0;stampFe(i,s);s.fields++;tDirty=true;oDirty=true;return}}
+}
+function dig(s){
+ const R=5+tE(s);let best=-1;
+ for(let t=0;t<20;t++){const x=Math.round(s.x+rnd(-R,R)),y=Math.round(s.y+rnd(-R,R)),i=y*M+x;if(x<1||y<1||x>=M-1||y>=M-1)continue;
+  if(ter[i]===4&&!use[i]&&!occ[i]&&(s.q===0||[i-1,i+1,i-M,i+M].some(j=>use[j]===4))){best=i;break}}
+ if(best<0)return;use[best]=4;tree[best]=0;stampFe(best,s);s.q=(s.q||0)+1;tDirty=true;oDirty=true;
+}
+function modernise(s){
+ const R=3+Math.sqrt(s.fields)*1.1,tr=tribeOf(s),want=(Math.min(9,tr.E)<<3)|(CULI[tr.cul]??0);
+ for(let t=0;t<6;t++){const x=Math.round(s.x+rnd(-R,R)),y=Math.round(s.y+rnd(-R,R)),i=y*M+x;if(x<0||y<0||x>=M||y>=M)continue;if((use[i]===1||use[i]===3||use[i]===4)&&fe[i]!==want){fe[i]=want;tDirty=true;return}}
+}
+function cutTree(s){const R=3+tE(s)*.9+Math.sqrt(s.fields)*.4;for(let t=0;t<20;t++){const x=Math.round(s.x+rnd(-R,R)),y=Math.round(s.y+rnd(-R,R));if(x<0||y<0||x>=M||y>=M)continue;const i=y*M+x;if(tree[i]){tree[i]--;oDirty=true;if(!tree[i]&&tE(s)>=2&&!use[i]&&!occ[i]&&!riv[i]&&(ter[i]===2||ter[i]===3)&&nearUse(i,s)&&(s.pa||0)<4+tE(s)*1.5&&Math.random()<.3){use[i]=3;s.pa=(s.pa||0)+1;stampFe(i,s);tDirty=true}return}}}
 function sample(s){const R=3+tE(s)*.3;let f=0,g=0,w=0;for(let t=0;t<16;t++){const x=Math.round(s.x+rnd(-R,R)),y=Math.round(s.y+rnd(-R,R));if(x<0||y<0||x>=M||y>=M)continue;const i=y*M+x;if(isWater(i))w++;else if(tree[i])f++;else if(ter[i]===2&&!use[i])g++}return{f,g,w}}
 /* A* roads that follow the land */
 const gS=new Float32Array(N),came=new Int32Array(N),cl=new Uint8Array(N);
@@ -552,15 +614,19 @@ function tryWonder(L){
    log(`${c.name} completed the ${W.n}. People walk for days to see it.`);banner(`The ${W.n}`,`${c.name} has finished it. People walk for days to see it.`,c);return}
  }
 }
+const fMax=(Ee,w)=>(w==='farm'?10:6)+Ee*(w==='farm'?6:4);
+const fEff=(s,Ee,w)=>{const o=(w==='farm'?4:2)+Ee*(w==='farm'?2.2:1.3);return Math.min(s.fields,o)+Math.max(0,s.fields-o)*.3};
 function yearStep(){
  S.year++;const L=live();let tot=0;const tp={},tu={},tn={};
  for(const s of L){
   const tr=tribeOf(s),Ee=tr.E,w=tr.way,n=sample(s);FSP=tr.sp?1:0;const fz=fall[s.y*M+s.x];
-  const cap=(3+n.f*(w==='wood'?2:1.3)+n.g*.5+(n.w?(w==='sea'?10:6):0)+s.fields*FY[Ee]*(w==='farm'?1.3:1))*(1+Ee*.1)*(S.drought>0?.7:1)*(Ee>=6?1.3:1)*(tr.dark>0?.8:1)*(s.bless>0?1.3:1)*(tr.sp?1+fz/200:(1-Math.min(.85,fz/180))*(S.winter>0?.55:1))*(iceL>0&&(s.x+s.y)*.5<iceL?.45:1);s.cap=cap;
+  const cap=(3+n.f*(w==='wood'?2:1.3)+n.g*.5+(n.w?(w==='sea'?10:6):0)+fEff(s,Ee,w)*FY[Ee]*(w==='farm'?1.3:1))*(1+Ee*.1)*(S.drought>0?.7:1)*(Ee>=6?1.3:1)*(tr.dark>0?.8:1)*(s.bless>0?1.3:1)*(tr.sp?1+fz/200:(1-Math.min(.85,fz/180))*(S.winter>0?.55:1))*(iceL>0&&(s.x+s.y)*.5<iceL?.45:1);s.cap=cap;
   if(s.bless>0)s.bless--;
   s.pop=Math.max(0,s.pop+s.pop*.035*(1-s.pop/cap)+(Math.random()-.5)*.8);
   s.unrest=s.pop>cap*1.05?Math.min(1,s.unrest+.04):Math.max(0,s.unrest-.02);
-  if(Ee>=1&&s.pop>.5*cap&&s.fields<(w==='farm'?4:2)+Ee*(w==='farm'?2.2:1.3)&&Math.random()<.5)addField(s);
+  if(Ee>=1&&s.pop>.3*cap&&s.fields<fMax(Ee,w)*Math.min(1,.4+s.pop/60)&&Math.random()<.3)addField(s);
+  if(Ee>=1&&Math.random()<.25)modernise(s);
+  if(Ee>=2&&(s.q||0)<1+Ee*(w==='build'?1.6:.9)&&Math.random()<.02*Ee)dig(s);
   const need=Math.ceil(s.pop/HP[Ee]);
   for(let k=0;k<2&&s.nh<need;k++){if(build(s,'home'))s.nh++;else break}
   if(s.nh>need+2&&Math.random()<.3){const b=S.b.find(b=>b.s===s.id&&b.k==='home'&&!b.ruin);if(b)ruin(b)}
@@ -569,9 +635,9 @@ function yearStep(){
   if((Ee===4||Ee===5)&&!s.mill&&s.fields>3&&Math.random()<(w==='farm'?.15:.04)){const b=build(s,'mill');if(b)s.mill=b.id}
   if(Ee>=8&&!s.mill&&Math.random()<.05){const b=build(s,'wind');if(b)s.mill=b.id}
   if(w==='war'&&Ee>=2&&!s.fort&&s.pop>16&&Math.random()<.06){const b=build(s,'fort');if(b)s.fort=b.id}
-  if(Math.random()<Math.min(.6,s.pop*.003*(Ee>=6?.4:1)*(w==='wood'?.3:1)))cutTree(s);
-  if(s.pop>14&&s.pop>.7*cap&&Math.random()<.03*(1+Ee*.15)*(w==='sea'?1.6:1)*Math.max(0,1-L.length/32))found(s);
-  if(Ee>=(w==='sea'?1:2)&&s.pop>18&&n.w>0&&Math.random()<.006*(w==='sea'?3:1)*Math.max(0,1-L.length/32))voyage(s);
+  if(Math.random()<Math.min(.8,s.pop*.004*(Ee>=4&&Ee<=7?1.3:Ee>=8?.5:1)*(w==='wood'?.3:1)))cutTree(s);
+  if(s.pop>16&&s.pop>.75*cap&&Math.random()<.006*(.5+Ee*.3)*(w==='sea'?1.6:1)*Math.max(0,1-L.length/32))found(s);
+  if(Ee>=(w==='sea'?1:2)&&s.pop>18&&n.w>0&&Math.random()<.003*(w==='sea'?3:1)*Math.max(0,1-L.length/32))voyage(s);
   if(Ee>=2&&Math.random()<.05)link(s);
   if(Ee>=2&&n.w>0&&Math.random()<(w==='sea'?.05:.02))seaLink(s);
   if(s.pop<2)abandon(s);
@@ -580,6 +646,7 @@ function yearStep(){
  for(const b of S.b){if(b.ruin||b.foot||b.k==='portal'||Math.random()>.06)continue;const s=byId(b.s);if(s&&!s.dead&&b.e!==tE(s)){b.e=tE(s);oDirty=true}}
  if(S.year%10===0){const keep=[];for(const b of S.b){if(b.ruin&&S.year-b.ruin>(b.k==='won'?2000:260))removeB(b);else keep.push(b)}S.b=keep}
  for(let k=0;k<60;k++){const i=Math.floor(Math.random()*N);if(wear[i])wear[i]=Math.max(0,wear[i]-10);
+  if((use[i]===1||use[i]===3||use[i]===4)&&Math.random()<.5){const x=i%M,y=(i/M)|0;if(!L.some(o=>Math.abs(o.x-x)<13&&Math.abs(o.y-y)<13)){use[i]=0;fe[i]=0;tDirty=true;continue}}
   if((ter[i]===2||ter[i]===3)&&tree[i]<3&&!use[i]&&!occ[i]&&!riv[i]&&wear[i]<25){let nbT=0;for(const j of nb4(i))nbT+=tree[j];if(nbT&&fall[i]<60&&Math.random()<.35){tree[i]++;oDirty=true}}}
  if(S.year%10===0){let c=0;for(let i=0;i<N;i++)c+=tree[i];S.forest=c/S.f0}
  let pol=0,mx=0,any9=0;
@@ -800,7 +867,7 @@ function flyTo(x,y){const [sx,sy]=proj(x,y,E(y*M+x));flyT={x:sx,y:sy-20,z:Math.m
 /* ================= new world ================= */
 function fresh(){
  const seed=Math.floor(Math.random()*1e9);gen(seed);
- use=new Uint8Array(N);wear=new Uint8Array(N);occ=new Uint8Array(N);gard=new Uint8Array(N);fall=new Uint8Array(N);lava=new Uint8Array(N);roads={};iceL=0;seaP.clear();labelComp();
+ use=new Uint8Array(N);wear=new Uint8Array(N);occ=new Uint8Array(N);gard=new Uint8Array(N);fall=new Uint8Array(N);lava=new Uint8Array(N);fe=new Uint8Array(N);roads={};iceL=0;seaP.clear();labelComp();
  S={v:3,fate:rollFate(),nudge:S&&S.nudge,seed,year:1,E:0,top:0,P:0,drought:0,golden:0,clean:0,stress:0,forest:1,f0:1,nid:1,ev:0,tribes:[],set:[],b:[],log:[],won:[],known:[],saved:Date.now()};
  let c=0;for(let i=0;i<N;i++)c+=tree[i];S.f0=c||1;
  const picks=[];
@@ -1090,10 +1157,10 @@ $('awayx').addEventListener('click',()=>{$('away').hidden=true});
 /* ================= saving ================= */
 const enc=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
 const dec=b=>{const s=atob(b),u=new Uint8Array(N);for(let i=0;i<s.length&&i<N;i++)u[i]=s.charCodeAt(i);return u};
-const pack=()=>({...S,roads,A:{elev:enc(elev),ter:enc(ter),riv:enc(riv),tree:enc(tree),use:enc(use),wear:enc(wear),wd:enc(wd),gard:enc(gard),fall:enc(fall),lava:enc(lava)}});
+const pack=()=>({...S,roads,A:{elev:enc(elev),ter:enc(ter),riv:enc(riv),tree:enc(tree),use:enc(use),wear:enc(wear),wd:enc(wd),gard:enc(gard),fall:enc(fall),lava:enc(lava),fe:enc(fe)}});
 function save(){if(!S)return;S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}}
 function load(d){
- const {A,roads:r,...rest}=d;S=rest;roads=r||{};elev=dec(A.elev);ter=dec(A.ter);riv=dec(A.riv);tree=dec(A.tree);use=dec(A.use);wear=dec(A.wear);wd=dec(A.wd);gard=A.gard?dec(A.gard):new Uint8Array(N);fall=A.fall?dec(A.fall):new Uint8Array(N);lava=A.lava?dec(A.lava):new Uint8Array(N);if(!S.fate)S.fate=rollFate();iceL=iceLine();seaP.clear();labelComp();
+ const {A,roads:r,...rest}=d;S=rest;roads=r||{};elev=dec(A.elev);ter=dec(A.ter);riv=dec(A.riv);tree=dec(A.tree);use=dec(A.use);wear=dec(A.wear);wd=dec(A.wd);gard=A.gard?dec(A.gard):new Uint8Array(N);fall=A.fall?dec(A.fall):new Uint8Array(N);lava=A.lava?dec(A.lava):new Uint8Array(N);fe=A.fe?dec(A.fe):new Uint8Array(N);if(!A.fe)for(let i=0;i<N;i++)if(use[i]===1)fe[i]=(Math.min(9,S.E)<<3);if(!S.fate)S.fate=rollFate();iceL=iceLine();seaP.clear();labelComp();
  occ=new Uint8Array(N);for(const b of S.b){occ[b.i]++;if(b.foot)for(const j of b.foot)occ[j]++}
  for(const t of S.tribes)if(t.E===undefined){t.E=S.E;t.K=S.K||KT[S.E];t.disc=S.disc||0;t.lastC=S.lastC||-999;t.dark=0;t.way=pick(WAYK)}S.top=S.top??S.E;S.known=S.known||[];setup();
 }
