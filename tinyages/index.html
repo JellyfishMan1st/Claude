@@ -60,6 +60,10 @@ body.wall #show{display:none}
 #banner span{display:block;font:italic 400 18px/1.4 Spectral,Georgia,serif;color:#f2f0ea;margin-top:6px}
 #banner small{display:block;font:400 12px "Pixelify Sans",system-ui,sans-serif;color:#c8cce0;margin-top:6px;opacity:.8}
 @media (prefers-reduced-motion:reduce){#banner.on{animation:none;opacity:1}}
+#wh{position:fixed;right:18px;bottom:16px;max-width:min(340px,60vw);text-align:right;z-index:6;cursor:pointer;opacity:0;transition:opacity 1.2s;text-shadow:0 1px 6px rgba(0,0,0,.9),0 0 2px #000;pointer-events:none}
+#wh.on{opacity:.92;pointer-events:auto}
+#wh b{display:block;font:600 14px/1.2 "Pixelify Sans",system-ui,sans-serif;color:#ffe9a8}
+#wh span{display:block;font:italic 400 13px/1.35 Spectral,Georgia,serif;color:#e8e6e0;margin-top:2px}
 #nudge{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;background:rgba(20,24,44,.72);border-color:rgba(255,211,107,.55);color:#ffe9a8;backdrop-filter:blur(6px)}
 #nudge:disabled{color:#a9b3d6;border-color:rgba(255,255,255,.15);cursor:default;opacity:.8}
 body.wall #nudge,body.wall #npick{display:none}
@@ -117,7 +121,7 @@ body.bare #zoom{display:none}
 <button id="show">Show panels</button>
 <button id="nudge" disabled>✦</button>
 <div id="npick" class="pn" hidden></div>
-<div id="banner" hidden><b id="bt"></b><span id="bs"></span><small>click to go there</small></div>
+<div id="wh"><b id="wt"></b><span id="ws"></span></div><div id="banner" hidden><b id="bt"></b><span id="bs"></span><small>click to go there</small></div>
 <script>
 {
 /* ================= constants ================= */
@@ -172,17 +176,33 @@ let lights=[],smokes=[],anims=[],waterPts=[];
 const land=i=>ter[i]!==0;
 const isWater=i=>ter[i]===0||riv[i];
 const E=i=>ter[i]===0?0:elev[i];
+let WTYPE='shards';
 function gen(seed){
  const r=mul(seed),G=new Float32Array(65536).map(()=>r()),G2=new Float32Array(65536).map(()=>r());
  const sm=t=>t*t*(3-2*t);
  const vn=(g,x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),u=sm(x-xi),v=sm(y-yi),X=xi&255,Y=yi&255,X1=(xi+1)&255,Y1=(yi+1)&255;const a=g[Y*256+X],b=g[Y*256+X1],c=g[Y1*256+X],d=g[Y1*256+X1];return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
  const fbm=(g,x,y)=>{let s=0,a=.5,f=1;for(let o=0;o<5;o++){s+=vn(g,x*f,y*f)*a;a*=.5;f*=2.05}return s};
  const h=new Float32Array(N),m=new Float32Array(N),ox=r()*200,oy=r()*200;
- const cs=[],nc=1+Math.floor(r()*2);for(let k=0;k<nc;k++)cs.push([.25+r()*.5,.25+r()*.5,.12+r()*.07]);for(let k=0,n=14+Math.floor(r()*9);k<n;k++)cs.push([.07+r()*.86,.07+r()*.86,.03+r()*.05]);
- for(let y=0;y<M;y++)for(let x=0;x<M;x++){const i=y*M+x,nx=x/M,ny=y/M;let msk=-.4;for(const c of cs){const d=Math.hypot(nx-c[0],ny-c[1])/c[2];msk=Math.max(msk,1-d*d)}
-  const ed=Math.min(nx,ny,1-nx,1-ny);h[i]=fbm(G,x/26+ox,y/26+oy)*.9+msk*.5-(ed<.07?(.07-ed)*8:0);m[i]=fbm(G2,x/16+ox,y/16+oy)}
+ const K=['pangaea','twins','arcs','ring','shards','shards'][Math.floor(r()*6)];WTYPE=K;
+ const sh=[],add=(cx,cy,rx,ry,a,w=1)=>sh.push([cx,cy,rx,ry,Math.cos(a),Math.sin(a),w]);
+ const walk=(x,y,a,n,st,rad,wig)=>{for(let k=0;k<n;k++){add(x,y,rad*(.7+r()*.6),rad*(.5+r()*.5),a+r());a+=(r()-.5)*wig;x+=Math.cos(a)*st;y+=Math.sin(a)*st}};
+ const sp=[];const spine=(x,y,a,n,st)=>{for(let k=0;k<n;k++){const x2=x+Math.cos(a)*st,y2=y+Math.sin(a)*st;sp.push([x,y,x2,y2]);x=x2;y=y2;a+=(r()-.5)*.7}};
+ let wq=.2,seaQ=.63,ring=null;
+ if(K==='pangaea'){walk(.3+r()*.1,.35+r()*.3,r()*6,9,.07,.17,1.6);add(.5,.5,.2,.14,r()*3);add(.3+r()*.4,.3+r()*.4,.07,.05,r()*3,-1.4);spine(.25+r()*.2,.3+r()*.2,r()*6,6,.08);seaQ=.56;wq=.24}
+ else if(K==='twins'){const a=r()*3;for(const sgn of [-1,1]){const cx=.5+sgn*.22*Math.cos(a+1.57),cy=.5+sgn*.22*Math.sin(a+1.57);walk(cx-Math.cos(a)*.25,cy-Math.sin(a)*.25,a,7,.075,.11,.9);spine(cx-Math.cos(a)*.2,cy-Math.sin(a)*.2,a,5,.08)}for(let k=0;k<6;k++)add(.1+r()*.8,.1+r()*.8,.03,.025,r()*3);seaQ=.62}
+ else if(K==='arcs'){for(let k=0;k<4;k++){walk(.12+r()*.76,.12+r()*.76,r()*6,8+Math.floor(r()*6),.055,.055,.8)}for(let k=0;k<10;k++)add(.08+r()*.84,.08+r()*.84,.025,.02,r()*3);seaQ=.68;wq=.16}
+ else if(K==='ring'){ring=[.5+(r()-.5)*.1,.5+(r()-.5)*.1,.3+r()*.05,.075];add(ring[0],ring[1],.05,.04,0);for(let k=0;k<4;k++){const a=r()*6;add(ring[0]+Math.cos(a)*.42,ring[1]+Math.sin(a)*.42,.05,.035,a)}seaQ=.62}
+ else{const nc=1+Math.floor(r()*2);for(let k=0;k<nc;k++){walk(.3+r()*.4,.3+r()*.4,r()*6,6,.06,.13,1.4);spine(.3+r()*.4,.3+r()*.4,r()*6,4,.08)}for(let k=0,n=12+Math.floor(r()*8);k<n;k++)add(.07+r()*.86,.07+r()*.86,.03+r()*.05,.02+r()*.04,r()*3);wq=.3}
+ if(K!=='arcs'&&K!=='ring')for(let k=0;k<1+Math.floor(r()*2);k++)spine(.15+r()*.7,.15+r()*.7,r()*6,3,.08);
+ const sd=(px,py,[ax,ay,bx,by])=>{const dx=bx-ax,dy=by-ay,t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(px-ax-dx*t,py-ay-dy*t)};
+ for(let y=0;y<M;y++)for(let x=0;x<M;x++){const i=y*M+x;let nx=x/M,ny=y/M;nx+=(fbm(G2,x/22+40,y/22)-.5)*wq;ny+=(fbm(G2,x/22,y/22+40)-.5)*wq;
+  let msk=-.45,neg=0;for(const [cx,cy,rx,ry,ca,sa,w] of sh){const dx=nx-cx,dy=ny-cy,u=(dx*ca+dy*sa)/rx,v=(-dx*sa+dy*ca)/ry,d=1-(u*u+v*v);if(w<0)neg=Math.min(neg,d>0?w*d:0);else msk=Math.max(msk,d)}
+  if(ring){const d=(Math.hypot(nx-ring[0],ny-ring[1])-ring[2])/ring[3];msk=Math.max(msk,1-d*d)}
+  msk+=neg;let ridge=0;for(const sg of sp){const d=sd(nx,ny,sg);if(d<.05)ridge=Math.max(ridge,(1-d/.05))}
+  const rn=1-Math.abs(fbm(G,x/9+ox,y/9+oy)*2-1);
+  const ed=Math.min(x/M,y/M,1-x/M,1-y/M);h[i]=fbm(G,x/26+ox,y/26+oy)*.75+msk*.55+ridge*rn*.55*(msk>-.1?1:0)-(ed<.07?(.07-ed)*8:0);m[i]=fbm(G2,x/16+ox,y/16+oy)-ridge*.08}
  const hs=Float32Array.from(h).sort(),ms=Float32Array.from(m).sort(),q=p=>hs[Math.floor(p*(N-1))];
- const sea=q(.63),top=q(.998),mq=p=>ms[Math.floor(p*(N-1))];
+ const sea=q(seaQ),top=q(.998),mq=p=>ms[Math.floor(p*(N-1))];
  elev=new Uint8Array(N);ter=new Uint8Array(N);riv=new Uint8Array(N);tree=new Uint8Array(N);wd=new Uint8Array(N);
  const m40=mq(.35),m55=mq(.55),m65=mq(.68),m30=mq(.22);
  for(let i=0;i<N;i++){const v=h[i];
@@ -603,12 +623,12 @@ function ruinShare(s,f){for(const b of S.b)if(b.s===s.id&&!b.ruin&&Math.random()
 function collapse(ti){
  const tr=S.tribes[ti],old=tr.E,drop=old>=6&&Math.random()<.5?2:1;tr.E=Math.max(1,old-drop);tr.K=KT[tr.E]+(KT[tr.E+1]-KT[tr.E])*.12;tr.dark=120;tr.lastC=S.year;tr.disc=DISC[tr.E].length;S.P*=.6;
  for(const s of live())if(s.t===ti){s.pop*=rnd(.25,.6);s.unrest=.3;ruinShare(s,.45);if(s.pop<3)abandon(s)}
- log(`The ${tr.name} collapsed. Their ${ERAS[old]} cities emptied, much was forgotten, and they fell back into the ${ERAS[tr.E]}.`,3);banner(`The Fall of the ${tr.name}`,`Their cities empty. They fall back into the ${ERAS[tr.E]}.`,live().find(s=>s.t===ti));
+ log(`The ${tr.name} collapsed. Their ${ERAS[old]} cities emptied, much was forgotten, and they fell back into the ${ERAS[tr.E]}.`,3);banner(`The Fall of the ${tr.name}`,`Their cities empty. They fall back into the ${ERAS[tr.E]}.`,live().find(s=>s.t===ti),1);
  tDirty=true;oDirty=true;
 }
 function eraUp(ti){
  const tr=S.tribes[ti];tr.E++;tr.disc=0;oDirty=true;if(liveMode){const c=live().filter(s=>s.t===ti).sort((a,b)=>b.pop-a.pop)[0];if(c)startFest(c)}
- if(tr.E>(S.top||0)){S.top=tr.E;log(INTRO[tr.E],2);banner(CHAP[tr.E],INTRO[tr.E],live().filter(s=>s.t===ti).sort((a,b)=>b.pop-a.pop)[0]);log(`The ${tr.name} were the first to reach the ${ERAS[tr.E]}.`)}
+ if(tr.E>(S.top||0)){S.top=tr.E;log(INTRO[tr.E],2);banner(CHAP[tr.E],INTRO[tr.E],live().filter(s=>s.t===ti).sort((a,b)=>b.pop-a.pop)[0],1);log(`The ${tr.name} were the first to reach the ${ERAS[tr.E]}.`)}
  else log(`The ${tr.name} entered the ${ERAS[tr.E]}.`,0);
 }
 const hasBig=s=>S.b.some(b=>b.s===s.id&&!b.ruin&&(b.k==='won'||b.k==='babel'||b.k==='portal'||b.k==='wtree'));
@@ -620,7 +640,7 @@ function tryWonder(L){
   for(let t=0;t<40;t++){const x=Math.round(c.x+rnd(-5,5)),y=Math.round(c.y+rnd(-5,5)),i=y*M+x;const foot=[];let ok=x>1&&y>1&&x<M-2&&y<M-2;
    if(ok)for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1;dx++){const j=i+dy*M+dx;if(!(j===i?fits(j):(ter[j]>=1&&ter[j]<=3&&!riv[j]&&!occ[j]&&Math.abs(elev[j]-elev[i])<=1))){ok=false;break}foot.push(j)}
    if(!ok)continue;const b=place(c,'won',i);b.w=w;b.foot=foot.filter(j=>j!==i);for(const j of b.foot){occ[j]++;tree[j]=0;if(use[j]){use[j]=0;tDirty=true}}S.won.push(w);if(liveMode)startFest(c);
-   log(`${c.name} completed the ${W.n}. People walk for days to see it.`);banner(`The ${W.n}`,`${c.name} has finished it. People walk for days to see it.`,c);return}
+   log(`${c.name} completed the ${W.n}. People walk for days to see it.`);banner(`The ${W.n}`,`${c.name} has finished it. People walk for days to see it.`,c,1);return}
  }
 }
 const fMax=(Ee,w)=>(w==='farm'?10:6)+Ee*(w==='farm'?6:4);
@@ -720,7 +740,8 @@ const SPN={lizard:'lizard folk',roach:'cockroach folk',alien:'visitors',robot:'m
 const SPSYL={robot:['unit','ax','zero','ion','kr','vex','tron','ix','one'],lizard:['ss','ka','rakh','zi','ssa','th','ix','ur','sith','kha'],roach:['kk','tch','ik','ch','tk','ri','kz','chi','tik'],alien:['ae','lu','vy','oon','iel','sy','qua','nn']};
 const mkNameSp=sp=>cap1(pick(SPSYL[sp])+pick(SPSYL[sp])+(Math.random()<.4?pick(SPSYL[sp]):''));
 let FSP=0;
-function event(title,tx,s){log(tx,4,title);banner(title,tx,s);if(alertFn&&liveMode&&!pend&&(document.hidden||!document.hasFocus()||document.body.classList.contains('wall')))alertFn((title+': '+tx).slice(0,300))}
+const BIGT=new Set(['The Sky Tears Open','The Grey Tide','They Came From the Stars','The End of the World','The Long Peace','The Ascension','A New Dawn','A Star Fell','The Mountain Woke','The Great Flood','The Seas Rise','The Long Cold','The Great Thaw','The Machines Wake Up','They Left for the Stars','Something in the Deep','The Portal','Gone','A Tower to Heaven','The Tower Falls','Visitors','The World Warms','Land Bridges','The Land Splits','A New Island','The Plates Move']);
+function event(title,tx,s,big){big=big||BIGT.has(title);log(tx,4,title);banner(title,tx,s,!big);if(big&&alertFn&&liveMode&&!pend&&(document.hidden||!document.hasFocus()||document.body.classList.contains('wall')))alertFn((title+': '+tx).slice(0,300))}
 function bigSite(c,R=5){
  for(let t=0;t<50;t++){const x=Math.round(c.x+rnd(-R,R)),y=Math.round(c.y+rnd(-R,R)),i=y*M+x;const foot=[];let ok=x>1&&y>1&&x<M-2&&y<M-2;
   if(ok)for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1;dx++){const j=i+dy*M+dx;if(!(j===i?fits(j):(ter[j]>=1&&ter[j]<=3&&!riv[j]&&!occ[j]&&Math.abs(elev[j]-elev[i])<=1))){ok=false;break}foot.push(j)}
@@ -778,13 +799,13 @@ function startPortal(L){
 }
 function stepPortal(b){
  if(b.done||S.year<b.when)return;b.done=1;const s=byId(b.s);if(!s||s.dead)return;const tr=tribeOf(s),r=Math.random();
- if(r<.45){FSP=1;const p=siteNear(s.x,s.y,4,18)||siteNear(s.x,s.y,4,30);FSP=0;if(p){const ti=spTribe('alien',p[0],p[1],Math.min(9,tr.E+1),'learn');FSP=1;const n=newTown(p[0],p[1],12,ti);FSP=0;
+ if(r<.45){FSP=1;const p=siteNear(s.x,s.y,4,18)||siteNear(s.x,s.y,4,30);FSP=0;if(p){const ti=spTribe('alien',p[0],p[1],Math.min(9,tr.E+1),'learn');FSP=1;const n=newTown(p[0],p[1],12,ti);FSP=0;{const [x0,y0]=tpx(b.i%M,(b.i/M)|0),[x1,y1]=tpx(n.x,n.y);spxAdd({k:'flash',x:x0,y:y0-12,R:40,col:'#f0e0ff',l:1.2});spxAdd({k:'emerge',x0,y0,x1,y1,l:40})}
   event('Visitors',`Something came through the portal in ${s.name}. The visitors call themselves the ${S.tribes[ti].name}. They are very polite, and they glow faintly. They built ${n.name}.`,n);return}}
- if(r>=.45&&r<.72){const keep=[];for(const q of S.b){if(q.s===s.id)removeB(q);else keep.push(q)}S.b=keep;s.dead=true;
+ if(r>=.45&&r<.72){{const [x,y]=tpx(s.x,s.y);spxAdd({k:'swallow',x,y,l:6})}const keep=[];for(const q of S.b){if(q.s===s.id)removeB(q);else keep.push(q)}S.b=keep;s.dead=true;
   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=s.x+dx,y=s.y+dy;if(x<1||y<1||x>=M-1||y>=M-1||Math.hypot(dx,dy)>2.8)continue;const j=y*M+x;if(occ[j])continue;ter[j]=0;elev[j]=0;wd[j]=1;tree[j]=0;use[j]=0;riv[j]=0;gard[j]=0}
   labelComp();tDirty=true;oDirty=true;
   event('Gone',`One night the portal in ${s.name} opened wide. By morning ${s.name} was gone. Only a round, perfectly still lake remains.`,s);return}
- const ti=s.t;tr.K+=(KT[Math.min(10,tr.E+1)]-KT[tr.E])*.6;S.golden=25;S.goldT=ti;
+ {const [x,y]=tpx(b.i%M,(b.i/M)|0);spxAdd({k:'gifts',x,y,l:14});spxAdd({k:'shock',x,y,R:120,col:'#7ae0ff',l:2.5})}const ti=s.t;tr.K+=(KT[Math.min(10,tr.E+1)]-KT[tr.E])*.6;S.golden=25;S.goldT=ti;
  event('Gifts from Elsewhere',`Knowledge poured through the portal in ${s.name}. The ${tr.name} are suddenly years ahead.`,s);
 }
 /* ---- new rare events ---- */
@@ -842,6 +863,7 @@ function iceAge(){S.chill={s:S.year,u:S.year+300+Math.floor(Math.random()*150)};
 function giants(){S.o2p={s:S.year,u:S.year+400+Math.floor(Math.random()*300)};log('Strange, sweet air is drifting over the world.',1)}
 let iceL=0;
 function rareEvents(L){
+ tectYear(L);
  trialRare(L);
  if(!S.fate)S.fate=rollFate();
  if(S.winter>0)S.winter--;
@@ -864,9 +886,12 @@ function rareEvents(L){
 }
 /* ---- banner + camera ---- */
 let flyT=null,banT=0;
-function banner(title,tx,s){
- if(!liveMode||pend)return;$('bt').textContent=title;$('bs').textContent=tx;const b=$('banner');b.hidden=false;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(banT);banT=setTimeout(()=>{b.hidden=true},11000);
- b.dataset.x=s?s.x:'';b.dataset.y=s?s.y:'';if(s&&document.body.classList.contains('bare'))flyTo(s.x,s.y);
+let whT=0;
+function banner(title,tx,s,small){
+ if(!liveMode||pend)return;
+ if(small){const w=$('wh');$('wt').textContent=title;$('ws').textContent=tx.split(/(?<=\.)\s/)[0];w.dataset.x=s?s.x:'';w.dataset.y=s?s.y:'';w.classList.add('on');clearTimeout(whT);whT=setTimeout(()=>w.classList.remove('on'),9000);return}
+ $('bt').textContent=title;$('bs').textContent=tx;const b=$('banner');b.hidden=false;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(banT);banT=setTimeout(()=>{b.hidden=true},11000);
+ b.dataset.x=s?s.x:'';b.dataset.y=s?s.y:'';
 }
 function flyTo(x,y){const [sx,sy]=proj(x,y,E(y*M+x));flyT={x:sx,y:sy-20,z:Math.max(view.z,fitZ()*3)}}
 
@@ -1128,6 +1153,7 @@ $('tb').addEventListener('click',()=>{if(!S.nudge||S.nudge.n<1)return;nudgeFrom=
 $('tx').addEventListener('click',()=>{$('card').style.display='none';cardS=null});
 $('rain').addEventListener('click',()=>{if(S.drought>0){S.drought=0;log('Rain at last. Clouds rolled in and the rivers filled again.')}else{for(const s of live())s.bless=Math.max(s.bless,5);log('A season of soft, steady rain. Everything grew.',0)}renderLog()});
 let drag=null;
+$('wh').addEventListener('click',()=>{const b=$('wh');if(b.dataset.x!=='')flyTo(+b.dataset.x,+b.dataset.y)});
 $('banner').addEventListener('click',()=>{const b=$('banner');if(b.dataset.x!=='')flyTo(+b.dataset.x,+b.dataset.y)});
 cv.addEventListener('pointerdown',e=>{flyT=null;cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:0}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=1;
@@ -1258,7 +1284,7 @@ function faunaYear(L){
  fa.mam=Math.max(0,fa.mam-hunt*2*fa.mam);
  fa.fly+=((lush?1:0)-fa.fly)*.06;
  if(fa.gone.deer&&S.year-fa.gone.deer>600&&F>.5&&Math.random()<.01){delete fa.gone.deer;fa.deer=.08;log('Deer have come back to the forests, wandering in from somewhere far away.',2)}
- if(fa.deer<.02&&!fa.gone.deer){fa.gone.deer=S.year;event('The Last Deer','Nobody has seen a deer in years. The old hunters say the last one was taken long ago.',null)}
+ if(fa.deer<.02&&!fa.gone.deer){fa.gone.deer=S.year;if(S.year-(fa.toldD||-9999)>1500){fa.toldD=S.year;event('The Last Deer','Nobody has seen a deer in years. The old hunters say the last one was taken long ago.',null)}}
  if(fa.whale<.06&&!fa.gone.whale){fa.gone.whale=S.year;event('The Last Whale','The whaling ships came home empty. There are no more whales anywhere in the sea.',null)}
 }
 /* ================= animals: the ones you can see ================= */
@@ -1333,7 +1359,7 @@ function drawSky(g,t,Lt){
 }
 
 /* ================= daily life: weather, sky traffic, town scenes ================= */
-const WXN={clear:'',showers:'showers',storm:'thunderstorms',fog:'misty',windy:'windy',snow:'snow'};
+const WXN={hurricane:'hurricane',clear:'',showers:'showers',storm:'thunderstorms',fog:'misty',windy:'windy',snow:'snow'};
 let wx={day:-1,k:'clear',meteors:0,cells:[],bows:[],bolts:[],kites:[],balloons:[],planes:[],stars:[],sats:[],markets:[],flash:0,mist:[],dl:0,dt:0};
 const vrect=()=>{const vw=innerWidth/view.z,vh=innerHeight/view.z;return[view.x-vw/2,view.y-vh/2,vw,vh]};
 const dayP=()=>(RT%DAYLEN)/DAYLEN;
@@ -1341,9 +1367,9 @@ function landPx(inView){for(let q=0;q<40;q++){let x,y;if(inView){const [a,b,w,h]
 const coldAt=i=>E(i)>=snowE-2||(S.cl?S.cl.t:0)<-1.6;
 function wxRoll(force){
  const dry=S.drought>0?1:Math.min(.8,dryK||0),chilly=(S.cl?S.cl.t:0)<-1.6;
- const w=[['clear',38],['showers',26*(1-dry)],['storm',10*(1-dry)],['fog',12*(1-dry*.5)],['windy',14]];
+ const w=[['clear',38],['showers',26*(1-dry)],['storm',10*(1-dry)*(1+Math.max(0,(S.cl?S.cl.t:0)))],['fog',12*(1-dry*.5)],['windy',14]];
  let r=Math.random()*w.reduce((a,b)=>a+b[1],0),k='clear';for(const [n,v] of w){if((r-=v)<0){k=n;break}}
- if(force)k=force;if(chilly&&k==='showers')k='snow';
+ const warm=S.cl?S.cl.t:0;if(warm>.7&&Math.random()<.12+Math.min(.2,(warm-.7)*.1))k='hurricane';if(force)k=force;wx.hur=null;if(k==='hurricane')newHurricane();if(chilly&&k==='showers')k='snow';
  wx.k=k;wx.meteors=k==='clear'&&Math.random()<.2?1:0;if(k!=='windy')wx.kites=[];
  wx.mist=[];if(k==='fog'||Math.random()<.25){const n=k==='fog'?90:25;for(let q=0;q<n*6&&wx.mist.length<n;q++){const p=landPx(false);if(!p||E(p.i)>5)continue;if(!(riv[p.i]||nb4(p.i).some(j=>ter[j]===0)))continue;wx.mist.push([p.sx,p.sy,Math.random()*6,k==='fog'?1:.5])}}
 }
@@ -1352,7 +1378,7 @@ function darkClouds(){CLD=[0,1].map(st=>[0,1,2].map(v=>mk(90,48,p=>{const c=st?[
 function newCell(storm,inView){const p=landPx(inView);if(!p)return;wx.cells.push({x:p.sx-40,y:p.sy-62,v:Math.floor(Math.random()*3),vx:rnd(3,6),L:0,l:rnd(45,90),storm,snow:wx.k==='snow'||coldAt(p.i),bolt:rnd(1,4)})}
 function wxStep(dt,Lt){
  const d=Math.floor(RT/DAYLEN);if(d!==wx.day){wx.day=d;wxRoll()}
- const k=wx.k,want=k==='showers'||k==='snow'?3:k==='storm'?3:0;
+ const k=wx.k,want=k==='showers'||k==='snow'?3:k==='storm'?3:k==='hurricane'?1:0;
  if(wx.cells.length<want&&Math.random()<dt*.15)newCell(k==='storm'&&Math.random()<.75,Math.random()<.6);
  else if(!want&&k!=='windy'&&wx.cells.length<1&&Math.random()<dt*.004)newCell(false,false);
  const keep=[];for(const c of wx.cells){c.L+=dt;c.x+=c.vx*dt;if(c.L<c.l){keep.push(c);continue}if(!c.storm&&!c.snow&&Lt>.8&&Math.random()<.5)wx.bows.push({x:c.x+60,y:c.y+66,L:0,l:rnd(22,34)})}wx.cells=keep;
@@ -1379,7 +1405,7 @@ function wxStep(dt,Lt){
  wx.sats=wx.sats.filter(s=>{s.L+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;return s.L<s.l*1.4&&Lt<.4});
 }
 function dailyGround(g,t,Lt){
- if(!liveMode||pend)return;const now=performance.now(),dt=Math.min(.1,(now-(wx.dl||now))/1000);wx.dl=now;wx.dt=dt;wxStep(dt,Lt);
+ if(!liveMode||pend)return;const now=performance.now(),dt=Math.min(.1,(now-(wx.dl||now))/1000);wx.dl=now;wx.dt=dt;wxStep(dt,Lt);fireStep(dt);bergStep(dt);hurStep(dt);drawBergs(g,t);drawFire(g,t);
  // cloud shadows under rain
  for(const c of wx.cells){const f=Math.min(1,c.L/6,(c.l-c.L)/6);g.globalAlpha=f*.13;g.fillStyle='#0c1a30';g.beginPath();g.ellipse(c.x+45,c.y+70,48,18,0,0,Math.PI*2);g.fill()}
  for(const b of wx.balloons){if(b.alt<3)continue;g.globalAlpha=.12;g.fillStyle='#0c1a30';g.fillRect(Math.round(b.x)-(b.ship?6:3),Math.round(b.y),b.ship?13:7,2)}
@@ -1403,7 +1429,7 @@ function dailyGround(g,t,Lt){
  g.globalAlpha=1;
 }
 function dailySky(g,t,Lt){
- if(!liveMode||pend)return;if(!CLD)darkClouds();
+ if(!liveMode||pend)return;drawTect(g,t,wx.dt);drawHur(g,t);if(!CLD)darkClouds();
  // morning mist
  const p=dayP();if(wx.mist.length&&p>.19&&p<.46){const m=Math.min(1,(p-.19)/.05,(.46-p)/.1);if(wx.k==='fog'){g.globalAlpha=.2*m;g.fillStyle='#e4e8f0';g.fillRect(0,0,WWp,WHp)}g.fillStyle='#f4f6fa';for(const [x,y,ph,s] of wx.mist){const X=Math.round(x+Math.sin(t*.15+ph)*8),Y=Math.round(y);g.globalAlpha=.3*m*s;g.fillRect(X-22,Y-4,44,4);g.fillRect(X-14,Y-7,30,3);g.globalAlpha=.18*m*s;g.fillRect(X-34,Y,68,3);g.fillRect(X-8,Y-10,18,3)}g.globalAlpha=1}
  // rainbows
@@ -1430,7 +1456,7 @@ function dailySky(g,t,Lt){
  g.globalAlpha=1;
 }
 function dailyNight(g,t,Lt){
- if(!liveMode||pend)return;const dt=wx.dt;
+ if(!liveMode||pend)return;const dt=wx.dt;drawPortals(g,t,dt);drawRifts(g,t,dt);drawSpx(g,t,dt);
  // lightning (bright, after night shade)
  wx.bolts=wx.bolts.filter(b=>(b.L+=dt)<.3);for(const b of wx.bolts){const on=b.L<.08||(b.L>.14&&b.L<.2);if(!on)continue;for(let s=1;s<b.pts.length;s++){const [a,c]=b.pts[s-1],[d,e]=b.pts[s],n=9;for(let k=0;k<n;k++){const x=Math.round(a+(d-a)*k/n),y=Math.round(c+(e-c)*k/n);g.fillStyle='rgba(200,220,255,.35)';g.fillRect(x-1,y,3,1);g.fillStyle='#ffffff';g.fillRect(x,y,1,1)}}}
  if(wx.flash>.01){g.globalAlpha=wx.flash*(Lt<.5?1.3:.7);g.fillStyle='#e8eeff';const [a,b,w,h]=vrect();g.fillRect(a,b,w,h);g.globalAlpha=1}
@@ -1440,6 +1466,125 @@ function dailyNight(g,t,Lt){
  for(const s of wx.stars){const a=Math.min(1,s.L/.1,(s.l-s.L)/.25);for(let k=0;k<12;k++){g.globalAlpha=a*(1-k/12);g.fillStyle=k<2?'#ffffff':'#bcd4ff';g.fillRect(Math.round(s.x-s.vx*k*.012),Math.round(s.y-s.vy*k*.012),k<2?2:1,1)}}
  for(const s of wx.sats){const a=Math.min(1,s.L/1);g.globalAlpha=a*(Lt<.3?1:.5);const X=Math.round(s.x),Y=Math.round(s.y);if(s.st){g.fillStyle='#d8e0f0';g.fillRect(X-1,Y,3,1);g.fillStyle='#5a8ad8';g.fillRect(X-4,Y,2,1);g.fillRect(X+3,Y,2,1)}else{g.fillStyle='#e8eeff';g.fillRect(X,Y,1,1)}if(Math.floor(t*1.5+s.vy)%3===0){g.fillStyle='#ff6060';g.fillRect(X,Y-1,1,1)}}
  g.globalAlpha=1;
+}
+/* ================= spectacle: big things you can see ================= */
+let spx=[],fire=null,bergs=[],fireT=0;
+function spxAdd(o){if(liveMode&&!pend)spx.push(Object.assign({L:0},o))}
+const tpx=(x,y)=>{const i=Math.round(y)*M+Math.round(x);return proj(x,y,i>=0&&i<N?E(i):0)};
+function ringPx(g,x,y,R,col,a,step=1){if(R<1)return;g.globalAlpha=a;g.fillStyle=col;const n=Math.max(12,Math.round(R*1.4/step));for(let k=0;k<n;k++){const an=k/n*Math.PI*2;g.fillRect(Math.round(x+Math.cos(an)*R),Math.round(y+Math.sin(an)*R*.5),2,1)}}
+function boltPx(g,x0,y0,x1,y1,col,glow){let px=x0,py=y0;const n=8;for(let s=1;s<=n;s++){const u=s/n,nx=x0+(x1-x0)*u+(s<n?rnd(-6,6):0),ny=y0+(y1-y0)*u;const m=Math.ceil(Math.hypot(nx-px,ny-py));for(let k=0;k<m;k++){const x=Math.round(px+(nx-px)*k/m),y=Math.round(py+(ny-py)*k/m);g.fillStyle=glow;g.fillRect(x-1,y,3,1);g.fillStyle=col;g.fillRect(x,y,1,1)}px=nx;py=ny}}
+/* ---- portals: a column of light that grows until it opens ---- */
+function drawPortals(g,t,dt){
+ for(const b of S.b){if(b.k!=='portal'||b.ruin)continue;const x=b.i%M,y=(b.i/M)|0,[sx,sy]=tpx(x,y),X=Math.round(sx),Y=Math.round(sy)-11;
+  const act=!b.done,ramp=act?clamp(1-(b.when-S.year)/50,.35,1):.18,pul=Math.sin(t*3)*.5+.5;
+  const H=Math.round((act?150:40)*ramp+pul*10),W=Math.round(2+ramp*4+pul*2);
+  g.globalAlpha=.10*ramp;g.fillStyle='#b080ff';g.fillRect(X-W*4,Y-H,W*8+1,H);
+  g.globalAlpha=.35*ramp+.1;g.fillStyle='#c8a0ff';g.fillRect(X-W,Y-H,W*2+1,H);g.globalAlpha=.8;g.fillStyle='#f4ecff';g.fillRect(X-(W>>2),Y-H,(W>>1)+1,H);
+  for(let r=0;r<3;r++)ringPx(g,X,Y+9,(8+r*7)*ramp+((t*6+r*5)%7),r%2?'#7ae0ff':'#c080ff',.5*ramp);
+  for(let k=0;k<Math.round(22*ramp);k++){const ph=(t*.4+k/22)%1,an=k*2.4+t*(1.5+ramp),R=(1-ph)*40*ramp+3;g.globalAlpha=Math.min(1,ph*3)*.9;g.fillStyle=k%3?'#e0c8ff':'#7ae0ff';g.fillRect(Math.round(X+Math.cos(an)*R),Math.round(Y+Math.sin(an)*R*.5-ph*20),1,1)}
+  if(act&&ramp>.6&&Math.random()<dt*2*ramp){const an=rnd(0,6.28),R=rnd(15,40);g.globalAlpha=1;boltPx(g,X,Y-rnd(10,H*.6),X+Math.cos(an)*R,Y+9+Math.sin(an)*R*.5,'#ffffff','rgba(190,140,255,.5)')}
+  g.globalAlpha=1}
+}
+/* ---- rifts: tears in the sky ---- */
+function drawRifts(g,t,dt){
+ const tr=S.trial;if(!tr||tr.k!=='rift')return;const age=S.year-tr.y0;
+ for(const r of tr.rifts){if(r.hp<=0)continue;const [sx,sy]=tpx(r.x,r.y),X=Math.round(sx),Y=Math.round(sy);const sz=.45+.55*clamp(r.hp,0,1),H=Math.round(130*sz),Wm=Math.round(5+7*sz);
+  g.globalAlpha=.09;g.fillStyle='#a040ff';g.fillRect(X-40,Y-H-20,81,H+20);g.globalAlpha=.07;g.fillRect(X-70,Y-H*.7,141,H*.7);
+  for(let k=0;k<H;k++){const u=k/H,w=Math.max(1,Math.round(Wm*Math.sin(Math.PI*Math.min(1,u*1.1))*(.75+.25*Math.sin(k*.9+t*5)))),jx=Math.round(Math.sin(k*.21+r.x)*6+Math.sin(k*.05+t*.7)*3);
+   g.globalAlpha=1;g.fillStyle=k%5?'#160428':'#22083a';g.fillRect(X+jx-w,Y-6-k,w*2+1,1);
+   if((k*7+Math.floor(t*9))%23===0){g.fillStyle='#fff6ff';g.fillRect(X+jx-w+1+((k*3)%(w*2||1)),Y-6-k,1,1)}
+   const fl=Math.sin(t*13+k*.7)>-.2;g.fillStyle=fl?'#fff0ff':'#ff90ff';g.fillRect(X+jx-w-2,Y-6-k,2,1);g.fillRect(X+jx+w+1,Y-6-k,2,1);g.globalAlpha=.55;g.fillStyle='#e070ff';g.fillRect(X+jx-w-5,Y-6-k,3,1);g.fillRect(X+jx+w+3,Y-6-k,3,1);g.globalAlpha=.2;g.fillRect(X+jx-w-10,Y-6-k,5,1);g.fillRect(X+jx+w+6,Y-6-k,5,1)}
+  g.globalAlpha=1;ringPx(g,X,Y,10+(t*8%14),'#d070ff',.6);ringPx(g,X,Y,20+(t*5%12),'#7a3aa8',.4);
+  if(Math.random()<dt*(1.2+age*.01)){const an=rnd(0,6.28),R=rnd(20,60+age*.4);boltPx(g,X+rnd(-4,4),Y-rnd(20,H*.8),X+Math.cos(an)*R,Y+Math.sin(an)*R*.5,'#ffe0ff','rgba(220,100,255,.45)');wx.flash=Math.max(wx.flash,.05)}
+  for(let k=0;k<10;k++){const ph=(t*.12+k/10)%1,an=k*2.39+r.x,d=ph*(55+age*.3),hx=Math.round(X+Math.cos(an)*d),hy=Math.round(Y-6-H*.15*(1-ph)*(1-ph)+Math.sin(an)*d*.5);g.globalAlpha=Math.min(1,(1-ph)*2)*.95;g.fillStyle='#1a0628';g.fillRect(hx-1,hy-7,4,6);g.fillRect(hx-2,hy-3,1,3);g.fillRect(hx+3,hy-3,1,3);g.fillStyle='#ff70ff';g.fillRect(hx,hy-6,1,1);g.fillRect(hx+2,hy-6,1,1)}
+  g.globalAlpha=1;
+  if(Math.random()<dt*3){const s=live().filter(s=>Math.hypot(s.x-r.x,s.y-r.y)<20);if(s.length){const o=pick(s),[ox,oy]=tpx(o.x+rnd(-1.5,1.5),o.y+rnd(-1.5,1.5));fparts.push({k:'aa',x0:ox,y0:oy-3,x1:X+rnd(-4,4),y1:Y-rnd(15,H*.7),L:0,l:.5,c:tE(o)>=5?'#7ae0ff':'#ffd36b'})}}}
+}
+/* ---- one-off effects ---- */
+function drawSpx(g,t,dt){
+ const keep=[];for(const f of spx){f.L+=dt;if(f.L>=f.l){if(f.k==='crash'){boom(f.x,f.y,1.2)}continue}keep.push(f);const q=f.L/f.l;
+  if(f.k==='shock'){ringPx(g,f.x,f.y,f.R*Math.sqrt(q),f.col,(1-q)*.9);ringPx(g,f.x,f.y,f.R*Math.sqrt(q)*.8,'#ffffff',(1-q)*.5)}
+  else if(f.k==='flash'){const r=f.R*(.5+q*.5);g.globalAlpha=(1-q)*.55;g.fillStyle=f.col;g.beginPath();g.ellipse(f.x,f.y,r*1.4,r*.8,0,0,Math.PI*2);g.fill();g.globalAlpha=(1-q);g.fillStyle='#ffffff';g.beginPath();g.ellipse(f.x,f.y,r*.6,r*.35,0,0,Math.PI*2);g.fill()}
+  else if(f.k==='crash'){const x=f.x+q*60*(f.s%2?1:-1),y=f.y-80*(1-q*q),X=Math.round(x),Y=Math.round(y);g.globalAlpha=1;g.save();g.translate(X,Y);g.rotate((f.s%2?1:-1)*q*.5);g.fillStyle='#3a3e4a';g.fillRect(-22,0,45,4);g.fillRect(-16,-3,33,3);g.fillStyle='#5a6070';g.fillRect(-12,-6,25,3);g.restore();
+   for(let k=0;k<4;k++)fparts.push({k:'sp',x:X+rnd(-18,18),y:Y+rnd(-4,4),vx:rnd(-8,8),vy:-rnd(4,14),l:rnd(.5,1.1),L:0,col:pick(['#ff6a1e','#ffb02e','#fff0a0']),gr:6});parts.push({x:X+rnd(-10,10),y:Y,vx:rnd(-.5,.5),vy:-rnd(2,4),l:rnd(3,5),c:'ash'})}
+  else if(f.k==='seal'){const R=60*(1-q);for(let k=0;k<40;k++){const an=k/40*6.28+t*4;g.globalAlpha=q;g.fillStyle=k%2?'#ffb0ff':'#ffffff';g.fillRect(Math.round(f.x+Math.cos(an)*R),Math.round(f.y-40+Math.sin(an)*R*.6),2,2)}if(f.L+dt>=f.l){spxAdd({k:'flash',x:f.x,y:f.y-40,R:70,col:'#fff0ff',l:1.2});spxAdd({k:'shock',x:f.x,y:f.y,R:150,col:'#e0a0ff',l:2.5})}}
+  else if(f.k==='swallow'){const R=q<.5?q*2*55:q<.7?55:55*(1-(q-.7)/.3);g.globalAlpha=.55;g.fillStyle='#1a0628';g.beginPath();g.ellipse(f.x,f.y-10,R,R*.7,0,0,Math.PI*2);g.fill();ringPx(g,f.x,f.y-10,R,'#e080ff',.9);if(f.L+dt>=f.l){spxAdd({k:'flash',x:f.x,y:f.y,R:80,col:'#f4e0ff',l:1.5});spxAdd({k:'shock',x:f.x,y:f.y,R:180,col:'#c080ff',l:3})}}
+  else if(f.k==='emerge'){for(let k=0;k<14;k++){const u=clamp((f.L-k*1.6)/14,0,1);if(u<=0||u>=1)continue;const x=f.x0+(f.x1-f.x0)*u+Math.sin(k*3)*6,y=f.y0+(f.y1-f.y0)*u+Math.cos(k*2)*3,X=Math.round(x),Y=Math.round(y+Math.sin(t*3+k));g.globalAlpha=Math.min(1,u*8,(1-u)*8)*.9;g.fillStyle='rgba(200,160,255,.3)';g.fillRect(X-2,Y-10,6,10);g.fillStyle='#d8c0ff';g.fillRect(X,Y-9,2,2);g.fillStyle='#8a60d0';g.fillRect(X,Y-7,2,5)}}
+  else if(f.k==='gifts'){if(Math.random()<.6)fparts.push({k:'sp',x:f.x+rnd(-2,2),y:f.y-20,vx:rnd(-30,30),vy:-rnd(30,60),l:rnd(1.5,2.6),L:0,col:pick(['#fff0a0','#7ae0ff','#e0c8ff']),gr:22})}
+ }
+ spx=keep;g.globalAlpha=1;
+}
+function boom(x,y,s=1){spxAdd({k:'flash',x,y,R:40*s,col:'#ffa040',l:1.4});spxAdd({k:'shock',x,y,R:110*s,col:'#ffb060',l:2.2});for(let q=0;q<60*s;q++)fparts.push({k:'mu',x:x+rnd(-4,4),y,vx:rnd(-16,16),vy:-rnd(6,30),sp:0,l:rnd(3,6),L:0})}
+/* ---- wildfires ---- */
+function startFire(){for(let q=0;q<60;q++){const p=landPx(Math.random()<.5);if(p&&tree[p.i]>=2&&!coldAt(p.i)){fire={b:new Map([[p.i,0]]),cap:Math.round(rnd(40,160)),n:1,x:p.x,y:p.y};const s=live().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];banner('Wildfire',s&&Math.hypot(s.x-p.x,s.y-p.y)<14?`The forest near ${s.name} is burning.`:'A forest is burning.',{x:p.x,y:p.y},1);return true}}return false}
+function fireStep(dt){
+ if(!fire){const hot=((S.cl?S.cl.t:0)>.6?3:1)*(S.drought>0?3:1)*((dryK||0)>.3?2:1),wet=wx.k==='showers'||wx.k==='storm'||wx.k==='snow'||wx.k==='fog';
+  if(!wet&&dayP()>.3&&dayP()<.8&&Math.random()<dt*.0005*hot)startFire();return}
+ if(0){{for(let q=0;q<60;q++){const p=landPx(Math.random()<.5);if(p&&tree[p.i]>=2&&!coldAt(p.i)){fire={b:new Map([[p.i,0]]),cap:Math.round(rnd(40,160)),n:1,x:p.x,y:p.y};const s=live().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];banner('Wildfire',s&&Math.hypot(s.x-p.x,s.y-p.y)<14?`The forest near ${s.name} is burning.`:'A forest is burning.',{x:p.x,y:p.y},1);break}}}return}
+ const rain=wx.cells.some(c=>!c.snow&&Math.hypot(c.x+45-tpx(fire.x,fire.y)[0],c.y+70-tpx(fire.x,fire.y)[1])<90);
+ let ch=false;for(const [i,a] of fire.b){const na=a+dt*(rain?3:1);fire.b.set(i,na);
+  if(na>1.5&&na<7&&!rain&&fire.n<fire.cap&&Math.random()<dt*1.3){const j=pick(nb4(i).concat([i+M+1,i-M-1,i+M-1,i-M+1]));if(j>=0&&j<N&&tree[j]&&!fire.b.has(j)&&!coldAt(j)){fire.b.set(j,0);fire.n++}}
+  if(na>9){fire.b.delete(i);tree[i]=0;wear[i]=Math.min(255,wear[i]+90);ch=true;for(const b of S.b)if(!b.ruin&&b.i===i&&Math.random()<.4)ruin(b)}}
+ if(ch)tDirty=true;if(!fire.b.size){log(rain?'Rain put the fire out.':'The fire burned itself out. The forest will come back.',0);fire=null}
+}
+function drawFire(g,t){
+ if(!fire)return;for(const [i,a] of fire.b){const [sx,sy]=tpx(i%M,(i/M)|0),X=Math.round(sx),Y=Math.round(sy),k=Math.min(1,a/2,(9-a)/2);
+  g.globalAlpha=.3*k;g.fillStyle='#ff6a1e';g.fillRect(X-6,Y-6,13,8);g.globalAlpha=1;
+  for(let q=-3;q<=3;q+=2){const h=Math.round((2+Math.sin(t*12+q+i)*2+3)*k);g.fillStyle='#ff6a1e';g.fillRect(X+q,Y-h-1,2,h);g.fillStyle='#ffd36b';g.fillRect(X+q,Y-Math.max(1,h-2),1,Math.max(1,h-3))}
+  if(Math.random()<.12)parts.push({x:X+rnd(-3,3),y:Y-6,vx:rnd(.5,2),vy:-rnd(3,6),l:rnd(4,7),c:'ash'})}
+ g.globalAlpha=1;
+}
+/* ---- icebergs in cold seas ---- */
+function bergStep(dt){
+ const cold=snowE<=9||(S.cl?S.cl.t:0)<-1||iceL>0;
+ if(cold&&bergs.length<10&&Math.random()<dt*.2){for(let q=0;q<30;q++){const x=1+Math.floor(Math.random()*(M-2)),y=1+Math.floor(Math.random()*(M-2)),i=y*M+x;if(ter[i]===0&&wd[i]>=1&&nb4(i).every(j=>ter[j]===0)){bergs.push({x,y,vx:rnd(-.08,.08),vy:rnd(-.08,.08),s:Math.floor(rnd(0,3)),L:0,l:rnd(120,260)});break}}}
+ bergs=bergs.filter(b=>{b.L+=dt;const nx=b.x+b.vx*dt,ny=b.y+b.vy*dt,j=Math.round(ny)*M+Math.round(nx);if(j>=0&&j<N&&ter[j]===0){b.x=nx;b.y=ny}else{b.vx*=-1;b.vy*=-1}return b.L<b.l&&(cold||b.L<b.l-20)});
+}
+function drawBergs(g,t){for(const b of bergs){const [sx,sy]=proj(b.x,b.y,0),X=Math.round(sx),Y=Math.round(sy+Math.sin(t+b.x)*.6),w=[5,7,9][b.s],h=[3,4,6][b.s],f=Math.min(1,b.L/4,(b.l-b.L)/4);g.globalAlpha=f;
+ g.fillStyle='rgba(255,255,255,.5)';g.fillRect(X-w-1,Y+1,w*2+3,1);g.fillStyle='#bfe0f0';g.fillRect(X-w,Y-h+2,w*2+1,h);g.fillStyle='#f4fbff';g.fillRect(X-w,Y-h,w*2+1,3);g.fillRect(X-w+2,Y-h-2,w,2);g.fillStyle='#8ac0e0';g.fillRect(X+1,Y-h+3,w-1,h-1)}g.globalAlpha=1}
+/* ---- hurricanes in a warm world ---- */
+function hurStep(dt){
+ const h=wx.hur;if(!h)return;h.L+=dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.R=Math.min(95,h.R+dt*6);if(h.L>h.l-20)h.R=Math.max(0,h.R-dt*8);
+ const i=tileAt(h.x,h.y);if(!h.hit&&i>=0&&ter[i]){h.hit=1;h.vx*=.5;h.vy*=.5;const s=live().filter(s=>Math.hypot(s.x-i%M,s.y-((i/M)|0))<10);for(const o of s){ruinShare(o,.06);o.pop*=.96}banner('A Great Storm',s.length?`A hurricane came ashore at ${s[0].name}. Roofs are gone and the fields are flooded.`:'A hurricane came ashore.',{x:i%M,y:(i/M)|0},1)}
+ if(h.L>=h.l||h.R<=0&&h.L>20)wx.hur=null;
+}
+function drawHur(g,t){
+ const h=wx.hur;if(!h||h.R<2)return;const X=h.x,Y=h.y-50,R=h.R;
+ g.globalAlpha=.16;g.fillStyle='#0c1a30';g.beginPath();g.ellipse(X,h.y+10,R,R*.45,0,0,Math.PI*2);g.fill();
+ for(let k=0;k<60;k++){const yy=(t*90+k*29)%70,xx=((k*53)%(R*1.6))-R*.8;g.globalAlpha=.55;g.fillStyle='#9fb4d4';g.fillRect(Math.round(X+xx-yy*.3),Math.round(Y+10+yy),1,4)}
+ g.globalAlpha=.75;g.fillStyle='#dfe4ee';g.beginPath();g.ellipse(X,Y,R*.42,R*.21,0,0,Math.PI*2);g.fill();g.globalAlpha=.4;g.beginPath();g.ellipse(X,Y,R*.75,R*.37,0,0,Math.PI*2);g.fill();
+ for(let arm=0;arm<4;arm++)for(let s=0;s<110;s++){const u=s/110,r=4+u*R,an=-t*.9+arm*1.5708+u*4.2,x=X+Math.cos(an)*r,y=Y+Math.sin(an)*r*.5,w=5+Math.round(u*10),hh=3+Math.round(u*4);g.globalAlpha=(1-u*.75)*.8;g.fillStyle=s%4?'#f2f5fa':'#b8c2d4';g.fillRect(Math.round(x)-(w>>1),Math.round(y)-(hh>>1),w,hh)}
+ g.globalAlpha=.95;g.fillStyle='#2a4a70';g.fillRect(Math.round(X)-3,Math.round(Y)-1,6,3);g.fillStyle='#4a7ab0';g.fillRect(Math.round(X)-2,Math.round(Y)-1,4,1);g.globalAlpha=1;
+ if(Math.random()<.02){wx.bolts.push({pts:[[X+rnd(-R*.5,R*.5),Y+5]].concat([1,2,3,4,5,6].map(k=>[X+rnd(-R*.5,R*.5),Y+5+k*10])),L:0});wx.flash=Math.max(wx.flash,.12)}
+}
+function newHurricane(){for(let q=0;q<80;q++){const x=4+Math.floor(Math.random()*(M-8)),y=4+Math.floor(Math.random()*(M-8)),i=y*M+x;if(ter[i]!==0||wd[i]<2)continue;const tg=live().filter(s=>Math.hypot(s.x-x,s.y-y)<60);if(!tg.length)continue;const s=pick(tg),[x0,y0]=proj(x,y,0),[x1,y1]=tpx(s.x,s.y),d=Math.hypot(x1-x0,y1-y0);if(d<120)continue;const sp=d/rnd(110,170);wx.hur={x:x0,y:y0,vx:(x1-x0)/d*sp,vy:(y1-y0)/d*sp,R:0,L:0,l:DAYLEN*.85};return}}
+/* ---- tectonics: islands rise, continents split ---- */
+function tectYear(L){
+ const T=S.tect;
+ if(!T){if(S.year-(S.tectY||0)>450&&S.year>250&&Math.random()<.003){if(Math.random()<.5)startIsland();else startSplit(L)}return}
+ T.age++;
+ if(T.k==='island'){if(T.age<3)return;const R=Math.min(T.R,1+(T.age-2)*.9);let n=0;for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const x=T.x+dx,y=T.y+dy,i=y*M+x,d=Math.hypot(dx,dy)+hsh(x,y)%3*.4;if(d>R||x<2||y<2||x>=M-2||y>=M-2)continue;const e=clamp(Math.round((T.R-d)*1.1)+1,1,9);if(ter[i]===0){ter[i]=4;elev[i]=1;wd[i]=0;lava[i]=255;n++}else if(elev[i]<e&&Math.random()<.5){elev[i]++;lava[i]=255}}
+  tDirty=true;oDirty=true;if(T.age>=T.end){for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){const x=T.x+dx,y=T.y+dy,i=y*M+x;if(x<1||y<1||x>=M-1||y>=M-1||ter[i]===0)continue;if(nb4(i).some(j=>ter[j]===0)&&elev[i]<=2){ter[i]=1;elev[i]=1}else if(elev[i]<=5&&Math.random()<.6)ter[i]=2}labelComp();S.tect=null;S.tectY=S.year;log('The new island has cooled. Seabirds are already nesting on it.',2)}}
+ else if(T.k==='split'){let left=0;for(const i of T.line){if(ter[i]===0)continue;left++;const dec=Math.max(1,Math.ceil(elev[i]*.35));elev[i]=Math.max(0,elev[i]-dec);lava[i]=Math.max(lava[i],170);tree[i]=0;use[i]=0;gard[i]=0;if(T.age>=4&&elev[i]<=1){ter[i]=0;elev[i]=0;wd[i]=1;lava[i]=0;riv[i]=0}
+   for(const b of S.b)if(!b.ruin&&(b.i===i||(b.foot&&b.foot.includes(i))))ruin(b)}
+  tDirty=true;oDirty=true;if(!left){labelComp();seaP.clear();S.tect=null;S.tectY=S.year;log('The sea has poured into the new strait. Two lands where there was one.',2)}}
+}
+function startIsland(){for(let q=0;q<300;q++){const x=14+Math.floor(Math.random()*(M-28)),y=14+Math.floor(Math.random()*(M-28)),i=y*M+x;if(ter[i]!==0||wd[i]<2)continue;let ok=true;for(let dy=-8;dy<=8&&ok;dy++)for(let dx=-8;dx<=8;dx++)if(ter[(y+dy)*M+x+dx]){ok=false;break}if(!ok)continue;
+ S.tect={k:'island',x,y,age:0,R:rnd(3.5,6.5),end:9+Math.floor(Math.random()*5)};event('A New Island','The sea is boiling far from shore. Something is rising from the deep.',{x,y});return}}
+function startSplit(L){
+ const cnt={};for(let i=0;i<N;i++)if(ter[i])cnt[comp[i]]=(cnt[comp[i]]||0)+1;
+ for(let q=0;q<200;q++){const i0=Math.floor(Math.random()*N);if(!ter[i0]||cnt[comp[i0]]<900)continue;const a0=Math.random()*Math.PI;const line=new Set();let bad=false,ends=0;
+  for(const sgn of [1,-1]){let x=i0%M,y=(i0/M)|0,a=a0+(sgn<0?Math.PI:0);for(let s=0;s<60;s++){x+=Math.cos(a)*.7;y+=Math.sin(a)*.7;a+=rnd(-.2,.2);const X=Math.round(x),Y=Math.round(y);if(X<2||Y<2||X>=M-2||Y>=M-2){bad=true;break}const i=Y*M+X;if(ter[i]===0){ends++;break}line.add(i);line.add(i+(Math.abs(Math.cos(a))>Math.abs(Math.sin(a))?M:1))}}
+  if(bad||ends<2||line.size<16||line.size>110)continue;if(L.some(s=>[...line].some(i=>Math.hypot(i%M-s.x,((i/M)|0)-s.y)<2.5)))continue;
+  const arr=[...line].filter(i=>ter[i]);S.tect={k:'split',line:arr,age:0};const mid=arr[arr.length>>1];event('The Land Splits','The ground is cracking open. Over the coming years, the sea will pour in and cut this land in two.',{x:mid%M,y:(mid/M)|0});return}
+}
+function drawTect(g,t,dt){
+ const T=S.tect;if(!T)return;
+ if(T.k==='island'){const [sx,sy]=proj(T.x,T.y,0),X=Math.round(sx),Y=Math.round(sy);
+  for(let k=0;k<3;k++)ringPx(g,X,Y,(t*10+k*8)%26+2,'#ffffff',.5);g.globalAlpha=.25;g.fillStyle='#ff8a3c';g.beginPath();g.ellipse(X,Y,22,10,0,0,Math.PI*2);g.fill();g.globalAlpha=1;
+  if(Math.random()<.5)parts.push({x:X+rnd(-8,8),y:Y-2,vx:rnd(.3,1.5),vy:-rnd(3,6),l:rnd(4,7),c:T.age>=3?'ash':'smoke'});
+  if(T.age>=3&&Math.random()<dt*10)fparts.push({k:'sp',x:X+rnd(-3,3),y:Y-6-T.age,vx:rnd(-12,12),vy:-rnd(20,38),l:rnd(.8,1.6),L:0,col:Math.random()<.5?'#ff6a1e':'#ffb02e',gr:30})}
+ else if(T.k==='split'){for(let k=0;k<T.line.length;k+=2){const i=T.line[k];if(ter[i]===0)continue;const [sx,sy]=tpx(i%M,(i/M)|0),X=Math.round(sx),Y=Math.round(sy),fl=Math.sin(t*5+k)*.5+.5;g.globalAlpha=.35+fl*.3;g.fillStyle='#ff6a1e';g.fillRect(X-4,Y-1,9,2);g.fillStyle='#ffd36b';g.fillRect(X-1,Y-1,3,1);if(Math.random()<.04)parts.push({x:X,y:Y-2,vx:rnd(.3,1),vy:-rnd(2,4),l:rnd(3,5),c:'smoke'})}g.globalAlpha=1}
 }
 /* ================= war you can watch ================= */
 let troops=[];
@@ -1511,13 +1656,13 @@ function trialYear(L){
   if(tr.p>=1)return winTrial(L,'The Cure',`Scientists from every people worked together and found the cure. The grey tide is crumbling into harmless dust.`);
   if(frac>.2)return loseTrial(L,'The Grey Years','The grey tide could not be stopped. It finally ran out of energy, but it took almost everything with it.');
  } else if(tr.k==='aliens'){
-  for(const q of tr.ships){if(q.hp<=0)continue;const s=byId(q.s);if(s&&!s.dead){s.pop*=.975;ruinShare(s,.025);if(s.pop<3)abandon(s)}q.hp-=.004+U*.006*Math.random()*2;
+  for(const q of tr.ships){if(q.hp<=0)continue;const s=byId(q.s);if(s&&!s.dead){s.pop*=.975;ruinShare(s,.025);if(s.pop<3)abandon(s)}q.hp-=.004+U*.006*Math.random()*2;if(q.hp<=0&&!q.down){q.down=1;const [x,y]=tpx(q.x,q.y);spxAdd({k:'crash',x,y,l:5,s:q.s})}
    if(q.hp<=0){log(`The great ship over ${s?s.name:'the sea'} came down in flames.`,2);if(liveMode&&!pend){const [x,y]=proj(q.x,q.y,0);fparts.push({k:'fl',x,y:y-70,L:0,l:2});for(let k=0;k<60;k++)fparts.push({k:'sp',x:x+rnd(-12,12),y:y-70+rnd(-4,4),vx:rnd(-30,30),vy:rnd(-20,10),l:rnd(1,2.5),L:0,col:pick(['#ffd36b','#ff6a1e','#c0ffd0']),gr:30})}}}
   if(tr.ships.every(q=>q.hp<=0))return winTrial(L,'The Sky Is Ours Again','The last of the great ships fell from the sky. People from every land are dancing in the streets together.');
   if(age>140)return loseTrial(L,'The Harvest','The ships took what they came for and left. The world is left stripped and dark.');
  } else {
   for(const r of tr.rifts){if(r.hp<=0)continue;r.hp-=.003+U*.006*Math.random()*2;for(const s of L)if(Math.hypot(s.x-r.x,s.y-r.y)<7+age*.05){s.pop*=.98;ruinShare(s,.02);if(s.pop<3)abandon(s)}
-   if(r.hp<=0)log('One of the rifts has been sealed shut.',2)}
+   if(r.hp<=0){log('One of the rifts has been sealed shut.',2);const [x,y]=tpx(r.x,r.y);spxAdd({k:'seal',x,y,l:3})}}
   if(age%10===0)tDirty=true;
   if(tr.rifts.every(r=>r.hp<=0))return winTrial(L,'The Rifts Are Sealed','The last tear in the sky has been stitched closed. Whatever was on the other side is gone.');
   if(age>160)return loseTrial(L,'The World Torn','The rifts could not be closed. Reality frayed around them, and the peoples of the world fell apart.');
@@ -1525,13 +1670,13 @@ function trialYear(L){
 }
 function winTrial(L,title,tx){
  const tr=S.trial;S.trial=null;S.trialY=S.year;if(tr.k==='goo')S.gooFade=S.year;tDirty=true;oDirty=true;
- event(title,tx,L.slice().sort((a,b)=>b.pop-a.pop)[0]);startUtopia(L);
+ event(title,tx,L.slice().sort((a,b)=>b.pop-a.pop)[0],1);startUtopia(L);
 }
 function loseTrial(L,title,tx){
  const tr=S.trial;S.trial=null;S.trialY=S.year;if(tr.k==='goo')S.gooFade=S.year;
  for(const t of S.tribes){t.E=Math.min(t.E,Math.max(2,t.E-5));t.K=KT[t.E];t.disc=DISC[t.E].length;t.dark=150;t.lastC=S.year}
  for(const s of live()){s.pop*=rnd(.25,.5);ruinShare(s,.5);if(s.pop<3)abandon(s)}
- S.top=Math.max(...S.tribes.map(t=>t.E),0);tDirty=true;oDirty=true;event(title,tx,null);
+ S.top=Math.max(...S.tribes.map(t=>t.E),0);tDirty=true;oDirty=true;event(title,tx,null,1);
 }
 /* ================= the joyful end ================= */
 function startUtopia(L){
@@ -1575,18 +1720,12 @@ function drawTrial(g,t,Lt){
  if(gooL.length){for(let k=0;k<Math.min(40,gooL.length);k++){const i=gooL[(k*131+Math.floor(t*3)*17)%gooL.length],[x,y]=proj(i%M,(i/M)|0,E(i));g.fillStyle=k%3?'rgba(230,236,245,.8)':'rgba(120,200,255,.7)';g.fillRect(Math.round(x+((k*5)%9)-4),Math.round(y+((k*3)%5)-2),1,1)}}
  if(!tr)return;
  if(tr.k==='goo'&&tr.p>0){for(let k=0;k<6;k++){if(Math.random()>.5)continue;const i=pick(gooL);if(i===undefined)break;const [x,y]=proj(i%M,(i/M)|0,E(i));fparts.push({k:'sp',x,y:y-2,vx:rnd(-6,6),vy:-rnd(4,10),l:.5,L:0,col:'#7ae0ff',gr:10})}}
- if(tr.k==='aliens')for(const q of tr.ships){if(q.hp<=0)continue;const [x,y]=proj(q.x,q.y,E(q.y*M+q.x)),X=Math.round(x),Y=Math.round(y-72+Math.sin(t*.8+q.s)*2);
+ if(tr.k==='aliens')for(const q of tr.ships){if(q.hp<=0)continue;q.app=Math.min(1,(q.app||0)+1/700);const [x,y]=proj(q.x,q.y,E(q.y*M+q.x)),X=Math.round(x),Y=Math.round(y-72+Math.sin(t*.8+q.s)*2-Math.pow(1-q.app,2)*320);
   const pulse=Math.sin(t*3+q.s)*.5+.5;g.fillStyle=`rgba(140,255,170,${(.12+pulse*.12).toFixed(2)})`;g.beginPath();g.moveTo(X-6,Y+4);g.lineTo(X+6,Y+4);g.lineTo(X+14,y+2);g.lineTo(X-14,y+2);g.fill();
   g.fillStyle='#3a3e4a';g.fillRect(X-22,Y,45,4);g.fillRect(X-16,Y-3,33,3);g.fillStyle='#5a6070';g.fillRect(X-12,Y-6,25,3);g.fillStyle='#8a90a0';g.fillRect(X-6,Y-8,13,2);g.fillStyle='#2a2e38';g.fillRect(X-18,Y+4,37,1);
   for(let k=0;k<9;k++){const a=(k/9+t*.15)%1;g.fillStyle=k%3?'#7affb0':'#ff7ac0';g.fillRect(Math.round(X-20+a*40),Y+1,2,1)}
   for(let k=0;k<3;k++){const a=t*1.3+k*2.1+q.s,sx=Math.round(X+Math.cos(a)*34),sy=Math.round(Y+10+Math.sin(a)*12);g.fillStyle='#8a90a0';g.fillRect(sx-3,sy,7,2);g.fillStyle='#c0ffd0';g.fillRect(sx-1,sy-1,3,1)}
   if(Math.random()<.06){const s=byId(q.s);if(s){const [ox,oy]=proj(s.x+rnd(-2,2),s.y+rnd(-2,2),E(s.y*M+s.x));fparts.push({k:'aa',x0:ox,y0:oy,x1:X+rnd(-15,15),y1:Y+2,L:0,l:.7})}}}
- if(tr.k==='rift')for(const r of tr.rifts){if(r.hp<=0)continue;const [x,y]=proj(r.x,r.y,E(r.y*M+r.x)),X=Math.round(x),Y=Math.round(y);
-  g.fillStyle='rgba(150,60,220,.18)';g.fillRect(X-8,Y-30,17,30);
-  for(let k=0;k<28;k++){const jx=Math.round(Math.sin(k*1.7+t*4)*(1+k%3*.5)),w=k>4&&k<24?2:1;g.fillStyle=k%4?'#1a0628':'#e8a8ff';g.fillRect(X+jx-(w>>1),Y-2-k,w,1)}
-  for(let k=0;k<10;k++){const a=t*2+k*.63,rr=4+(k%4)*2;g.fillStyle=k%2?'#c080ff':'#4a1a6a';g.fillRect(Math.round(X+Math.cos(a)*rr),Math.round(Y-15+Math.sin(a)*rr*1.6),1,1)}
-  for(let k=0;k<3;k++){const ph=(t*.35+k/3)%1,d=ph*6,a=k*2.1+r.x;const [sx,sy]=proj(r.x+Math.cos(a)*d,r.y+Math.sin(a)*d,E(r.y*M+r.x));const SX=Math.round(sx),SY=Math.round(sy);g.globalAlpha=1-ph;g.fillStyle='#2a0a3a';g.fillRect(SX-1,SY-6,3,5);g.fillRect(SX-2,SY-2,1,2);g.fillRect(SX+2,SY-2,1,2);g.fillStyle='#e060ff';g.fillRect(SX,SY-5,1,1);g.globalAlpha=1;
-   if(Math.random()<.03)fparts.push({k:'aa',x0:SX+rnd(-20,20),y0:SY+rnd(-4,8),x1:SX,y1:SY-3,L:0,l:.4,c:'#7ae0ff'})}}
 }
 function drawAurora(g,t,Lt){
  if(!S.utopia||Lt>.55)return;const a=Math.min(1,(.55-Lt)*2.5);
@@ -1698,7 +1837,7 @@ function start(data){
  catchUp((Date.now()-S.saved)/1000);
  window.claude?.hot?.snapshot?.(()=>pack());
  drawStatic();ui();renderLog();
- window.__ta={get wx(){return wx},wxSet:k=>{wx.day=Math.floor(RT/DAYLEN);wxRoll(k)},startTrial:k=>startTrial(live(),k),winTrial:()=>winTrial(live(),'Won','test'),loseTrial:()=>loseTrial(live(),'Lost','test'),ascend:()=>ascend(live()),rebirth,startWar,get troops(){return troops},get gooL(){return gooL},get cl(){return clInit()},setSea:l=>setSea(l,live()),get fauna(){return fauna},faunaBalance,giants,doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
+ window.__ta={startIsland,startSplit:()=>startSplit(live()),get tect(){return S.tect},newHurricane,startFire,get fire(){return fire},get bergs(){return bergs},get spx(){return spx},spxAdd,tectYear:()=>tectYear(live()),get wx(){return wx},get WTYPE(){return WTYPE},fresh:()=>{fresh();tDirty=true;oDirty=true;drawStatic()},wxSet:k=>{wx.day=Math.floor(RT/DAYLEN);wxRoll(k)},startTrial:k=>startTrial(live(),k),winTrial:()=>winTrial(live(),'Won','test'),loseTrial:()=>loseTrial(live(),'Lost','test'),ascend:()=>ascend(live()),rebirth,startWar,get troops(){return troops},get gooL(){return gooL},get cl(){return clInit()},setSea:l=>setSea(l,live()),get fauna(){return fauna},faunaBalance,giants,doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
  requestAnimationFrame(t=>{last=t;frame(t)});
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
