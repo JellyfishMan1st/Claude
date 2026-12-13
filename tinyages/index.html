@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tiny Ages</title>
 <meta name="claude:search" content="A slow, living isometric pixel-art world where a civilization of tiny people grows on its own across a raised island, from Stone Age campfires through farming, bronze, temples, castles, factories and glass towers to the Space Age, and can collapse and rebuild. Each people has its own building style, wonders rise, roads wind between towns, ships sail and a chronicle tells the story. You can rename towns, raise or lower land, plant forests and bless harvests. A god game, ant farm or civilization terrarium that runs like a live wallpaper.">
-<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","shortcuts"]}</script>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","shortcuts","notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
@@ -60,6 +60,16 @@ body.wall #show{display:none}
 #banner span{display:block;font:italic 400 18px/1.4 Spectral,Georgia,serif;color:#f2f0ea;margin-top:6px}
 #banner small{display:block;font:400 12px "Pixelify Sans",system-ui,sans-serif;color:#c8cce0;margin-top:6px;opacity:.8}
 @media (prefers-reduced-motion:reduce){#banner.on{animation:none;opacity:1}}
+#nudge{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;background:rgba(20,24,44,.72);border-color:rgba(255,211,107,.55);color:#ffe9a8;backdrop-filter:blur(6px)}
+#nudge:disabled{color:#a9b3d6;border-color:rgba(255,255,255,.15);cursor:default;opacity:.8}
+body.wall #nudge,body.wall #npick{display:none}
+body.aim #c{cursor:crosshair}
+#npick{left:50%;bottom:60px;transform:translateX(-50%);width:min(380px,calc(100vw - 28px));padding:12px 14px 10px;z-index:7;display:flex;flex-direction:column;gap:6px}
+#npick[hidden]{display:none}
+#npick button[data-n]{text-align:left;padding:7px 11px;display:block}
+#npick button b{display:block;font-weight:600;color:#ffe9a8}
+#npick button small{display:block;font:italic 400 13.5px Spectral,Georgia,serif;color:#c8cce0}
+#npick p{font-size:13.5px;color:#a9b3d6;margin:4px 0 0}
 #hint{font-size:14px;color:#a9b3d6;margin:10px 0 0}
 #zoom{position:fixed;left:14px;bottom:14px;display:flex;gap:6px}
 body.bare #zoom{display:none}
@@ -92,7 +102,7 @@ body.bare #zoom{display:none}
 <button id="t-forest" data-tool="forest" aria-pressed="false">Plant forest</button>
 <button id="rain">Send rain</button>
 </div>
-<div class="row"><button id="newb">New world</button><button id="desk" hidden>Install as app</button><button id="wall" hidden>Wallpaper mode</button></div>
+<div class="row"><button id="newb">New world</button><button id="desk" hidden>Install as app</button><button id="wall" hidden>Wallpaper mode</button><button id="alrt" hidden>Alerts: off</button></div>
 <p id="hint">A year takes two minutes at 1×. History keeps going while you're away. Click a town to meet it; drag to look around, scroll to zoom.</p>
 </div>
 <div id="chron" class="pn" hidden><div class="ttl"><span>THE CHRONICLE</span></div><div id="log"></div></div>
@@ -100,11 +110,13 @@ body.bare #zoom{display:none}
 <input id="tn" maxlength="22" aria-label="Town name">
 <p><span class="sw" id="tsw"></span><input id="tp" class="sm" maxlength="22" aria-label="Name of this people" style="width:calc(100% - 20px);display:inline-block"></p>
 <p id="tinfo"></p>
-<div class="row"><button id="tb">Bless the harvest</button><button class="x" id="tx">close</button></div>
+<div class="row"><button id="tb">Nudge this town ✦</button><button class="x" id="tx">close</button></div>
 </div>
 <div id="away" class="pn" hidden><div class="ttl"><span>WHILE YOU WERE AWAY</span><button class="x" id="awayx">ok</button></div><p id="awayh" style="margin:10px 0 0"></p><ul id="awayl"></ul></div>
 <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></div>
 <button id="show">Show panels</button>
+<button id="nudge" disabled>✦</button>
+<div id="npick" class="pn" hidden></div>
 <div id="banner" hidden><b id="bt"></b><span id="bs"></span><small>click to go there</small></div>
 <script>
 {
@@ -515,6 +527,7 @@ function voyage(s){
  s.pop-=6;const n=newTown(best[0],best[1],6,t);
  log(t!==s.t?`Sailors from ${s.name} crossed the sea and became a new people, the ${S.tribes[t].name}. They built ${n.name}${isl?' on an empty shore':''}.`:`Ships from ${s.name} crossed the water and founded ${n.name}${isl?' on new land':''}.`);
  if(liveMode){const p=nearTile(s,4,i=>ter[i]===0);if(p)boats.push({s:s.id,x:p[0],y:p[1],tx:best[0],ty:best[1],c:tr.color,E:tr.E,dir:1,voy:1})}
+ return n;
 }
 function abandon(s){s.dead=true;for(const b of S.b)if(b.s===s.id&&!b.ruin)ruin(b);log(`${s.name} was abandoned. Grass grows through its streets.`)}
 function ruinShare(s,f){for(const b of S.b)if(b.s===s.id&&!b.ruin&&Math.random()<f&&(b.k!=='won'||Math.random()<.4))ruin(b)}
@@ -635,7 +648,7 @@ const SPN={lizard:'lizard folk',roach:'cockroach folk',alien:'visitors',robot:'m
 const SPSYL={robot:['unit','ax','zero','ion','kr','vex','tron','ix','one'],lizard:['ss','ka','rakh','zi','ssa','th','ix','ur','sith','kha'],roach:['kk','tch','ik','ch','tk','ri','kz','chi','tik'],alien:['ae','lu','vy','oon','iel','sy','qua','nn']};
 const mkNameSp=sp=>cap1(pick(SPSYL[sp])+pick(SPSYL[sp])+(Math.random()<.4?pick(SPSYL[sp]):''));
 let FSP=0;
-function event(title,tx,s){log(tx,4,title);banner(title,tx,s)}
+function event(title,tx,s){log(tx,4,title);banner(title,tx,s);if(alertFn&&liveMode&&!pend&&(document.hidden||!document.hasFocus()||document.body.classList.contains('wall')))alertFn((title+': '+tx).slice(0,300))}
 function bigSite(c,R=5){
  for(let t=0;t<50;t++){const x=Math.round(c.x+rnd(-R,R)),y=Math.round(c.y+rnd(-R,R)),i=y*M+x;const foot=[];let ok=x>1&&y>1&&x<M-2&&y<M-2;
   if(ok)for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1;dx++){const j=i+dy*M+dx;if(!(j===i?fits(j):(ter[j]>=1&&ter[j]<=3&&!riv[j]&&!occ[j]&&Math.abs(elev[j]-elev[i])<=1))){ok=false;break}foot.push(j)}
@@ -788,7 +801,7 @@ function flyTo(x,y){const [sx,sy]=proj(x,y,E(y*M+x));flyT={x:sx,y:sy-20,z:Math.m
 function fresh(){
  const seed=Math.floor(Math.random()*1e9);gen(seed);
  use=new Uint8Array(N);wear=new Uint8Array(N);occ=new Uint8Array(N);gard=new Uint8Array(N);fall=new Uint8Array(N);lava=new Uint8Array(N);roads={};iceL=0;seaP.clear();labelComp();
- S={v:3,fate:rollFate(),seed,year:1,E:0,top:0,P:0,drought:0,golden:0,clean:0,stress:0,forest:1,f0:1,nid:1,ev:0,tribes:[],set:[],b:[],log:[],won:[],known:[],saved:Date.now()};
+ S={v:3,fate:rollFate(),nudge:S&&S.nudge,seed,year:1,E:0,top:0,P:0,drought:0,golden:0,clean:0,stress:0,forest:1,f0:1,nid:1,ev:0,tribes:[],set:[],b:[],log:[],won:[],known:[],saved:Date.now()};
  let c=0;for(let i=0;i<N;i++)c+=tree[i];S.f0=c||1;
  const picks=[];
  for(let t=0;t<8000&&picks.length<3;t++){const x=Math.floor(rnd(8,M-8)),y=Math.floor(rnd(8,M-8)),i=y*M+x;if(ter[i]!==2||!fits(i))continue;
@@ -1029,11 +1042,11 @@ function townInfo(s){
 function openCard(s,cxp,cyp){
  cardS=s.id;const tr=tribeOf(s),c=$('card');$('tn').value=s.name;$('tp').value='the '+tr.name;$('tsw').style.background=tr.color;$('tinfo').innerHTML=townInfo(s);
  c.style.display='block';c.style.left=Math.max(8,Math.min(innerWidth-285,cxp+14))+'px';c.style.top=Math.max(8,Math.min(innerHeight-230,cyp+14))+'px';
- $('tb').disabled=s.bless>0;$('tb').textContent=s.bless>0?'Already blessed':'Bless the harvest';
+ $('tb').disabled=!(S.nudge&&S.nudge.n>0);
 }
 $('tn').addEventListener('input',()=>{const s=byId(cardS),v=$('tn').value.trim();if(s&&v)s.name=v.slice(0,22)});
 $('tp').addEventListener('input',()=>{const s=byId(cardS),v=$('tp').value.replace(/^the\s+/i,'').trim();if(s&&v)tribeOf(s).name=v.slice(0,22)});
-$('tb').addEventListener('click',()=>{const s=byId(cardS);if(!s||s.bless>0)return;s.bless=25;s.pop*=1.05;log(`The sky smiled on ${s.name}. Its harvests were the best anyone could remember.`);$('tb').disabled=true;$('tb').textContent='Already blessed';renderLog()});
+$('tb').addEventListener('click',()=>{if(!S.nudge||S.nudge.n<1)return;nudgeFrom=1;$('npick').hidden=false});
 $('tx').addEventListener('click',()=>{$('card').style.display='none';cardS=null});
 $('rain').addEventListener('click',()=>{if(S.drought>0){S.drought=0;log('Rain at last. Clouds rolled in and the rivers filled again.')}else{for(const s of live())s.bless=Math.max(s.bless,5);log('A season of soft, steady rain. Everything grew.',0)}renderLog()});
 let drag=null;
@@ -1041,12 +1054,13 @@ $('banner').addEventListener('click',()=>{const b=$('banner');if(b.dataset.x!=='
 cv.addEventListener('pointerdown',e=>{flyT=null;cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:0}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=1;
  if(drag.moved&&tool==='look'){view.fit=0;view.x=drag.vx-dx/view.z;view.y=drag.vy-dy/view.z}else if(drag.moved)applyTool(e.clientX,e.clientY,true)});
-cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved){if(tool==='look')clickTown(e.clientX,e.clientY);else applyTool(e.clientX,e.clientY,false)}drag=null});
+cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved){if(nudgeK){const s=townAt(e.clientX,e.clientY);if(s){const k=nudgeK;disarm();doNudge(k,s)}}else if(tool==='look')clickTown(e.clientX,e.clientY);else applyTool(e.clientX,e.clientY,false)}drag=null});
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.15:1/1.15,toWorld(e.clientX,e.clientY),e.clientX,e.clientY)},{passive:false});
 function zoomAt(f,w,sx,sy){view.fit=0;view.z=clamp(view.z*f,fitZ()*.6,6);view.x=w.x-(sx-innerWidth/2)/view.z;view.y=w.y-(sy-innerHeight/2)/view.z}
 $('zin').addEventListener('click',()=>zoomAt(1.3,{x:view.x,y:view.y},innerWidth/2,innerHeight/2));
 $('zout').addEventListener('click',()=>zoomAt(1/1.3,{x:view.x,y:view.y},innerWidth/2,innerHeight/2));
 $('zfit').addEventListener('click',()=>{view.fit=1;resize()});
+function townAt(cx0,cy0){const w=toWorld(cx0,cy0);let best=null,bd=40;for(const s of live()){const [sx,sy]=proj(s.x,s.y,E(s.y*M+s.x));const d=Math.hypot(sx-w.x,sy-8-w.y);if(d<bd){bd=d;best=s}}return best}
 function clickTown(cx0,cy0){
  const w=toWorld(cx0,cy0);let best=null,bd=40;
  for(const s of live()){const [sx,sy]=proj(s.x,s.y,E(s.y*M+s.x));const d=Math.hypot(sx-w.x,sy-8-w.y);if(d<bd){bd=d;best=s}}
@@ -1095,6 +1109,53 @@ function runPending(){
  $('awayl').innerHTML=top.map(e=>`<li><b style="font:400 12px 'Pixelify Sans';color:#8d97bd">Y${fmt(e.y)}</b> ${esc(e.tx)}</li>`).join('')+(n>7?`<li>…and ${n-7} more in the chronicle</li>`:'');pi=null;
 }
 
+/* ================= nudges ================= */
+const NUDGE_MS=3*3600*1000,NUDGE_MAX=3;
+const NUDGES=[
+ {k:'harvest',t:'Golden Harvest',d:'A town eats well and grows'},
+ {k:'genius',t:'Spark of Genius',d:'Its people leap toward the next age'},
+ {k:'sail',t:'Wanderlust',d:'Ships set out to settle new land'},
+ {k:'feast',t:'Great Feast',d:'A festival, and old grudges forgotten'},
+ {k:'bloom',t:'Bloom',d:'Ash, lava and scars heal; forests return'},
+ {k:'fate',t:'Tempt Fate',d:"Something rare happens. Anything in this world's fate"}];
+let nudgeK=null,alertFn=null,badgeFn=null;
+function nudgeTick(){
+ if(!S.nudge)S.nudge={n:1,t:Date.now()};const z=S.nudge,was=z.n;
+ if(z.n>=NUDGE_MAX)z.t=Date.now();else while(z.n<NUDGE_MAX&&Date.now()-z.t>=NUDGE_MS){z.n++;z.t+=NUDGE_MS}
+ if(was===0&&z.n>0&&alertFn)alertFn('Tiny Ages: you have a nudge to spend.');
+ if(badgeFn)badgeFn(z.n?'✦'.repeat(z.n):'');
+ const b=$('nudge');
+ if(nudgeK){b.textContent='Click a town… (Esc to cancel)';b.disabled=false;return}
+ if(z.n>0){b.textContent=`✦ ${z.n} nudge${z.n>1?'s':''}`;b.disabled=false}else{const m=Math.ceil((NUDGE_MS-(Date.now()-z.t))/60000);b.textContent=`next nudge in ${m>=60?Math.floor(m/60)+'h ':''}${m%60}m`;b.disabled=true}
+}
+function fateOptions(L){const o=[];
+ if(has('meteor'))o.push(()=>{S.metY=S.year;meteor(L)});if(has('volcano')&&!(S.volc&&S.year<S.volc.until))o.push(()=>{S.volY=S.year;volcano(L)});
+ if(has('flood'))o.push(()=>flood(L));if(has('serpent')&&!S.serp)o.push(()=>{S.serpY=S.year;serpent()});if(has('ice')&&!S.ice)o.push(iceAge);
+ if(has('babel')&&!S.b.some(b=>b.k==='babel'&&!b.ruin)&&L.some(s=>tE(s)>=2))o.push(()=>startBabel(L));if(has('portal')&&L.some(s=>tE(s)>=8))o.push(()=>startPortal(L));
+ if(has('machines')&&!S.machY&&L.some(s=>tE(s)>=8&&!tribeOf(s).sp))o.push(()=>machines(L));if(has('exodus')&&!S.exoY&&L.some(s=>tE(s)>=9))o.push(()=>exodus(L));
+ if(has('nuke')&&S.tribes.filter((t,i)=>t.E>=7&&L.some(s=>s.t===i)).length>=2)o.push(()=>nukeWar(L));
+ return o}
+function sparkle(s,col){if(!liveMode)return;const [x,y]=proj(s.x,s.y,E(s.y*M+s.x));for(let q=0;q<70;q++)fparts.push({k:'sp',x:x+rnd(-14,14),y:y-rnd(0,10),vx:rnd(-3,3),vy:-rnd(8,26),l:rnd(1.2,2.6),L:-rnd(0,1),col:col||(Math.random()<.5?'#ffe9a8':'#ffd36b'),gr:-2})}
+function doNudge(k,s){
+ const tr=tribeOf(s),L=live();let ok=true;
+ if(k==='harvest'){s.bless=Math.max(s.bless,60);s.pop*=1.25;sparkle(s);banner('Golden Harvest',`${s.name} had the harvest of a lifetime. Granaries are overflowing and the children are fat and happy.`,s);log(`${s.name} had the harvest of a lifetime.`,2)}
+ else if(k==='genius'){if(tr.E<9)tr.K=Math.max(tr.K,tr.K+(KT[tr.E+1]-tr.K)*.45);else tr.K*=1.1;sparkle(s,'#bfe3ff');banner('Spark of Genius',`A child in ${s.name} had an idea nobody had ever thought of. The ${tr.name} are racing ahead.`,s);log(`A child in ${s.name} had an idea nobody had ever thought of.`,2)}
+ else if(k==='sail'){s.pop=Math.max(s.pop,16);const n=voyage(s);if(n){sparkle(s,'#cfefff');banner('Wanderlust',`The people of ${s.name} looked at the horizon and could not sit still. Ships are already on their way to ${n.name}.`,n)}else{ok=false;banner('Nowhere to Sail',`The sailors of ${s.name} found no empty shore within reach. Your nudge is kept.`,s)}}
+ else if(k==='feast'){for(const o of L)if(o.t===s.t)o.unrest=0;s.pop*=1.05;fests=fests.filter(f=>f.s!==s.id);if(fests.length>=4)fests.shift();startFest(s);sparkle(s,'#ffb0d0');banner('A Great Feast',`${s.name} threw a feast that went on for a week. Every quarrel among the ${tr.name} was forgotten.`,s)}
+ else if(k==='bloom'){for(let dy=-11;dy<=11;dy++)for(let dx=-11;dx<=11;dx++){const x=s.x+dx,y=s.y+dy;if(x<1||y<1||x>=M-1||y>=M-1||Math.hypot(dx,dy)>11)continue;const j=y*M+x;fall[j]=0;lava[j]=0;if(ter[j]>=2&&ter[j]<=3&&!occ[j]&&!use[j]&&!riv[j]&&Math.random()<.35)tree[j]=Math.min(3,tree[j]+1+(Math.random()<.4))}
+  tDirty=true;oDirty=true;sparkle(s,'#b8f08a');banner('Bloom',`Green came back to the land around ${s.name}, almost overnight. Nobody can explain it.`,s);log(`Green came back to the land around ${s.name}.`,2)}
+ else if(k==='fate'){const o=fateOptions(L);if(!o.length){ok=false;banner('Fate Is Quiet','Nothing in this world\'s fate can happen right now. Try again in a later age. Your nudge is kept.',s)}else{const ev=S.ev;pick(o)();if(S.ev===ev){ok=false;banner('Fate Is Quiet','The world held its breath, but nothing happened. Your nudge is kept.',s)}}}
+ if(ok){S.nudge.n--;if(S.nudge.n===NUDGE_MAX-1)S.nudge.t=Date.now()}
+ save();nudgeTick();
+}
+function armNudge(k){nudgeK=k;$('npick').hidden=true;document.body.classList.add('aim');nudgeTick()}
+function disarm(){nudgeK=null;document.body.classList.remove('aim');nudgeTick()}
+$('nudge').addEventListener('click',()=>{if(nudgeK){disarm();return}if(!S.nudge||S.nudge.n<1)return;const p=$('npick');p.hidden=!p.hidden});
+$('npick').innerHTML='<div class="ttl"><span>NUDGE THE WORLD</span><button class="x" id="npx">close</button></div>'+NUDGES.map(n=>`<button data-n="${n.k}"><b>${n.t}</b><small>${n.d}</small></button>`).join('')+'<p>Pick one, then click a town. You get a new nudge every 3 hours, up to 3.</p>';
+$('npick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='npx'){$('npick').hidden=true;return}const k=b.dataset.n;if(nudgeFrom&&cardS!==null){const s=byId(cardS);nudgeFrom=0;$('npick').hidden=true;if(s)doNudge(k,s);return}armNudge(k)});
+let nudgeFrom=0;
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(nudgeK)disarm();$('npick').hidden=true}});
+
 /* ================= loop ================= */
 RT=DAYLEN*.32;let last=performance.now(),lastWall=Date.now(),acc=0,uiT=0,svT=0,balT=0;
 function frame(now){
@@ -1104,7 +1165,7 @@ function frame(now){
  stepAgents(rdt*Math.min(speed,3));
  if((balT+=rdt)>1){balT=0;balance()}
  frameDraw();
- if((uiT+=rdt)>.5){uiT=0;ui();renderLog()}
+ if((uiT+=rdt)>.5){uiT=0;ui();renderLog();nudgeTick()}
  if((svT+=rdt)>20){svT=0;save()}
  requestAnimationFrame(frame);
 }
@@ -1120,6 +1181,12 @@ function icon(){const c=document.createElement('canvas');c.width=c.height=256;co
   const d=await window.claude?.use?.('desktop');if(!d)return;
   if(!d.window){const st=await d.install?.state?.();if(st==='available'||(st==='installed'&&d.install.open)){const b=$('desk');b.hidden=false;b.textContent=st==='installed'?'Open app':'Install as app';b.onclick=()=>d.install[st==='installed'?'open':'request']().catch(()=>{})}return}
   d.app.dock.setIcon(icon()).catch(()=>{});
+  badgeFn=t=>{if(badgeFn.l!==t){badgeFn.l=t;d.app.dock.setBadge(t).catch(()=>{})}};
+  const AK='tinyages-alerts',ab=$('alrt');let aon=false;try{aon=localStorage.getItem(AK)==='1'}catch(e){}
+  const setA=v=>{aon=v;ab.hidden=false;ab.textContent='Alerts: '+(v?'on':'off');ab.setAttribute('aria-pressed',v);alertFn=v?(b=>d.notification.show({body:b}).catch(()=>{})):null;try{localStorage.setItem(AK,v?'1':'0')}catch(e){}};
+  if(aon){const st=await d.permissions.state('notifications').catch(()=>'unavailable');setA(st==='granted')}else setA(false);
+  ab.title='A desktop notification when something rare happens while you are not looking, and when a new nudge is ready';
+  ab.onclick=async()=>{if(aon){setA(false);return}try{const r=await d.permissions.request(['notifications']);if(r.notifications==='granted'){setA(true);d.notification.show({body:'Tiny Ages alerts are on. You will hear about it when something rare happens.'}).catch(()=>{})}else $('hint').textContent='Alerts need permission for notifications. You can turn it on in the app\'s Permissions.'}catch(e){$('hint').textContent='Alerts are not available: '+e.message}};
   let on=false;try{on=localStorage.getItem(WALLKEY)==='1'}catch(e){}
   const w=$('wall');w.hidden=false;w.textContent=on?'Leave wallpaper':'Wallpaper mode';
   w.onclick=async()=>{try{localStorage.setItem(WALLKEY,on?'0':'1')}catch(e){}save();try{await d.window.setOptions(on?{}:{frame:false,resizable:false,hasShadow:false})}catch(e){$('hint').textContent='Wallpaper mode needs the overlay permission: '+e.message}};
@@ -1139,7 +1206,7 @@ function start(data){
  catchUp((Date.now()-S.saved)/1000);
  window.claude?.hot?.snapshot?.(()=>pack());
  drawStatic();ui();renderLog();
- window.__ta={meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
+ window.__ta={doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
  requestAnimationFrame(t=>{last=t;frame(t)});
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
