@@ -947,7 +947,7 @@ function rulerYear(by){
   if(ru.tr==='cruel')for(const s of ts)s.unrest=Math.min(1,s.unrest+.008);else if(ru.tr==='beloved')for(const s of ts)s.unrest=Math.max(0,s.unrest-.012);
   const cap=capOf(ti)||ts[0];
   if(un>.5&&S.year-ru.y0>3&&!S.utopia&&Math.random()<.035*(ru.tr==='cruel'?2.2:ru.tr==='beloved'?.2:1)){
-   const old=endReign(ti,'deposed');crown(ti,rName(t));for(const s of ts)s.unrest=Math.max(0,s.unrest-.35);
+   const old=endReign(ti,'deposed');crown(ti,rName(t));if(liveMode&&!pend)burnTown(cap,20);for(const s of ts)s.unrest=Math.max(0,s.unrest-.35);
    event(t.E>=5?`The ${cap.name} Uprising`:`Revolution in ${cap.name}`,t.E>=7?`Millions filled the streets of ${cap.name} until ${old} gave up power. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, leads the ${t.name} now.`:t.E>=5?`Crowds filled the squares of ${cap.name} for weeks, until ${old} fled. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, leads the ${t.name} now.`:`The people of ${cap.name} dragged ${old} from the throne. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, rules the ${t.name} now.`,cap);continue}
   if(S.year<ru.y1)continue;
   const yrs=S.year-ru.y0,old=endReign(ti,'died'),verb=t.E>=5&&!t.sp?`stepped down after ${yrs} years`:`died after ${yrs} years ${t.E<=1?'as chief':'on the throne'}`;
@@ -957,7 +957,7 @@ function rulerYear(by){
     if(go.length>=2){crown(ti);const nt=secede(ti,cap,lead,go,null,'crown',.6);if(nt){const ni=S.tribes.indexOf(nt);crown(ni,ru.h);
      event(`The ${t.name} Split`,`${old} ${verb}, and ${t.E>=5?'two rivals both claimed power':'two heirs claimed the crown'}. ${rn(t)} holds ${cap.name}, but ${lead.name} and ${go.length-1} other town${go.length>2?'s':''} back ${rn(nt)}. They call themselves the ${nt.name} now.`,lead,1);
      if(nt.warPend){nt.warPend=0;startWar(cap,lead,'crown',relOf(ti,ni))}continue}}}}
-  crown(ti);log(`${old} of the ${t.name} ${verb}. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, ${t.E>=5&&!t.sp?'leads them now':'rules now'}.`,aboutFol(t.name)?1:0)}}
+  crown(ti);if(liveMode&&!pend&&cap)startFest(cap);log(`${old} of the ${t.name} ${verb}. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, ${t.E>=5&&!t.sp?'leads them now':'rules now'}.`,aboutFol(t.name)?1:0)}}
 /* following one people's story */
 let lastIn=performance.now(),tourBack=0;
 const folT=()=>S&&S.fol!=null&&S.tribes[S.fol]?S.tribes[S.fol]:null;
