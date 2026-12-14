@@ -485,32 +485,33 @@ function spMill(cul,e,v){
 const SPR=new Map();
 let ZT={big:450,mid:170};
 function zoneT(){const P=live().map(s=>s.pop).sort((a,b)=>b-a);if(!P.length)return;ZT={big:P[Math.floor(P.length*.15)]||1e9,mid:P[Math.floor(P.length*.45)]||1e9}}
+const SPC=new Set(['roach','lizard','robot','alien']);
 function sprite(b){
- const tw=byId(b.s),t=S.tribes[tw?tw.t:0]||S.tribes[0],cul=t.cul,v=b.v,zd=tw?Math.hypot(b.x-tw.x,b.y-tw.y):3,big=tw&&tw.pop>=ZT.big&&tw.pop>150,mid=tw&&tw.pop>=ZT.mid&&tw.pop>90,z=b.k!=='home'?1:big?(zd<=1.5?3:zd<=2.3?0:zd<=4.6?1:2):mid?(zd<=1.2?0:zd<=3.4?1:2):(zd<=1.1?1:2);
+ const tw=byId(b.s),t=S.tribes[tw?tw.t:0]||S.tribes[0],cul=b.c||t.cul,tsp=SPC.has(cul)?cul:0,v=b.v,zd=tw?Math.hypot(b.x-tw.x,b.y-tw.y):3,big=tw&&tw.pop>=ZT.big&&tw.pop>150,mid=tw&&tw.pop>=ZT.mid&&tw.pop>90,z=b.k!=='home'?1:big?(zd<=1.5?3:zd<=2.3?0:zd<=4.6?1:2):mid?(zd<=1.2?0:zd<=3.4?1:2):(zd<=1.1?1:2);
  const key=b.ruin&&b.k!=='mega'&&b.k!=='wseg'?`r${b.e}${v&1}${S.year-b.ruin>90?1:0}`:`${b.k}${b.e}${cul}${v}${b.k==='home'?'z'+z:''}${b.k==='mega'?b.m+(b.st||0)+(b.done?'d':'')+(b.ruin?'R':''):''}${b.k==='wseg'?'t'+(b.tw||0)+(b.ruin?'R':''):''}${b.k==='cwall'?(b.gt?'g':b.tw?'t':'w'):''}${b.k==='stat'?(b.big?'B':'s'):''}${b.wt?'W':''}${b.k==='mon'||b.k==='won'||b.k==='fort'?t.color:''}${b.k==='mon'&&big?'B':''}${b.k==='won'?b.w:''}${b.k==='babel'?'s'+b.st+(b.done?'d':''):''}`;
  let s=SPR.get(key);if(s)return s;
  if(b.k==='mega')s=megaSprite(b,cul);
  else if(b.k==='wseg'){s=wallSprite(b.tw,b.e,cul);if(b.ruin){const F=s;s=ruinOf(Object.assign({},F,{top:F.ay-30}))}}
  else if(b.ruin)s=mk(24,20,p=>{p.ax=12;p.ay=14;const c=C(b.e>=6?'#8a8a90':'#9a9488'),g=C('#5f8f45');for(let k=0;k<7;k++){const x=12+((v*7+k*5)%9)-4,y=14+((k*3+v)%4)-2;p.set(x,y,c);p.set(x+1,y,SH(c,.8));if(k%2)p.set(x,y-1,c)}if(S.year-b.ruin>90)for(let k=0;k<5;k++)p.set(8+((k*5+v)%9),12+(k%3),g)});
- else if(b.k==='cwall')s=(t.sp&&spWall(b,cul))||cwallSprite(b,cul);
+ else if(b.k==='cwall')s=(tsp&&spWall(b,cul))||cwallSprite(b,cul);
  else if(b.k==='stat')s=statSprite(b,cul);
  else if(b.k==='port')s=portSprite(b,cul);
- else if(b.k==='home'&&t.sp&&!b.wt&&(s=spHome(cul,b.e,v,z))){}
- else if(b.k==='fac'&&t.sp&&(s=spFac(cul,b.e,v))){}
- else if(b.k==='fort'&&t.sp&&(s=spFort(cul,b.e,v))){}
- else if(b.k==='mill'&&t.sp&&(s=spMill(cul,b.e,v))){}
+ else if(b.k==='home'&&tsp&&!b.wt&&(s=spHome(cul,b.e,v,z))){}
+ else if(b.k==='fac'&&tsp&&(s=spFac(cul,b.e,v))){}
+ else if(b.k==='fort'&&tsp&&(s=spFort(cul,b.e,v))){}
+ else if(b.k==='mill'&&tsp&&(s=spMill(cul,b.e,v))){}
  else if(b.k==='home')s=mk(36,b.e>=7?110:40,p=>{p.ax=18;p.ay=p.h-8;const o=homeSpec(b.e,cul,v,z);if(b.wt){o.lift=-6;o.noShadow=1;const a=o.a,X=p.ax,Y=p.ay;for(const [px,py] of [[X-a,Y],[X,Y+a/2],[X+a-1,Y],[X-a/2,Y+a/4],[X+a/2,Y+a/4]])for(let k=0;k<7;k++)p.set(px,py-k,C(k<2?'#3a2a1e':'#5a4030'));p.ell(X,Y+a/4+1,a+1,2,C('#cfe8f4a0'),1)}box(p,o);
   if(o.chim){p.poly([[p.ax+2,p.ay-o.h-6],[p.ax+4,p.ay-o.h-5],[p.ax+4,p.ay-o.h-1],[p.ax+2,p.ay-o.h-2]],C('#6a4a3a'));p.smoke.push([3,-o.h-7])}
   if(o.glass)for(let k=4;k<o.h;k+=7)p.line(p.ax+1,p.ay+2-k,p.ax+4,p.ay+0.5-k,C('#a8d0ea'));
   if(b.e===0)p.lights.push([0,-1])});
- else if(b.k==='mon'&&!t.sp)s=monSprite(b.e,cul,t.color,v,big);
+ else if(b.k==='mon'&&!tsp)s=monSprite(b.e,cul,t.color,v,big);
  else if(b.k==='won')s=wonSprite(b.w);
  else if(b.k==='fac')s=mk(40,48,p=>{p.ax=20;p.ay=40;
   if(b.e>=8){box(p,{a:7,h:3,rt:'flat',roof:C('#2a4a7a'),wall:C('#5a6a7a'),win:0});for(let k=-5;k<=5;k+=2)p.line(p.ax+k,p.ay-3-Math.abs(k)*0,p.ax+k+2,p.ay-4,C('#6a9ad8'));return}
   if(b.e===7){box(p,{a:7,h:6,rt:'flat',roof:C('#8a8a90'),wall:C('#a8a8ae'),win:1});for(let y=0;y<16;y++){const w=4-Math.sin(y/16*Math.PI)*1.3;p.poly([[p.ax+3-w,p.ay-8-y],[p.ax+3+w,p.ay-8-y],[p.ax+3+w,p.ay-7-y],[p.ax+3-w,p.ay-7-y]],SH(C('#e0e0e6'),y%5?1:.9))}p.smoke.push([3,-26]);return}
   box(p,{a:7,h:8,rt:'gable2',rh:3,roof:C('#5a5a66'),wall:C('#a8503a'),win:2});p.poly([[p.ax-5,p.ay-20],[p.ax-3,p.ay-21],[p.ax-3,p.ay-4],[p.ax-5,p.ay-3]],C('#7a4a3a'));p.smoke.push([-4,-22])});
  else if(b.k==='fort')s=mk(30,50,p=>{p.ax=15;p.ay=42;const st=C(b.e>=6?'#8a8478':cul==='desert'?'#d8c090':'#a09a90'),X=p.ax,Y=p.ay;box(p,{a:4,h:18,rt:cul==='north'||cul==='east'?(cul==='east'?'pagoda':'cone'):'flat',rh:6,roof:cul==='east'?C('#7a2f2f'):SH(st,.85),wall:st,win:1,floors:3,door:1});if(cul!=='north'&&cul!=='east')for(let k=-4;k<=4;k+=2){p.set(X+k,Y-18+Math.abs(k)*.5-3,st);p.set(X+k,Y-18+Math.abs(k)*.5-2,st)}p.line(X,Y-24,X,Y-31,C('#3a2a1e'));p.poly([[X+1,Y-31],[X+6,Y-30],[X+1,Y-28]],C(t.color))});
- else if(b.k==='mon'&&t.sp)s=mk(40,90,p=>{p.ax=20;p.ay=80;if(t.sp==='roach')box(p,{a:8,h:6,rt:'cone',rh:20+b.e*3,roof:C('#7a5a3a'),wall:C('#5a3a22'),win:3,winC:C('#ffb050'),floors:2});else if(t.sp==='lizard'){box(p,{a:6,h:3,rt:'flat',roof:C('#8a8a78'),wall:C('#6a6a5a'),win:0});box(p,{a:2,h:30,lift:-3,rt:'cone',rh:5,roof:C('#ffd040'),wall:C('#5a9a3a'),win:0,noShadow:1})}else if(t.sp==='robot'){box(p,{a:6,h:30,rt:'flat',roof:C('#5a6068'),wall:C('#8a929c'),win:3,winC:C('#4fe8ff'),floors:8});p.line(p.ax,p.ay-31,p.ax,p.ay-46,C('#5a6068'));p.lights.push([0,-46])}else{box(p,{a:4,h:40,rt:'cone',rh:16,roof:C('#f0d0ff'),wall:C('#a070e0'),win:2,winC:C('#ffffff'),floors:6})}});
+ else if(b.k==='mon'&&tsp)s=mk(40,90,p=>{p.ax=20;p.ay=80;if(tsp==='roach')box(p,{a:8,h:6,rt:'cone',rh:20+b.e*3,roof:C('#7a5a3a'),wall:C('#5a3a22'),win:3,winC:C('#ffb050'),floors:2});else if(tsp==='lizard'){box(p,{a:6,h:3,rt:'flat',roof:C('#8a8a78'),wall:C('#6a6a5a'),win:0});box(p,{a:2,h:30,lift:-3,rt:'cone',rh:5,roof:C('#ffd040'),wall:C('#5a9a3a'),win:0,noShadow:1})}else if(tsp==='robot'){box(p,{a:6,h:30,rt:'flat',roof:C('#5a6068'),wall:C('#8a929c'),win:3,winC:C('#4fe8ff'),floors:8});p.line(p.ax,p.ay-31,p.ax,p.ay-46,C('#5a6068'));p.lights.push([0,-46])}else{box(p,{a:4,h:40,rt:'cone',rh:16,roof:C('#f0d0ff'),wall:C('#a070e0'),win:2,winC:C('#ffffff'),floors:6})}});
  else if(b.k==='wtree')s=worldTree();
  else if(b.k==='babel')s=mk(110,170,p=>{p.ax=55;p.ay=150;const st=b.st||1;for(let k=0;k<st;k++){const c=C(k%2?'#d8b47a':'#c8a468');box(p,{a:13-k*.75,h:5,lift:-k*5,rt:'flat',roof:SH(c,1.1),wall:c,win:k%3===1?3:0,noShadow:k>0});const a=13-k*.75;p.line(p.ax+2,p.ay-k*5+a/2-1,p.ax+a-1,p.ay-k*5+1-4,C('#8a6a45'))}
   const Y=p.ay-st*5;if(!b.done){for(let k=-4;k<=4;k+=4)p.line(p.ax+k,Y,p.ax+k,Y-7,C('#6b4a2e'));p.line(p.ax-5,Y-6,p.ax+5,Y-6,C('#6b4a2e'))}else{box(p,{a:3,h:5,lift:-st*5,rt:'cone',rh:7,roof:C('#e8c050'),wall:C('#f2ead8'),win:1,noShadow:1});p.lights.push([0,-st*5-8])}});
@@ -713,7 +714,7 @@ function spot(s){
   if(sc>bs){bs=sc;best=i}}
  return best;
 }
-function place(s,k,i){if(i<0)return null;if(use[i]===1){use[i]=0;fe[i]=0;if(s.fields>0)s.fields--;tDirty=true}const b={id:S.nid++,i,x:i%M,y:(i/M)|0,s:s.id,k,e:tE(s),v:Math.floor(Math.random()*12),ruin:0};occ[i]++;tree[i]=0;gard[i]=0;S.b.push(b);oDirty=true;if(ter[i]===0)b.wt=1;if(k==='home'){layStreets(s,i);if(tribeOf(s).pas==='garden'){plantGarden(s,i);plantGarden(s,i)}const e=tE(s),x=i%M,y=(i/M)|0,d=Math.hypot(x-s.x,y-s.y);if(Math.random()<(d>4.6?.65:.35))plantGarden(s,i);if(e>=5&&d>2.3&&Math.random()<.12){plantGarden(s,i);plantGarden(s,i)}
+function place(s,k,i){if(i<0)return null;if(use[i]===1){use[i]=0;fe[i]=0;if(s.fields>0)s.fields--;tDirty=true}const b={id:S.nid++,i,x:i%M,y:(i/M)|0,s:s.id,k,e:tE(s),c:tribeOf(s).cul,v:Math.floor(Math.random()*12),ruin:0};occ[i]++;tree[i]=0;gard[i]=0;S.b.push(b);oDirty=true;if(ter[i]===0)b.wt=1;if(k==='home'){layStreets(s,i);if(tribeOf(s).pas==='garden'){plantGarden(s,i);plantGarden(s,i)}const e=tE(s),x=i%M,y=(i/M)|0,d=Math.hypot(x-s.x,y-s.y);if(Math.random()<(d>4.6?.65:.35))plantGarden(s,i);if(e>=5&&d>2.3&&Math.random()<.12){plantGarden(s,i);plantGarden(s,i)}
   if(e>=2&&d>1.5&&Math.random()<.45){const sx=Math.sign(s.x-x),sy=Math.sign(s.y-y),j=Math.random()<.5&&sx?i+sx:sy?i+sy*M:i+sx;if(j!==c0of(s)&&j>=0&&j<N&&ter[j]>=1&&ter[j]<=3&&!occ[j]&&!riv[j]&&use[j]!==2&&use[j]!==3&&use[j]!==5){use[j]=tribeOf(s).pas==='canal'&&Math.random()<.6?5:2;fe[j]=0;tree[j]=0;tDirty=true}}}return b}
 const c0of=s=>s.y*M+s.x;
 function build(s,k){return place(s,k,spot(s))}
@@ -1173,7 +1174,7 @@ function yearStep(){
   if(s.pop<2)abandon(s);
   tot+=s.pop;tp[s.t]=(tp[s.t]||0)+s.pop;tu[s.t]=(tu[s.t]||0)+s.unrest;tn[s.t]=(tn[s.t]||0)+1;
  }
- for(const b of S.b){if(b.ruin||b.foot||b.k==='portal'||Math.random()>.06)continue;const s=byId(b.s);if(s&&!s.dead&&b.e!==tE(s)){b.e=tE(s);oDirty=true}}
+ for(const b of S.b){if(b.ruin||b.foot||b.k==='portal'||Math.random()>.06)continue;const s=byId(b.s);if(!s||s.dead)continue;const cu=tribeOf(s).cul;if(b.e!==tE(s)||(b.c&&b.c!==cu&&(s.mix=1)&&Math.random()<.35)){b.e=tE(s);if(b.c!==cu&&b.c){b.c=cu;if(!S.b.some(q=>q.s===s.id&&!q.ruin&&q.c&&q.c!==cu)&&s.mix){log(`The last of the old buildings in ${s.name} have come down. It looks like a ${tribeOf(s).name} town now.`,0);s.mix=0}}oDirty=true}}
  if(S.year%10===0){const keep=[];for(const b of S.b){
   if(!b.ruin&&(b.k==='mega'||b.k==='won'||b.k==='wseg')){const o=byId(b.s);if(!o||o.dead){if(Math.random()<.15)ruin(b)}else{const te=tribeOf(o).E;if(te<(b.e||0)-2&&Math.random()<.06)ruin(b);else if(Math.random()<.0012)ruin(b)}
    if(b.ruin&&b.k!=='wseg'&&Math.random()<.4)log(pick(['Nobody remembers how to look after it any more. It is falling apart.','The old giant is cracking. Moss climbs its sides.','Weeds and birds have moved into the great works of the past.']),0)}
@@ -2376,21 +2377,23 @@ function sack(w,l){const ln=l.name;l.pop*=rnd(.25,.45);ruinShare(l,rnd(.35,.6));
  if(l.pop<10){abandon(l);event(`The Fall of ${ln}`,`${ln} was burned to the ground. The survivors scattered and nobody went back.`,l)}
  else event(`The Sack of ${ln}`,`The army of ${w.name} broke into ${ln} and set it alight. Half the town is gone.`,l)}
 const PLN=[[2,4,['The Great Plague','The Black Cough','The Sweating Sickness','The Red Death']],[5,6,['The Cholera Years','The Blue Fever','The Spotted Fever']],[7,9,['The Grey Flu','The Long Fever','The Pandemic']]];
+const hostOf=s=>{const p=tribeOf(s).sp;return p==='robot'?'machine':p||'flesh'};
 function plagueStart(L){
  if(S.plague||S.utopia||L.length<4)return;const top=S.top;if(top<2)return;
  const base=top<=4?.0035:top<=6?.0022:.0012;if(S.year-(S.plagueY||-9999)<220||Math.random()>base)return;
- const src=L.filter(s=>s.links.length&&!tribeOf(s).sp||s.pop>60).sort((a,b)=>b.pop-a.pop).slice(0,8);if(!src.length)return;const s0=pick(src),Ee=tE(s0);
- const row=PLN.find(r=>Ee>=r[0]&&Ee<=r[1])||PLN[0],name=pick(row[2]);
- S.plague={n:name,y0:S.year,inf:{[s0.id]:S.year},done:{},dead:0,E:Ee};S.plagueY=S.year;
+ const src=L.filter(s=>s.links.length||s.pop>60).sort((a,b)=>b.pop-a.pop).slice(0,8);if(!src.length)return;const s0=pick(src),Ee=tE(s0);
+ const row=PLN.find(r=>Ee>=r[0]&&Ee<=r[1])||PLN[0],hh=hostOf(s0),name=hh==='machine'?pick(['The Rust','The Logic Rot','The Loop','The Static']):hh==='alien'?pick(['The Dimming','The Dissonance','The Fading']):hh==='roach'?pick(['The Mould','The Brood Blight']):hh==='lizard'?pick(['The Scale Rot','The Cold Fever']):pick(row[2]);
+ S.plague={n:name,y0:S.year,inf:{[s0.id]:S.year},done:{},dead:0,E:Ee,h:hh};S.plagueY=S.year;
+ if(hh!=='flesh'){event(name,hh==='machine'?`Something is wrong with the machines of ${s0.name}. They have stopped mid-step, and the fault is passing down the network to every town they are linked to.`:hh==='alien'?`The crystals of ${s0.name} have gone dark one by one. The visitors there are fading with them.`:hh==='roach'?`A grey mould is creeping through the hives of ${s0.name}. Only their own kind catch it.`:`The lizard folk of ${s0.name} are shedding their scales and will not wake. No one else seems to catch it.`,s0,0);return}
  event(name,Ee<=4?`A sickness has broken out in ${s0.name}. Carts take the dead away every morning, and traders are carrying it down the roads.`:Ee<=6?`People in ${s0.name} are falling ill from bad water. It is spreading to every town the trains reach.`:`A new illness is spreading out of ${s0.name}. The airports are closing, but it is already everywhere.`,s0,Ee<=4)}
 function plagueYear(L){
  plagueStart(L);const P=S.plague;if(!P)return;const lethal=P.E<=4?.11:P.E<=6?.06:.035;
  for(const id in P.inf){const s=byId(+id);if(!s||s.dead||S.year-P.inf[id]>rnd(7,13)){delete P.inf[id];P.done[id]=1;continue}
   const k=s.pop*lethal*rnd(.5,1.2);s.pop-=k;P.dead+=k;s.unrest=Math.min(1,(s.unrest||0)+.04);ruinShare(s,.025);if(s.pop<5){abandon(s);continue}
-  const near=L.filter(o=>!P.inf[o.id]&&!P.done[o.id]&&(s.links.includes(o.id)||Math.hypot(o.x-s.x,o.y-s.y)<(P.E>=7?40:12)));
+  const near=L.filter(o=>!P.inf[o.id]&&!P.done[o.id]&&hostOf(o)===(P.h||'flesh')&&(s.links.includes(o.id)||Math.hypot(o.x-s.x,o.y-s.y)<(P.E>=7?40:12)));
   for(const o of near)if(Math.random()<(s.links.includes(o.id)?.35:P.E>=7?.12:.18))P.inf[o.id]=S.year;s.plg=S.year;
-  for(const w of S.wars||[]){const o=w.a===s.id?byId(w.d):w.d===s.id?byId(w.a):null;if(o&&!o.dead&&!P.inf[o.id]&&!P.done[o.id]&&Math.random()<.4){P.inf[o.id]=S.year;if(!P.army){P.army=1;log(`Soldiers carried ${P.n.replace(/^The /,'the ')} home from the fighting at ${s.name}.`,1)}}}}
- if(!Object.keys(P.inf).length){const d=Math.round(P.dead*(HP[Math.min(9,P.E)]||10));log(`${P.n} has burned itself out. Around ${d.toLocaleString()} people died.`,2);if(P.E<=4&&Math.random()<.5)for(const t of S.tribes)if(Math.random()<.3)t.dark=Math.max(t.dark,60);S.plague=null}}
+  for(const w of S.wars||[]){const o=w.a===s.id?byId(w.d):w.d===s.id?byId(w.a):null;if(o&&!o.dead&&!P.inf[o.id]&&!P.done[o.id]&&hostOf(o)===(P.h||'flesh')&&Math.random()<.4){P.inf[o.id]=S.year;if(!P.army){P.army=1;log(`Soldiers carried ${P.n.replace(/^The /,'the ')} home from the fighting at ${s.name}.`,1)}}}}
+ if(!Object.keys(P.inf).length){const d=Math.round(P.dead*(HP[Math.min(9,P.E)]||10));log(`${P.n} has burned itself out. ${P.h==='machine'?`Around ${d.toLocaleString()} machines never started again.`:`Around ${d.toLocaleString()} ${P.h&&P.h!=='flesh'?'of them':'people'} died.`}`,2);if(P.E<=4&&Math.random()<.5)for(const t of S.tribes)if(Math.random()<.3)t.dark=Math.max(t.dark,60);S.plague=null}}
 function drawHard(g,t,dt){
  if(!liveMode||pend)return;
  burns=burns.filter(b=>{b.L+=dt;return b.L<b.l});
