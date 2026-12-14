@@ -509,10 +509,26 @@ function shrSprite(b,cul){const e=b.e,v=b.v;return mk(34,56,p=>{p.ax=17;p.ay=46;
  if(cul==='alien'){prism(p,X,Y,4,30,C('#b080ff'));prism(p,X-5,Y+1,2,14,C('#60c8ff'));p.lights.push([0,-24]);return}
  if(cul==='robot'){box(p,{a:4,h:4,rt:'flat',roof:C('#5a6068'),wall:C('#3a3e48'),win:0});p.line(X,Y-4,X,Y-12,C('#8a929c'));blob(p,X-2,Y-16,7,5,C('#e8eaee'),1);p.set(X+3,Y-18,C('#4fe8ff'));p.lights.push([3,-18]);return}
  if(cul==='roach'){spire(p,X,Y,4,32,C('#4a3020'),2,4);p.set(X,Y-14,C('#ffb050'));p.lights.push([0,-14]);return}
- if(e<=4){const w=C('#ece4d2'),rf=C(['#a8443a','#c8963a','#5a6a8a'][v%3]);box(p,{a:7,h:5,rt:'hip',rh:3,roof:rf,wall:w,win:1,door:1});const ax=p.ax;p.ax=ax+6;box(p,{a:2.5,h:14,lift:2,rt:'cone',rh:5,roof:rf,wall:w,win:1,noShadow:1});p.ax=ax;
-  const fl=['#d9342a','#e8c040','#3a7ac8','#ffffff','#4aa86a'];for(let k=0;k<9;k++){const x=X+6-k*2,y=Y-20+k*2.2;p.set(x,y,C(fl[k%5]));p.set(x,y+1,C(fl[k%5]))}p.lights.push([6,-12]);return}
+ if(e<=4)return;
  if(e<=6){box(p,{a:6,h:5,rt:'flat',roof:C('#c8c4ba'),wall:C('#e8e4da'),win:1,door:1});blob(p,X,Y-8,5,5,C('#f2f2f4'),1);p.line(X+1,Y-13,X+3,Y-9,C('#3a4a5a'));p.lights.push([0,-6]);return}
  box(p,{a:6,h:4,rt:'flat',roof:C('#9aa0a8'),wall:C('#c8ccd4'),win:1});blob(p,X-1,Y-9,6,6,C('#f4f6f8'),1);for(let k=0;k<4;k++)p.line(X-6+k*3,Y-9-k%2,X-4+k*3,Y-12+k%2,C('#d8dce4'));p.line(X+6,Y-3,X+6,Y-24,C('#8a8a90'));p.set(X+6,Y-25,C('#ff4040'));p.lights.push([6,-25])})}
+function monaSprite(b){const v=b.v;return mk(56,78,p=>{p.ax=28;p.ay=64;const X=p.ax,Y=p.ay,w=C('#f2ece0'),st=C('#8a8276'),rf=C(['#b0402e','#c8963a','#7a3a5a'][v%3]),gold=C('#f2c040'),dk=C('#3a2a1e');
+ // stone terraces hugging the rock
+ box(p,{a:15,h:4,rt:'flat',roof:SH(st,1.15),wall:st,win:0});
+ box(p,{a:12,h:4,lift:-4,rt:'flat',roof:SH(st,1.2),wall:SH(st,1.05),win:0,noShadow:1});
+ // main hall
+ const ax=p.ax;p.ax=ax-4;box(p,{a:9,h:9,lift:-8,rt:'hip',rh:6,roof:rf,wall:w,win:3,winC:C('#4a3428'),floors:2,door:1,noShadow:1});p.ax=ax;
+ // side hall
+ p.ax=ax+9;p.ay=Y+3;box(p,{a:5,h:7,lift:-8,rt:'hip',rh:3,roof:SH(rf,.9),wall:SH(w,.96),win:1,winC:C('#4a3428'),noShadow:1});p.ax=ax;p.ay=Y;
+ // tall tower with gold finial
+ p.ax=ax+5;p.ay=Y-3;box(p,{a:4,h:17,lift:-8,rt:'cone',rh:8,roof:rf,wall:w,win:1,winC:C('#4a3428'),floors:4,noShadow:1});p.ax=ax;p.ay=Y;
+ p.line(X+5,Y-36,X+5,Y-40,gold);p.set(X+5,Y-41,C('#fff0a0'));p.set(X+4,Y-38,gold);p.set(X+6,Y-38,gold);
+ // prayer flag strings from the tower down to the terraces
+ const fl=['#d9342a','#f2c040','#3a7ac8','#ffffff','#4aa86a'];
+ for(const [x0,y0,x1,y1] of [[X+5,Y-34,X-17,Y-6],[X+5,Y-34,X+22,Y-4],[X-4,Y-28,X-22,Y-1]]){const n=Math.round(Math.hypot(x1-x0,y1-y0)/2);for(let k=1;k<n;k++){const q=k/n,x=x0+(x1-x0)*q,y=y0+(y1-y0)*q+Math.sin(Math.PI*q)*3;p.set(x,y,C(fl[k%5]));if(k%2)p.set(x,y+1,C(fl[k%5]))}}
+ // steps up the rock
+ for(let k=0;k<5;k++)p.line(X-12+k*2,Y+6-k,X-10+k*2,Y+6-k,SH(st,1.3));
+ p.lights.push([-4,-13]);p.lights.push([5,-26]);p.lights.push([7,-11]);p.smoke.push([-6,-22])})}
 function liftSprite(b){return mk(20,30,p=>{p.ax=10;p.ay=24;const X=p.ax,Y=p.ay;box(p,{a:4,h:4,rt:'gable',rh:3,roof:C('#c84a3a'),wall:C('#a8a090'),win:1});p.line(X-1,Y-7,X-1,Y-14,C('#6a6a70'));p.line(X+1,Y-7,X+1,Y-14,C('#6a6a70'));p.line(X-3,Y-14,X+3,Y-14,C('#4a4a50'))})}
 const hOK=i=>i>=0&&i<N&&ter[i]>=4&&!occ[i]&&!riv[i]&&!(scen&&scen.cov&&scen.cov.has(i))&&(i%M)>2&&(i%M)<M-3&&i>M*3&&i<N-M*3;
 function hiTile(s,R,best){let bi=-1,bv=-1e9;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const d=Math.hypot(dx,dy);if(d>R||d<2)continue;const i=(s.y+dy)*M+s.x+dx;if(!hOK(i))continue;const v=best==='high'?elev[i]*2-d*.3:-d;if(v>bv){bv=v;bi=i}}return bi}
@@ -546,7 +562,7 @@ function sprite(b){
  else if(b.ruin)s=mk(24,20,p=>{p.ax=12;p.ay=14;const c=C(b.e>=6?'#8a8a90':'#9a9488'),g=C('#5f8f45');for(let k=0;k<7;k++){const x=12+((v*7+k*5)%9)-4,y=14+((k*3+v)%4)-2;p.set(x,y,c);p.set(x+1,y,SH(c,.8));if(k%2)p.set(x,y-1,c)}if(S.year-b.ruin>90)for(let k=0;k<5;k++)p.set(8+((k*5+v)%9),12+(k%3),g)});
  else if(b.k==='mem')s=memSprite(b,cul);
  else if(b.k==='mine')s=mineSprite(b,cul);
- else if(b.k==='shr')s=shrSprite(b,cul);
+ else if(b.k==='shr')s=(b.e<=4&&!tsp)?monaSprite(b):shrSprite(b,cul);
  else if(b.k==='lift')s=liftSprite(b);
  else if(b.k==='cwall')s=(tsp&&spWall(b,cul))||cwallSprite(b,cul);
  else if(b.k==='stat')s=statSprite(b,cul);
