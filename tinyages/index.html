@@ -451,6 +451,37 @@ function spFac(cul,e,v){
  if(cul==='robot')return mk(44,48,p=>{p.ax=22;p.ay=38;const X=p.ax,Y=p.ay;box(p,{a:8,h:7,rt:'flat',roof:C('#5a6068'),wall:C('#8a929c'),win:0});for(let k=-6;k<=6;k+=3)p.set(X+k,Y-6+Math.abs(k)/2,C('#4fe8ff'));p.line(X+2,Y-9,X+2,Y-20,C('#e8b040'));p.line(X+2,Y-20,X-6,Y-16,C('#e8b040'));p.line(X-6,Y-16,X-6,Y-12,C('#3a3a42'));p.lights.push([2,-20])});
  if(cul==='alien')return mk(44,48,p=>{p.ax=22;p.ay=38;const X=p.ax,Y=p.ay;for(let a=0;a<6.3;a+=.15)p.set(X+Math.round(Math.cos(a)*10),Y+Math.round(Math.sin(a)*4),C('#b080ff'));p.line(X,Y,X,Y-14,C('#6a5a8a'));blob(p,X,Y-18,8,3,C('#d8c8f0'),0);blob(p,X,Y-19,6,2,C('#f0e8ff'),0);p.set(X,Y-24,C('#ff80d0'));p.lights.push([0,-24])});
  return null}
+function spWall(b,cul){const g=b.gt,tw=b.tw;
+ if(cul==='roach')return mk(24,44,p=>{p.ax=12;p.ay=34;const X=p.ax,Y=p.ay,c=C('#6a4628'),dk=C('#1a100a');
+  if(tw){spire(p,X,Y,6,22,c,0,4);for(let k=4;k<18;k+=5){p.set(X-1,Y-k,C('#ffb050'));p.lights.push([-1,-k])}return}
+  const o=box(p,{a:8,h:g?10:6,wall:c,roof:SH(c,1.25),win:0});for(let k=-7;k<=7;k+=3){const y=Y-(g?10:6)+Math.abs(k)/2-1;p.line(X+k,y,X+k+(k<0?-1:1),y-3,SH(c,1.4))}
+  if(g)for(let y=0;y<6;y++)for(let x=-2;x<=1;x++)p.set(X+x+2,Y+1-y,dk)});
+ if(cul==='lizard')return mk(24,44,p=>{p.ax=12;p.ay=34;const X=p.ax,Y=p.ay,st=C(b.e>=6?'#a8b8a0':'#b89868'),jade=C('#3a8a5a');
+  if(tw){box(p,{a:6,h:6,rt:'flat',roof:SH(st,1.1),wall:st,win:0});box(p,{a:4,h:6,lift:-6,rt:'flat',roof:SH(st,1.1),wall:SH(st,.95),win:0,noShadow:1});box(p,{a:2,h:5,lift:-12,rt:'cone',rh:4,roof:jade,wall:st,win:0,noShadow:1});return}
+  const o=box(p,{a:8,h:g?11:7,wall:st,roof:jade,win:0});
+  if(g){for(let y=0;y<7;y++)for(let x=-1;x<=1;x++)p.set(X+x+3,Y-y+1,C('#2a2018'));for(let a=0;a<6.3;a+=.5)p.set(X+Math.round(Math.cos(a)*2),Y-15+Math.round(Math.sin(a)*2),C('#e8c040'))}});
+ if(cul==='robot')return mk(24,44,p=>{p.ax=12;p.ay=34;const X=p.ax,Y=p.ay,m=C(b.e>=7?'#262a32':'#5a6068'),cy=C('#4fe8ff');
+  if(tw){box(p,{a:5,h:12,rt:'flat',roof:SH(m,1.4),wall:m,win:0});blob(p,X,Y-13,4,3,SH(m,1.6),1);p.line(X+1,Y-15,X+7,Y-18,C('#8a929c'));p.set(X,Y-14,C('#ff4a3a'));p.lights.push([0,-14]);return}
+  const h=g?10:7;box(p,{a:8,h,wall:m,roof:SH(m,1.4),win:0});p.line(X-8,Y-h+2,X,Y-h+6,cy);p.line(X,Y-h+6,X+8,Y-h+2,SH(cy,.8));
+  if(g){for(let y=0;y<7;y++)for(let x=-1;x<=1;x++)p.set(X+x+3,Y-y+1,y===6||x!==0?C('#12141a'):cy);p.lights.push([3,-3])}});
+ if(cul==='alien')return mk(24,44,p=>{p.ax=12;p.ay=34;const X=p.ax,Y=p.ay,c=C('#b080ff'),gl=C('#f0d8ff');
+  if(tw){prism(p,X,Y-4,3,16,c);for(let a=0;a<6.3;a+=.3)p.set(X+Math.round(Math.cos(a)*5),Y+Math.round(Math.sin(a)*2),SH(c,.9));p.lights.push([0,-12]);return}
+  if(g){for(let a=Math.PI;a<6.3;a+=.12){p.set(X+Math.round(Math.cos(a)*6),Y-1+Math.round(Math.sin(a)*12),c);p.set(X+Math.round(Math.cos(a)*5),Y-1+Math.round(Math.sin(a)*11),gl)}p.lights.push([0,-10]);return}
+  for(const [dx,dy] of [[-7,-3],[7,-3],[0,1]]){p.line(X+dx,Y+dy,X+dx,Y+dy-8,C('#6a5a8a'));p.set(X+dx,Y+dy-9,gl)}
+  for(let k=0;k<=14;k++){const x=X-7+k,y=Y-3+(k<=7?k/2:(14-k)/2);for(let yy=2;yy<7;yy++)if((k+yy)%2)p.set(x,y-yy,SH(c,1.25))}});
+ return null}
+function spFort(cul,e,v){
+ if(cul==='roach')return mk(30,56,p=>{p.ax=15;p.ay=48;const X=p.ax,Y=p.ay,c=C('#4a3020');blob(p,X,Y,7,4,c,1);spire(p,X,Y-2,5,38,c,(v%2?2:-2),3);for(const [dx,dy] of [[-5,-10],[5,-16],[-4,-24],[4,-30]]){p.line(X+dx*.4,Y+dy,X+dx,Y+dy-3,SH(c,1.5))}p.set(X,Y-20,C('#ff6030'));p.lights.push([0,-20])});
+ if(cul==='lizard')return mk(30,56,p=>{p.ax=15;p.ay=48;const X=p.ax,Y=p.ay,st=C('#a89878');box(p,{a:5,h:4,rt:'flat',roof:SH(st,1.1),wall:st,win:0});for(let k=0;k<30;k++){const w=3-k/14;for(let x=-Math.ceil(w);x<=Math.ceil(w);x++)p.set(X+x,Y-4-k,SH(st,x<0?1.15:.8))}p.poly([[X-2,Y-34],[X+2,Y-34],[X,Y-39]],C('#3a8a5a'));p.set(X,Y-26,C('#e8c040'));p.lights.push([0,-26])});
+ if(cul==='robot')return mk(30,56,p=>{p.ax=15;p.ay=48;const X=p.ax,Y=p.ay,m=C(e>=7?'#2a2e38':'#6a7480');box(p,{a:5,h:14,rt:'flat',roof:SH(m,1.3),wall:m,win:0});blob(p,X,Y-16,5,4,SH(m,1.5),1);p.line(X+2,Y-18,X+10,Y-22,C('#8a929c'));p.line(X+2,Y-17,X+10,Y-21,C('#5a5e66'));p.line(X-3,Y-19,X-3,Y-27,C('#5a5e66'));p.poly([[X-7,Y-27],[X-3,Y-29],[X+1,Y-27],[X-3,Y-25]],C('#c8d0dc'));p.set(X-1,Y-16,C('#ff4a3a'));p.lights.push([-1,-16])});
+ if(cul==='alien')return mk(30,56,p=>{p.ax=15;p.ay=48;const X=p.ax,Y=p.ay,c=C('#60c8ff'),gl=C('#f0d8ff');for(let a=0;a<6.3;a+=.2)p.set(X+Math.round(Math.cos(a)*6),Y+Math.round(Math.sin(a)*2.5),SH(c,.8));for(let k=0;k<4;k++)p.set(X,Y-3-k*3,SH(gl,.9-k*.1));prism(p,X,Y-14,4,22,c);for(let a=0;a<6.3;a+=.25)p.set(X+Math.round(Math.cos(a)*8),Y-24+Math.round(Math.sin(a)*3),gl);p.lights.push([0,-24])});
+ return null}
+function spMill(cul,e,v){
+ if(cul==='roach')return mk(24,30,p=>{p.ax=12;p.ay=24;const X=p.ax,Y=p.ay;for(const [dx,dy,r] of [[-4,0,3],[3,1,4],[0,-3,2],[6,-2,2]]){p.line(X+dx,Y+dy,X+dx,Y+dy-r-1,C('#e8dcc0'));blob(p,X+dx,Y+dy-r-2,r+1,r,C(['#c86a3a','#d8a050','#a8583a'][(dx+v)&1?0:1]),1)}});
+ if(cul==='lizard')return mk(24,30,p=>{p.ax=12;p.ay=24;const X=p.ax,Y=p.ay;box(p,{a:5,h:3,rt:'flat',roof:C('#c8b890'),wall:C('#a89878'),win:0});p.line(X,Y-4,X+4,Y-10,C('#5a4a3a'));for(let a=0;a<6.3;a+=.4)p.set(X+Math.round(Math.cos(a)*4),Y-4+Math.round(Math.sin(a)*2),C('#e8c040'))});
+ if(cul==='robot')return mk(24,30,p=>{p.ax=12;p.ay=24;const X=p.ax,Y=p.ay;for(const dx of [-5,3]){p.line(X+dx,Y,X+dx,Y-3,C('#5a5e66'));p.poly([[X+dx-4,Y-4],[X+dx+2,Y-7],[X+dx+5,Y-5],[X+dx-1,Y-2]],C('#2a4a8a'));p.line(X+dx-3,Y-4,X+dx+2,Y-6,C('#5a8ad8'))}});
+ if(cul==='alien')return mk(24,30,p=>{p.ax=12;p.ay=24;const X=p.ax,Y=p.ay;blob(p,X,Y-4,5,5,C('#a060e0'),0);blob(p,X-1,Y-5,2,2,C('#f0d8ff'),0);for(let k=0;k<3;k++)p.set(X-4+k*4,Y-11-(k%2),C('#ff80d0'));p.lights.push([0,-4])});
+ return null}
 const SPR=new Map();
 let ZT={big:450,mid:170};
 function zoneT(){const P=live().map(s=>s.pop).sort((a,b)=>b-a);if(!P.length)return;ZT={big:P[Math.floor(P.length*.15)]||1e9,mid:P[Math.floor(P.length*.45)]||1e9}}
@@ -461,11 +492,13 @@ function sprite(b){
  if(b.k==='mega')s=megaSprite(b,cul);
  else if(b.k==='wseg'){s=wallSprite(b.tw,b.e,cul);if(b.ruin){const F=s;s=ruinOf(Object.assign({},F,{top:F.ay-30}))}}
  else if(b.ruin)s=mk(24,20,p=>{p.ax=12;p.ay=14;const c=C(b.e>=6?'#8a8a90':'#9a9488'),g=C('#5f8f45');for(let k=0;k<7;k++){const x=12+((v*7+k*5)%9)-4,y=14+((k*3+v)%4)-2;p.set(x,y,c);p.set(x+1,y,SH(c,.8));if(k%2)p.set(x,y-1,c)}if(S.year-b.ruin>90)for(let k=0;k<5;k++)p.set(8+((k*5+v)%9),12+(k%3),g)});
- else if(b.k==='cwall')s=cwallSprite(b,cul);
+ else if(b.k==='cwall')s=(t.sp&&spWall(b,cul))||cwallSprite(b,cul);
  else if(b.k==='stat')s=statSprite(b,cul);
  else if(b.k==='port')s=portSprite(b,cul);
  else if(b.k==='home'&&t.sp&&!b.wt&&(s=spHome(cul,b.e,v,z))){}
  else if(b.k==='fac'&&t.sp&&(s=spFac(cul,b.e,v))){}
+ else if(b.k==='fort'&&t.sp&&(s=spFort(cul,b.e,v))){}
+ else if(b.k==='mill'&&t.sp&&(s=spMill(cul,b.e,v))){}
  else if(b.k==='home')s=mk(36,b.e>=7?110:40,p=>{p.ax=18;p.ay=p.h-8;const o=homeSpec(b.e,cul,v,z);if(b.wt){o.lift=-6;o.noShadow=1;const a=o.a,X=p.ax,Y=p.ay;for(const [px,py] of [[X-a,Y],[X,Y+a/2],[X+a-1,Y],[X-a/2,Y+a/4],[X+a/2,Y+a/4]])for(let k=0;k<7;k++)p.set(px,py-k,C(k<2?'#3a2a1e':'#5a4030'));p.ell(X,Y+a/4+1,a+1,2,C('#cfe8f4a0'),1)}box(p,o);
   if(o.chim){p.poly([[p.ax+2,p.ay-o.h-6],[p.ax+4,p.ay-o.h-5],[p.ax+4,p.ay-o.h-1],[p.ax+2,p.ay-o.h-2]],C('#6a4a3a'));p.smoke.push([3,-o.h-7])}
   if(o.glass)for(let k=4;k<o.h;k+=7)p.line(p.ax+1,p.ay+2-k,p.ax+4,p.ay+0.5-k,C('#a8d0ea'));
@@ -903,6 +936,7 @@ function relOf(a,b){S.rel=S.rel||{};const k=pk(a,b);return S.rel[k]||(S.rel[k]={
 const warSides=w=>{const a=byId(w.a),d=byId(w.d);return a&&d?[a.t,d.t]:null};
 function atWar(a,b){return (S.wars||[]).some(w=>{const s=warSides(w);return s&&((s[0]===a&&s[1]===b)||(s[0]===b&&s[1]===a))})}
 let natCache=null;
+const SPT={'':{border:1,hunger:1,grudge:1,kind:1,pride:1},roach:{border:.8,hunger:1.6,grudge:.7,kind:1.1,pride:.5},lizard:{border:1.4,hunger:.9,grudge:1.6,kind:1,pride:.8},robot:{border:.8,hunger:.5,grudge:.6,kind:1.5,pride:1.2},alien:{border:.5,hunger:.6,grudge:.8,kind:.6,pride:1.6}};
 function relYear(L){
  const by={};for(const s of L)(by[s.t]=by[s.t]||[]).push(s);const ids=Object.keys(by).map(Number);
  for(const ti of ids){const tr=S.tribes[ti],ts=by[ti];let c=capOf(ti);
@@ -922,10 +956,11 @@ function relYear(L){
   r.g[0]*=.996;r.g[1]*=.996;
   let near=bord>0;if(!near&&A.E>=3&&B.E>=3){let md=1e9;for(const s of by[a])for(const o of by[b])md=Math.min(md,Math.hypot(s.x-o.x,s.y-o.y));near=md<24}
   if(!near){r.t*=.97;if(r.al&&Math.random()<.01)r.al=0;continue}
-  const mo=(x,y,s)=>{const X=S.tribes[x],Y=S.tribes[y];return{border:.0017*Math.min(1.5,(bord||10)/25),hunger:.007*Math.min(1,hun[x])*(1-Math.min(1,hun[y])*.6)*(rTr(X.ru)==='greedy'?1.6:1),grudge:.006*r.g[s],weak:.0045*Math.min(1,weak[y])*(str[x]>str[y]*.8?1:.2)*(rTr(X.ru)==='greedy'?1.6:1),ruler:{bold:.0022,cruel:.0016,greedy:.0008}[rTr(X.ru)]||0,war:X.way==='war'?.0025:0,pride:X.E-Y.E>=2?.003:0}};
+  const mo=(x,y,s)=>{const X=S.tribes[x],Y=S.tribes[y],tp=SPT[X.sp||'']||SPT[''];return{border:.0017*Math.min(1.5,(bord||10)/25)*tp.border,hunger:.007*Math.min(1,hun[x])*(1-Math.min(1,hun[y])*.6)*(rTr(X.ru)==='greedy'?1.6:1)*tp.hunger,grudge:.006*r.g[s]*tp.grudge,kind:(X.sp||'')!==(Y.sp||'')?.0032*tp.kind/(1+(r.kn||0)/100):0,weak:.0045*Math.min(1,weak[y])*(str[x]>str[y]*.8?1:.2)*(rTr(X.ru)==='greedy'?1.6:1),ruler:{bold:.0022,cruel:.0016,greedy:.0008}[rTr(X.ru)]||0,war:X.way==='war'?.0025:0,pride:X.E-Y.E>=2?.003*tp.pride:0}};
+  if((A.sp||'')!==(B.sp||'')){r.kn=(r.kn||0)+(atWar(a,b)?.2:1);if(r.kn>=260&&!r.kd){r.kd=1;log(`The ${A.name} and the ${B.name} have lived side by side for so long that their children have stopped staring at each other.`,1)}}
   const ma=mo(a,b,0),mb=mo(b,a,1),sum=o=>Object.values(o).reduce((s,v)=>s+v,0),sa=sum(ma),sb=sum(mb);
   let links=0;for(const s of by[a])for(const id of s.links){const o=byId(id);if(o&&!o.dead&&o.t===b)links++}
-  const calm=.003+.0016*Math.min(4,links)+(r.al?.004:0)+(S.year-r.py<70?.007:0)+(A.way==='learn'||B.way==='learn'?.001:0)+(S.golden>0?.002:0)+(rTr(A.ru)==='gentle'||rTr(B.ru)==='gentle'?.003:0);
+  const calm=.003+.0016*Math.min(4,links)+(r.al?.004:0)+(S.year-r.py<70?.007:0)+(A.way==='learn'||B.way==='learn'?.001:0)+(S.golden>0?.002:0)+(rTr(A.ru)==='gentle'||rTr(B.ru)==='gentle'?.003:0)+(A.sp&&A.sp===B.sp?.0025:0)+(A.sp==='robot'||B.sp==='robot'?.0008*Math.min(4,links):0);
   r.t=clamp(r.t+sa+sb-calm,0,1);
   const war=atWar(a,b);
   if(r.al&&(r.t>.4||war)){r.al=0;log(`The friendship between the ${A.name} and the ${B.name} has soured.`,0)}
@@ -938,8 +973,8 @@ function relYear(L){
 }
 const T_=ti=>S.tribes[ti].name;
 function warnLog(at,df,ck,r,by){
- const ts=by[at],os=by[df],a=pick(ts),o=pick(os),A=T_(at),B=T_(df);
- log(ck==='hunger'?`The ${A} are going hungry, and they look over the border at the ${B}'s full fields.`:
+ const ts=by[at],os=by[df],a=pick(ts),o=pick(os),A=T_(at),B=T_(df),sp=S.tribes[at].sp;
+ log(ck==='kind'?(sp==='roach'?`The ${A} hives are restless. Their scouts have been seen at the edge of ${B} land, just watching.`:sp==='lizard'?`The ${A} elders say the ${B} are warm-blooded thieves and can't be trusted.`:sp==='robot'?`The ${A} have run the numbers on the ${B}. The answer was not kind.`:sp==='alien'?`The ${A} have been studying the ${B} closely. Too closely.`:`In ${a.name} they have started calling the ${B} monsters.`):ck==='hunger'?`The ${A} are going hungry, and they look over the border at the ${B}'s full fields.`:
   ck==='grudge'?`The ${A} have not forgotten ${r.gw[sdOf(at,df)]||'the last war'}. There is talk of revenge in ${a.name}.`:
   ck==='weak'?`The ${B} are weak, and the ${A} have noticed.`:
   ck==='pride'?`The ${A} have started calling the ${B} savages.`:
@@ -953,6 +988,12 @@ function declare(at,df,ck,r,by){
 function warWords(ck,a,o,r,back){
  const A=tribeOf(a).name,B=tribeOf(o).name,n=r?r.nw:0,P=S.plague,tb=tribeOf(o);
  const ord=nm=>n>=1&&ORD[n+1]?nm.replace(/^The /,`The ${ORD[n+1]} `):nm;
+ if(ck==='kind'){const sp=tribeOf(a).sp,os=tribeOf(o).sp;
+  if(sp==='roach')return[ord(pick([`The Swarm War`,`The Burrowing`])),`The ${A} have poured out of their hives and are heading for ${o.name}. They don't send envoys.`];
+  if(sp==='lizard')return[ord(pick([`The War of Scales`,`The Cold War`])),`The ${A} have never trusted the ${B}. Now they have marched on ${o.name} to drive them from the warm lands.`];
+  if(sp==='robot')return[ord(pick([`The Correction`,`The Optimisation of ${o.name}`])),`The ${A} have decided that the ${B} are a problem to be solved. Machines are moving on ${o.name}.`];
+  if(sp==='alien')return[ord(pick([`The Harvest`,`The Visitation of ${o.name}`])),`Lights over ${o.name}. The ${A} have stopped watching the ${B} and come down.`];
+  return[ord(pick([`The War Against the ${B}`,`The Monster War`])),`The ${A} have had enough of ${os==='roach'?'the crawling things':os==='lizard'?'the scaled folk':os==='robot'?'the machines':os==='alien'?'the visitors':'strangers'} next door. They have marched on ${o.name}.`]}
  if(ck==='hunger')return[ord(pick([`The Hunger War`,`The Bread War`,`The War for the ${o.name} Fields`])),`The ${A} are hungry${S.drought>0?' after years of drought':''}, and the fields around ${o.name} are full. They have come to take them.`];
  if(ck==='grudge')return[r.lw?`The ${ORD[Math.min(7,n+1)]||'Last'} ${r.lw.replace(/^The (Second |Third |Fourth |Fifth |Sixth |Seventh )?/,'')}`:'The War of Revenge',`The ${A} never forgave the ${B} for ${r.gw[sdOf(a.t,o.t)]||'the last war'}. ${back?`They have come to take ${o.name} back.`:`They have marched on ${o.name}.`}`];
  if(ck==='weak')return[pick([`The Siege of ${o.name}`,`The War of the Vultures`]),`The ${B} are ${P&&P.inf[o.id]?`dying of ${P.n.replace(/^The /,'the ')}`:tb.dark>0?'in disarray after their fall':'reeling from their losses'}, and the ${A} have seen their chance. They marched on ${o.name}.`];
@@ -979,11 +1020,12 @@ function unions(L){
  for(const ti in by){const nT=Object.keys(by).length,ts=by[ti];if(ts.length>(nT>10?3:2)||S.tribes[ti].sp)continue;
   let best=-1,bs=0;for(const k in BORD){const [p,q]=k.split('|').map(Number);const o=p==ti?q:q==ti?p:-1;if(o<0||!by[o]||by[o].length<3||S.tribes[o].sp)continue;const r=relOf(+ti,o);if(r.t>.2&&!r.al)continue;if(atWar(+ti,o))continue;const sc=by[o].length*(r.al?2:1);if(sc>bs){bs=sc;best=o}}
   if(best>=0&&Math.random()<(ts.length===1?.06:.025)*(nT>10?2:1)){const nm=T_(ti);for(const s of ts){s.t=best;s.unrest=.1}terrY=-99;oDirty=true;log(ts.length===1?`${ts[0].name}, the last town of the ${nm}, has joined the ${T_(best)}.`:`The ${nm} of ${ts.map(s=>s.name).join(', ').replace(/, ([^,]*)$/,' and $1')} have chosen to join the ${T_(best)}. They were too small to stand alone.`,1)}}}
+const SPD={roach:'A hive people. They multiply fast, and go to war when they are hungry.',lizard:'Cold-blooded and patient. They guard their borders and never forget a wrong.',robot:'Machines. They trade fairly, but they do not trust anything made of flesh.',alien:'Visitors from somewhere else. Aloof, and certain they know best.'};
 function relText(ti){
  const out=[];for(const t of S.tribes.keys()){if(t===ti||!live().some(s=>s.t===t))continue;const r=S.rel&&S.rel[pk(ti,t)];if(!r)continue;const nm=esc(T_(t));
   if(atWar(ti,t))out.push(`<b style="color:#ff9a8a">At war with the ${nm}</b>`);else if(r.al)out.push(`Sworn friends of the ${nm}`);
   else if(r.g[sdOf(ti,t)]>.35)out.push(`Bitter about ${esc(r.gw[sdOf(ti,t)])} (the ${nm})`);else if(r.t>.45)out.push(`Tense border with the ${nm}`)}
- const c=capOf(ti),t=S.tribes[ti];return (t.ru?`Ruled by ${esc(rn(t))}, who is ${RTR[t.ru.tr][0]}${c?`, from ${esc(c.name)}`:''}`:c?`Ruled from ${esc(c.name)}`:'')+(out.length?'<br>'+out.slice(0,3).join('<br>'):'')}
+ const c=capOf(ti),t=S.tribes[ti];return (t.sp&&SPD[t.sp]?`<i>${SPD[t.sp]}</i><br>`:'')+(t.ru?`Ruled by ${esc(rn(t))}, who is ${RTR[t.ru.tr][0]}${c?`, from ${esc(c.name)}`:''}`:c?`Ruled from ${esc(c.name)}`:'')+(out.length?'<br>'+out.slice(0,3).join('<br>'):'')}
 /* ================= rulers: the people at the top, and what they leave behind ================= */
 const RTR={bold:['bold','Wants to be remembered for winning wars.'],greedy:['greedy','Always wants more land and more grain.'],gentle:['gentle','Would rather talk than fight.'],builder:['a builder','Dreams in stone.'],wise:['wise','Keeps the company of scholars.'],cruel:['cruel','Rules by fear.'],beloved:['beloved','Their people would follow them anywhere.'],dreamer:['a dreamer','Full of grand schemes.']},RTK=Object.keys(RTR);
 const ROMAN=['','','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
@@ -1666,7 +1708,7 @@ function frameDraw(){
    for(const [k,sx,sy,b] of anims)if(k==='won'&&b.w===2){const an=t*1.2;g.fillStyle='rgba(255,230,140,.18)';for(let r=4;r<70;r+=2)g.fillRect(Math.round(sx+Math.cos(an)*r),Math.round(sy-53+Math.sin(an)*r*.5),2,1+(r>>4))}
    g.globalAlpha=1}}
  drawAurora(g,t,Lt);drawFests(g,t,Lt);dailyNight(g,t,Lt);
- for(const c of clouds){g.globalAlpha=Lt<.5?.35+Lt:.92;const q=CL[c.v];if(c.hi)g.globalAlpha*=.8;g.drawImage(q.c,Math.round(c.x-q.w/2),Math.round(c.y-q.h/2))}
+ const cz=clamp(1-(view.z-1.5)/1.3,.12,1),vcx=view.x,vcy=view.y;for(const c of clouds){const q=CL[c.v],dd=Math.hypot((c.x-vcx)/(q.w*.7),(c.y-vcy)/(q.h*.9));g.globalAlpha=(Lt<.5?.35+Lt:.92)*(dd<1?cz+(1-cz)*dd*dd:cz>.5?1:Math.min(1,cz*1.6));if(c.hi)g.globalAlpha*=.8;g.drawImage(q.c,Math.round(c.x-q.w/2),Math.round(c.y-q.h/2))}
  g.globalAlpha=1;drawFarWorld(g);
  const vw=innerWidth/view.z,vh=innerHeight/view.z;
  cx.setTransform(1,0,0,1,0,0);cx.fillStyle=Lt<.5?'#12223e':'#20456e';cx.fillRect(0,0,cv.width,cv.height);
@@ -2377,9 +2419,21 @@ function warYear(){
  }
  S.wars=keep;
 }
+function drawSpT(g,t,X,Y,tm,L,o){const st=t.w8<=0&&Math.floor(tm*9+t.ph)%2,big=t.role!=='inf',R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(X+(L?x:-x-w+1),Y+y,w,h)};
+ g.fillStyle='rgba(20,30,20,.3)';g.fillRect(X-(big?4:2),Y,big?9:5,1);
+ if(t.sp==='roach'){if(big){R(-4,-4,8,3,'#3a2818');R(-3,-5,6,1,'#5a3a22');R(-2,-4,4,1,t.c);R(4,-3,1,1,'#ffb050');for(let k=-3;k<=2;k+=2)R(k,-1,1,1+((k+st)&1),'#1a100a');return}
+  R(-2,-3,4,2,'#3a2818');R(-1,-3,2,1,t.c);R(2,-3,1,1,'#5a3a22');R(3,-5,1,2,'#2a1a10');R(-2,-1,1,1,st?'#1a100a':'rgba(0,0,0,0)');R(0,-1,1,1,st?'rgba(0,0,0,0)':'#1a100a');R(1,-1,1,1,'#1a100a');return}
+ if(t.sp==='lizard'){if(big){R(-4,-4,8,3,'#4a7a3a');R(4,-5,2,2,'#5a8a4a');R(-6,-3,2,1,'#3a6a2a');R(-3,-1,1,1+st,'#2a4a20');R(2,-1,1,2-st,'#2a4a20');R(-1,-7,2,3,t.c);R(-1,-8,2,1,'#6aa04a');return}
+  R(-1,-5,2,3,t.c);R(0,-7,2,2,'#5a9a4a');R(2,-7,1,1,'#3a6a2a');R(-3,-2,2,1,'#4a8a3a');R(-1,-2,1,2-st,'#3a6a2a');R(0,-2,1,1+st,'#3a6a2a');R(2,-10,1,8,'#8a6a40');R(2,-11,1,1,'#c8ccd4');return}
+ if(t.sp==='robot'){if(big){R(-3,-7,6,4,'#5a6068');R(-3,-7,6,1,t.c);R(2,-6,1,1,'#4fe8ff');R(3,-5,3,1,'#2a2e38');R(-3,-3,1,3-st,'#3a3e48');R(2,-3,1,2+st,'#3a3e48');return}
+  R(-1,-6,3,3,'#8a929c');R(-1,-6,3,1,t.c);R(1,-5,1,1,'#4fe8ff');R(-1,-3,1,3-st,'#3a3e48');R(1,-3,1,2+st,'#3a3e48');R(2,-4,2,1,'#2a2e38');return}
+ const b=Math.round(Math.sin(tm*3+t.ph)*1.5);
+ if(big){R(-4,-6+b,9,2,'#a080d0');R(-2,-8+b,5,2,'#d8c8f0');R(-3,-5+b,7,1,t.c);g.globalAlpha=.35;R(-1,-4+b,3,4-b,'#f0d8ff');g.globalAlpha=1;return}
+ R(-1,-6+b,3,3,'#b080ff');R(0,-6+b,1,1,'#f0d8ff');R(-1,-3+b,3,1,t.c);g.globalAlpha=.3;R(0,-2+b,1,2-b,'#f0d8ff');g.globalAlpha=1}
 function drawTroop(g,t,X,Y,tm){
  const L=t.fx>0,o=L?1:-1;
  if(t.dead){const f=Math.max(0,1-Math.max(0,t.dT-14)/6);g.globalAlpha=f;g.fillStyle='#2a2620';g.fillRect(X-2,Y-1,2,1);g.fillStyle=t.c;g.fillRect(X,Y-1,3,1);g.fillStyle='#e0b48a';g.fillRect(X+3,Y-1,1,1);if(t.E<7){g.fillStyle='#7a1a14';g.fillRect(X-1,Y,3,1)}g.globalAlpha=1;return}
+ if(t.sp){drawSpT(g,t,X,Y,tm,L,o);return}
  if(t.gun){g.fillStyle='rgba(20,30,20,.3)';g.fillRect(X-4,Y,9,1);g.fillStyle='#3a3430';g.fillRect(L?X-3:X-1,Y-4,5,2);g.fillRect(L?X+2:X-4,Y-5,2,1);g.fillStyle='#6b4a2e';g.fillRect(X-2,Y-2,2,2);g.fillRect(X+1,Y-2,2,2);g.fillStyle=t.c;g.fillRect(L?X-4:X+3,Y-3,1,2);return}
  if(t.tank){g.fillStyle='rgba(20,30,20,.35)';g.fillRect(X-4,Y,9,1);g.fillStyle='#3a4228';g.fillRect(X-4,Y-2,9,2);g.fillStyle='#5a6a3a';g.fillRect(X-4,Y-4,9,2);g.fillStyle=t.c;g.fillRect(X-3,Y-4,7,1);g.fillStyle='#4a5a30';g.fillRect(X-1,Y-6,4,2);g.fillStyle='#2a3020';g.fillRect(L?X+3:X-4,Y-6,3,1);return}
  const st=t.w8<=0&&Math.floor(tm*7+t.ph)%2;g.fillStyle='rgba(20,40,20,.3)';g.fillRect(X-1,Y,3,1);g.fillStyle='#2a2620';g.fillRect(X-1,Y-2,1,2-st);g.fillRect(X+1,Y-2,1,1+st);g.fillStyle=t.c;g.fillRect(X-1,Y-5,3,3);g.fillStyle='#e0b48a';g.fillRect(X,Y-7,1,2);g.fillStyle=t.E>=6?'#4a5a3a':t.E>=4?'#9aa0a8':'#6a5a40';g.fillRect(X-1,Y-8,3,1);
@@ -2394,7 +2448,7 @@ const scr=(x,y)=>{const i=tileOf(x,y);return proj(x,y,i>=0&&i<N?E(i):0)};
 function coastNear(s,R){return nearTile(s,R||4,i=>isW(i)&&wd[i]<=2)||nearTile(s,R||6,isW)}
 function mkBattle(w){
  const a=byId(w.a),o=byId(w.d);if(!a||!o)return null;const Ea=tE(a),Eo=tE(o),same=comp[a.y*M+a.x]===comp[o.y*M+o.x];
- const b={w:w.id,a:a.id,o:o.id,Ea,Eo,ca:tribeOf(a).color,cd:tribeOf(o).color,ph:'march',T:0,u:[],ships:[],air:[],round:0,next:0,mT:rnd(4,9)};
+ const b={w:w.id,a:a.id,o:o.id,Ea,Eo,ca:tribeOf(a).color,cd:tribeOf(o).color,sa:tribeOf(a).sp,so:tribeOf(o).sp,ph:'march',T:0,u:[],ships:[],air:[],round:0,next:0,mT:rnd(4,9)};
  if(same){const t0=Math.hypot(o.x-a.x,o.y-a.y)>8?.62:.5;let bs=1e9;for(let k=0;k<40;k++){const t=t0+rnd(-.15,.15),x=Math.round(a.x+(o.x-a.x)*t+rnd(-2,2)),y=Math.round(a.y+(o.y-a.y)*t+rnd(-2,2));if(x<3||y<3||x>M-4||y>M-4)continue;const i=y*M+x;if(!ter[i]||riv[i])continue;
    let sc=Math.abs(t-t0)*4;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const j=i+dy*M+dx;sc+=tree[j]*.6+(occ[j]?2:0)+(ter[j]?0:3)+Math.abs(elev[j]-elev[i])*.8}if(sc<bs){bs=sc;b.f=[x,y]}}
   if(!b.f)b.f=[Math.round((a.x+o.x)/2),Math.round((a.y+o.y)/2)];
@@ -2407,7 +2461,7 @@ function army(b,side,n){
  const ranged=E_<=4?'arch':E_<=6?'gun':'tank';const nr=E_<=4?Math.round(n*.3):E_<=6?2:Math.max(1,Math.round(n*.25));
  const ni=n-nr,row=Math.ceil(ni/2);for(let k=0;k<n;k++){const back=k<nr,ki=k-nr,r2=!back&&ki>=row,j=back?k-(nr-1)/2:(r2?ki-row:ki)-(row-1)/2+(r2?.5:0),dep=back?1.5:r2?.85:.5;
   const sx=b.f[0]+b.ux*sgn*dep+px*j*.48,sy=b.f[1]+b.uy*sgn*dep+py*j*.48;
-  b.u.push({k:'sol',side,w:b.w,s:s.id,x:s.x+rnd(-1,1),y:s.y+rnd(-1,1),hx:sx,hy:sy,tx:sx,ty:sy,role:back?ranged:'inf',tank:back&&ranged==='tank',gun:back&&ranged==='gun',flag:k===nr,ph:Math.random()*9,c,E:E_,w8:rnd(0,2.5),cd:rnd(1,4),fx:side?-1:1})}}
+  b.u.push({k:'sol',side,w:b.w,s:s.id,x:s.x+rnd(-1,1),y:s.y+rnd(-1,1),hx:sx,hy:sy,tx:sx,ty:sy,role:back?ranged:'inf',tank:back&&ranged==='tank',gun:back&&ranged==='gun',flag:k===nr,ph:Math.random()*9,c,E:E_,sp:tribeOf(s).sp,w8:rnd(0,2.5),cd:rnd(1,4),fx:side?-1:1})}}
 function fleet(b,side,n){const p=side?b.po:b.pa,E_=side?b.Eo:b.Ea;for(let k=0;k<n;k++)b.ships.push({side,x:p[0]+rnd(-.5,.5),y:p[1]+rnd(-.5,.5),tx:b.sea[0]+(side?1.2:-1.2)*b.ux+rnd(-1.5,1.5),ty:b.sea[1]+(side?1.2:-1.2)*b.uy+rnd(-1.5,1.5),hp:3,sink:0,E:E_,c:side?b.cd:b.ca,cd:rnd(1,3),ph:Math.random()*9})}
 function boom(x,y,s,dirt){wfx.push({k:'boom',x,y,s:s||1,L:0,l:.55+(s||1)*.25,dirt})}
 function shot(x0,y0,x1,y1,kind,l,h,cb){wfx.push({k:'arc',x0,y0,x1,y1,kind,L:0,l,h,cb})}
@@ -2468,7 +2522,7 @@ function stepBattle(b,dt){
  /* air: biplanes, then jets; the last ages send missiles */
  const Emax=Math.max(b.Ea,b.Eo);
  if(!b.ending&&Emax>=6&&(b.ph==='volley'||b.ph==='clash'||b.sea)){const c=b.f||b.sea,[cx0,cy0]=b.f?scr(c[0],c[1]):proj(c[0],c[1],0);
-  for(const side of [0,1])if(b.air.filter(p=>p.side===side&&!p.down).length<(Emax>=7?2:1)&&(side?b.Eo:b.Ea)>=6&&Math.random()<dt*.4){const an=Math.random()*6.28;b.air.push({side,x:cx0+Math.cos(an)*140,y:cy0-60+Math.sin(an)*30,an:an+Math.PI,cx:cx0,cy:cy0-55,c:side?b.cd:b.ca,jet:(side?b.Eo:b.Ea)>=7,cd:rnd(1,2),down:0})}}
+  for(const side of [0,1])if(b.air.filter(p=>p.side===side&&!p.down).length<(Emax>=7?2:1)&&(side?b.Eo:b.Ea)>=6&&Math.random()<dt*.4){const an=Math.random()*6.28;b.air.push({side,x:cx0+Math.cos(an)*140,y:cy0-60+Math.sin(an)*30,an:an+Math.PI,cx:cx0,cy:cy0-55,c:side?b.cd:b.ca,jet:(side?b.Eo:b.Ea)>=7,sp:side?b.so:b.sa,cd:rnd(1,2),down:0})}}
  for(const p of b.air){if(p.down){p.down+=dt;p.vy=(p.vy||10)+40*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(Math.random()<dt*20)parts.push({x:p.x,y:p.y,vx:rnd(-.3,.3),vy:-rnd(.2,.6),l:rnd(2,4),c:'pyre'});if(p.y>p.gy){boom(p.x,p.gy,1.2,1);p.gone=1}continue}
   const sp=p.jet?1.1:.7,tw=p.jet?.9:.7;p.an+=tw*dt*(p.side?1:-1)*(1+.3*Math.sin(b.T*.7+p.side));const r=p.jet?70:50;
   const tx=p.cx+Math.cos(p.an)*r*1.6,ty=p.cy+Math.sin(p.an)*r*.5;p.vx=(tx-p.x)*sp*2;p.vy0=(ty-p.y)*sp*2;p.x+=p.vx*dt;p.y+=p.vy0*dt;
@@ -2491,7 +2545,12 @@ function drawWar(g,t,dt){
    if(s.sink&&Math.random()<dt*8){g.fillStyle='#e8f4ff';g.fillRect(x+rnd(-6,6)|0,y+rnd(-1,2)|0,1,1)}g.globalAlpha=1}
   for(const p of b.air){const X=Math.round(p.x),Y=Math.round(p.y),d=p.vx>=0?1:-1;if(hidden(X,Y,999))continue;
    g.fillStyle='rgba(20,20,40,.18)';if(!p.down)g.fillRect(X-3,Math.round(p.cy+55),7,1);
-   if(p.jet){g.fillStyle='#6a7080';g.fillRect(X-4,Y,9,2);g.fillRect(X-d*3,Y-2,2,2);g.fillRect(X-1,Y+2,3,1);g.fillStyle=p.c;g.fillRect(X-d*2,Y,2,1);g.fillStyle='#bfe8ff';g.fillRect(X+d*3,Y,1,1);if(!p.down){g.fillStyle='rgba(255,255,255,.5)';g.fillRect(X-d*9,Y,5,1)}}
+   if(p.sp){const F=(a,b_,w,h,c)=>{g.fillStyle=c;g.fillRect(X+(d>0?a:-a-w+1),Y+b_,w,h)},fl=Math.floor(t*24)%2;
+    if(p.sp==='roach'){F(-2,0,5,2,'#3a2818');F(-1,0,2,1,p.c);F(-2,fl?-2:2,4,1,'rgba(220,200,160,.7)')}
+    else if(p.sp==='lizard'){F(-1,0,4,1,'#4a7a3a');F(3,-1,2,1,'#5a9a4a');F(-3,0,2,1,'#3a6a2a');F(-1,fl?-2:1,3,1,p.c)}
+    else if(p.sp==='robot'){F(-2,0,5,1,'#2a2e38');F(-3,-1,1,1,'#5a6068');F(3,-1,1,1,'#5a6068');F(0,0,1,1,'#4fe8ff')}
+    else{F(-4,0,9,2,'#d8c8f0');F(-2,-2,5,2,'#b080ff');F(-4+Math.floor(t*10)%9,1,1,1,p.c)}}
+   else if(p.jet){g.fillStyle='#6a7080';g.fillRect(X-4,Y,9,2);g.fillRect(X-d*3,Y-2,2,2);g.fillRect(X-1,Y+2,3,1);g.fillStyle=p.c;g.fillRect(X-d*2,Y,2,1);g.fillStyle='#bfe8ff';g.fillRect(X+d*3,Y,1,1);if(!p.down){g.fillStyle='rgba(255,255,255,.5)';g.fillRect(X-d*9,Y,5,1)}}
    else{g.fillStyle='#8a6a40';g.fillRect(X-3,Y,7,2);g.fillStyle=p.c;g.fillRect(X-1,Y-2,3,1);g.fillRect(X-1,Y+2,3,1);g.fillStyle='#d8d0c0';g.fillRect(X+d*4,Y-1+(Math.floor(t*30)%2)*2,1,2)}}}
  for(const f of wfx){const q=Math.max(0,f.L/f.l);if(f.L<0)continue;
   if(f.k==='arc'){const [x,y]=arcPos(f,q);if(f.kind==='arw'){const [x2,y2]=arcPos(f,Math.max(0,q-.06));g.fillStyle='#4a3a2a';g.fillRect(Math.round(x),Math.round(y),1,1);g.fillRect(Math.round((x+x2)/2),Math.round((y+y2)/2),1,1)}else{g.fillStyle='#2a2626';g.fillRect(Math.round(x)-1,Math.round(y)-1,2,2)}
@@ -2573,22 +2632,31 @@ function netLive(dt){
  if(!liveMode){vehs=[];flights=[];return}
  if((netT-=dt)<=0){netT=3;const want=new Map();for(const k in roads){const g=rgOf(k),p=roads[k];if(g<3||p.length<5)continue;want.set(k,g)}
   vehs=vehs.filter(v=>want.has(v.k));for(const [k,g] of want){const n=vehs.filter(v=>v.k===k).length,need=g===4?4:1;if(n<need){const p=roads[k],ia=+k.split('-')[0],A=byId(ia);
-   vehs.push({k,p,pi:Math.random()*(p.length-1),dir:Math.random()<.5?1:-1,tr:g===3||(g===4&&n===0),c:pick(['#c8443a','#3a7ac8','#e8b040','#e8e8ec','#4aa86a','#2a2a30']),E:A?tE(A):S.E})}}
+   vehs.push({k,p,pi:Math.random()*(p.length-1),dir:Math.random()<.5?1:-1,tr:g===3||(g===4&&n===0),c:pick(['#c8443a','#3a7ac8','#e8b040','#e8e8ec','#4aa86a','#2a2a30']),E:A?tE(A):S.E,sp:A?tribeOf(A).sp:0})}}
   const air=live().filter(s=>tE(s)>=7&&s.pop>ZT.mid).sort((a,b)=>b.pop-a.pop).slice(0,8);
-  if(air.length>=2&&flights.length<Math.min(5,air.length)&&Math.random()<.5){const a=pick(air),o=pick(air.filter(x=>x!==a&&Math.hypot(x.x-a.x,x.y-a.y)>18));if(o){const [x0,y0]=proj(a.x,a.y,E(c0of(a))),[x1,y1]=proj(o.x,o.y,E(c0of(o)));flights.push({x0,y0,x1,y1,L:0,l:Math.hypot(x1-x0,y1-y0)/45,E:tE(a)})}}}
+  if(air.length>=2&&flights.length<Math.min(5,air.length)&&Math.random()<.5){const a=pick(air),o=pick(air.filter(x=>x!==a&&Math.hypot(x.x-a.x,x.y-a.y)>18));if(o){const [x0,y0]=proj(a.x,a.y,E(c0of(a))),[x1,y1]=proj(o.x,o.y,E(c0of(o)));flights.push({x0,y0,x1,y1,L:0,l:Math.hypot(x1-x0,y1-y0)/45,E:tE(a),sp:tribeOf(a).sp})}}}
  for(const v of vehs){const sp=v.tr?(v.E>=8?6:3.2):2.2;v.pi+=v.dir*sp*dt;if(v.pi>=v.p.length-1){v.pi=v.p.length-1;v.dir=-1}if(v.pi<=0){v.pi=0;v.dir=1}}
  flights=flights.filter(f=>(f.L+=dt)<f.l);
 }
 function vehPos(v,pi){pi=clamp(pi,0,v.p.length-1);const k=Math.floor(pi),f=pi-k,a=v.p[k],b=v.p[Math.min(v.p.length-1,k+1)],x=(a%M)*(1-f)+(b%M)*f,y=((a/M)|0)*(1-f)+((b/M)|0)*f,e=E(a)*(1-f)+E(b)*f;return[proj(x,y,e),x+y]}
+function spVeh(g,v,t){const segs=v.tr?3:1;
+ for(let c=segs-1;c>=0;c--){const [[sx,sy]]=vehPos(v,v.pi-v.dir*c*.55),x=Math.round(sx),y=Math.round(sy)-2,F=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(x+a,y+b,w,h)};
+  if(v.sp==='roach'){F(-2,0,4,2,'#3a2818');F(-1,-1,2,1,c?'#5a3a22':'#ffb050');if(Math.floor(t*10+c)%2)F(-2,2,1,1,'#1a100a');else F(1,2,1,1,'#1a100a')}
+  else if(v.sp==='lizard'){F(-2,-1,4,2,'#4a7a3a');F(v.dir>0?2:-3,-2,1,2,'#5a9a4a');F(-1,-3,1,2,c?'#a88a60':'#8a5a3a');if(Math.floor(t*6)%2)F(-2,1,1,1,'#2a4a20');else F(1,1,1,1,'#2a4a20')}
+  else if(v.sp==='robot'){const hov=Math.round(Math.sin(t*4+c)*.6);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x-1,y+2,3,1);if(v.tr){F(-2,-2+hov,5,3,'#e8ecf2');F(-2,-1+hov,5,1,'#4fe8ff')}else{F(-1,-3+hov,3,2,'#5a6068');F(0,-3+hov,1,1,'#4fe8ff')}}
+  else{const b=Math.round(Math.sin(t*3+c*2)*1.5);g.globalAlpha=.35;F(-2,-3+b,5,4,'#b080ff');g.globalAlpha=1;F(-1,-2+b,3,2,'#e0c8ff');F(0,-2+b,1,1,'#ffffff')}}}
 function drawNet(g,t,dt){
  if(!liveMode)return;
  if(S.E>=2&&S.sea){g.fillStyle='rgba(235,245,255,.32)';for(const k of S.sea){const p=seaRoute(k);if(!p)continue;const off=Math.floor(t*2)%4;for(let q=off;q<p.length;q+=4){const i=p[q],[x,y]=proj(i%M,(i/M)|0,0);g.fillRect(Math.round(x),Math.round(y),2,1)}}}
  for(const v of vehs){const [[sx,sy],key]=vehPos(v,v.pi),X=Math.round(sx),Y=Math.round(sy);if(hidden(X,Y-3,key))continue;
+  if(v.sp){spVeh(g,v,t);continue}
   if(v.tr){for(let c=2;c>=0;c--){const [[cx_,cy_]]=vehPos(v,v.pi-v.dir*c*.55),x=Math.round(cx_),y=Math.round(cy_)-2;
     if(v.E>=8){g.fillStyle='#f2f4f8';g.fillRect(x-2,y-2,5,3);g.fillStyle='#3a7ac8';g.fillRect(x-2,y-1,5,1)}else if(c===0){g.fillStyle='#2a2a30';g.fillRect(x-2,y-3,5,4);g.fillStyle='#c8443a';g.fillRect(x-2,y,5,1);if(v.E<7&&Math.random()<dt*6)parts.push({x,y:y-4,vx:rnd(.3,.9),vy:-rnd(1,2),l:rnd(2,3.5),c:'smoke'})}else{g.fillStyle=c===1?'#7a3a30':'#6a5a40';g.fillRect(x-2,y-2,5,3);g.fillStyle='#e8d8a0';g.fillRect(x-1,y-2,1,1);g.fillRect(x+1,y-2,1,1)}}}
   else{g.fillStyle=v.c;g.fillRect(X-1,Y-2,3,2);g.fillStyle='#bfe8ff';g.fillRect(X,Y-2,1,1);if(light()<.5){g.fillStyle='#fff6c0';g.fillRect(X+v.dir,Y-1,1,1)}}}
  for(const f of flights){const q=f.L/f.l,x=f.x0+(f.x1-f.x0)*q,y=f.y0+(f.y1-f.y0)*q-80-Math.sin(Math.PI*q)*30,d=f.x1>=f.x0?1:-1,X=Math.round(x),Y=Math.round(y);
   g.fillStyle='rgba(255,255,255,.35)';const tl=Math.min(60,q*f.l*45),dl=Math.hypot(f.x1-f.x0,f.y1-f.y0)||1,ux=(f.x1-f.x0)/dl,uy=(f.y1-f.y0)/dl;for(let k=4;k<tl;k+=2)g.fillRect(Math.round(X-ux*k),Math.round(Y-uy*k),1,1);
+  if(f.sp==='alien'){g.fillStyle='#d8c8f0';g.fillRect(X-4,Y,9,2);g.fillStyle='#b080ff';g.fillRect(X-2,Y-2,5,2);g.fillStyle=Math.floor(t*6)%2?'#f0d8ff':'#ff80d0';g.fillRect(X-4+Math.floor(t*8)%9,Y+1,1,1);continue}
+  if(f.sp==='robot'){g.fillStyle='#2a2e38';g.fillRect(X-3,Y,7,1);g.fillRect(X-1,Y-1,3,3);g.fillStyle='#4fe8ff';g.fillRect(X,Y,1,1);continue}
   g.fillStyle='#e8ecf2';g.fillRect(X-3,Y,7,2);g.fillRect(X-1,Y-2,2,6);g.fillStyle='#3a7ac8';g.fillRect(X+d*3,Y,1,1);if(light()<.5){g.fillStyle=Math.floor(t*3)%2?'#ff4040':'#40ff60';g.fillRect(X,Y-2,1,1)}}
 }
 /* from far away: the network as a map, and small signs where things are happening */
@@ -2833,7 +2901,7 @@ function start(data){
  catchUp((Date.now()-S.saved)/1000);
  window.claude?.hot?.snapshot?.(()=>pack());
  drawStatic();ui();renderLog();
- window.__ta={spr:(cul,e,v,z,f)=>{const s=f?spFac(cul,e,v):spHome(cul,e,v,z);return s&&s.c.toDataURL()},roads:()=>roads,rgOf:k=>rgOf(k),net:()=>{const c=[0,0,0,0,0];for(const k in roads)c[rgOf(k)]++;return c.join('/')+' ports'+S.b.filter(b=>b.k==='port'&&!b.ruin).length+' sea'+(S.sea||[]).length},dbg:()=>({on:dirOn(),hold:dirHold,next:dirNext,ev:evQ.length,fly:!!flyT,li:lastIn,now:performance.now(),cls:document.body.className}),idle:()=>{lastIn=-1e9},battles:()=>battles,war:(e,sea)=>{const L=live();let best=null,bd=1e9;for(const a of L)for(const o of L){if(a.t===o.t)continue;const sm=comp[a.y*M+a.x]===comp[o.y*M+o.x];if(sea?sm:!sm)continue;const d=Math.hypot(a.x-o.x,a.y-o.y);if(d>6&&d<bd){bd=d;best=[a,o]}}if(!best)return null;const [a,o]=best;S.tribes[a.t].E=e;S.tribes[o.t].E=e;S.wars=[];battles=[];startWar(a,o,"border");S.wars[0].y1=S.year+50;return [a.x,a.y,o.x,o.y]},speed:v=>{speed=v},fol:t=>{S.fol=t;logN=-1},saga:()=>sagaHTML(),nat:()=>({info:live().slice(0,4).map(townInfo),rel:S.rel,bord:BORD,lab:NLAB,wars:S.wars,tribes:S.tribes.map((t,i)=>({i,n:t.name,E:t.E,cap:t.capId,towns:live().filter(s=>s.t===i).length}))}),showN:v=>{showN=v;bDirty=true;oDirty=true},noOcc:v=>{NOOCC=v},plague:()=>{S.plagueY=-9999;const L=live();for(let k=0;k<2000&&!S.plague;k++)plagueStart(L);return S.plague&&S.plague.n},burnTown:s=>burnTown(s||live()[0],40),serpent:()=>{S.serp=null;serpent();return S.serp},serpR:()=>serpR&&{ph:serpR.ph,x:serpR.x,y:serpR.y,prey:!!serpR.prey},peakAt:()=>{let b=null;for(const q of scen||[])if(q[1]==='peak'&&(!b||q[3]>b[3]))b=q;return b?[b[2]%M,(b[2]/M)|0]:null},fallAt:()=>falls.length?[falls[0][0],falls[0][1]]:null,scenAt:k=>{const q=(scen||[]).find(q=>q[1]===k);return q?[q[2]%M,(q[2]/M)|0]:null},megaYear:k=>megaYear(live(),k),get megas(){return S.megas},get ring(){return S.ring},setRing:v=>{S.ring={y0:S.year,st:v}},startIsland,startSplit:()=>startSplit(live()),get tect(){return S.tect},newHurricane,startFire,get fire(){return fire},get bergs(){return bergs},get spx(){return spx},spxAdd,tectYear:()=>tectYear(live()),get wx(){return wx},get WTYPE(){return WTYPE},fresh:()=>{fresh();tDirty=true;oDirty=true;drawStatic()},wxSet:k=>{wx.day=Math.floor(RT/DAYLEN);wxRoll(k)},startTrial:k=>startTrial(live(),k),winTrial:()=>winTrial(live(),'Won','test'),loseTrial:()=>loseTrial(live(),'Lost','test'),ascend:()=>ascend(live()),rebirth,startWar,get troops(){return troops},get gooL(){return gooL},get cl(){return clInit()},setSea:l=>setSea(l,live()),get fauna(){return fauna},faunaBalance,giants,doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
+ window.__ta={clouds:()=>clouds,spr:(cul,e,v,z,f)=>{const s=f?spFac(cul,e,v):spHome(cul,e,v,z);return s&&s.c.toDataURL()},roads:()=>roads,rgOf:k=>rgOf(k),net:()=>{const c=[0,0,0,0,0];for(const k in roads)c[rgOf(k)]++;return c.join('/')+' ports'+S.b.filter(b=>b.k==='port'&&!b.ruin).length+' sea'+(S.sea||[]).length},dbg:()=>({on:dirOn(),hold:dirHold,next:dirNext,ev:evQ.length,fly:!!flyT,li:lastIn,now:performance.now(),cls:document.body.className}),idle:()=>{lastIn=-1e9},battles:()=>battles,war:(e,sea,sa,so)=>{const L=live();let best=null,bd=1e9;for(const a of L)for(const o of L){if(a.t===o.t)continue;const sm=comp[a.y*M+a.x]===comp[o.y*M+o.x];if(sea?sm:!sm)continue;const d=Math.hypot(a.x-o.x,a.y-o.y);if(d>6&&d<bd){bd=d;best=[a,o]}}if(!best)return null;const [a,o]=best;S.tribes[a.t].E=e;S.tribes[o.t].E=e;if(sa){S.tribes[a.t].sp=sa;S.tribes[a.t].cul=sa}if(so){S.tribes[o.t].sp=so;S.tribes[o.t].cul=so}S.wars=[];battles=[];startWar(a,o,"border");S.wars[0].y1=S.year+50;return [a.x,a.y,o.x,o.y]},speed:v=>{speed=v},fol:t=>{S.fol=t;logN=-1},saga:()=>sagaHTML(),nat:()=>({info:live().slice(0,4).map(townInfo),rel:S.rel,bord:BORD,lab:NLAB,wars:S.wars,tribes:S.tribes.map((t,i)=>({i,n:t.name,E:t.E,cap:t.capId,towns:live().filter(s=>s.t===i).length}))}),showN:v=>{showN=v;bDirty=true;oDirty=true},noOcc:v=>{NOOCC=v},plague:()=>{S.plagueY=-9999;const L=live();for(let k=0;k<2000&&!S.plague;k++)plagueStart(L);return S.plague&&S.plague.n},burnTown:s=>burnTown(s||live()[0],40),serpent:()=>{S.serp=null;serpent();return S.serp},serpR:()=>serpR&&{ph:serpR.ph,x:serpR.x,y:serpR.y,prey:!!serpR.prey},peakAt:()=>{let b=null;for(const q of scen||[])if(q[1]==='peak'&&(!b||q[3]>b[3]))b=q;return b?[b[2]%M,(b[2]/M)|0]:null},fallAt:()=>falls.length?[falls[0][0],falls[0][1]]:null,scenAt:k=>{const q=(scen||[]).find(q=>q[1]===k);return q?[q[2]%M,(q[2]/M)|0]:null},megaYear:k=>megaYear(live(),k),get megas(){return S.megas},get ring(){return S.ring},setRing:v=>{S.ring={y0:S.year,st:v}},startIsland,startSplit:()=>startSplit(live()),get tect(){return S.tect},newHurricane,startFire,get fire(){return fire},get bergs(){return bergs},get spx(){return spx},spxAdd,tectYear:()=>tectYear(live()),get wx(){return wx},get WTYPE(){return WTYPE},fresh:()=>{fresh();tDirty=true;oDirty=true;drawStatic()},wxSet:k=>{wx.day=Math.floor(RT/DAYLEN);wxRoll(k)},startTrial:k=>startTrial(live(),k),winTrial:()=>winTrial(live(),'Won','test'),loseTrial:()=>loseTrial(live(),'Lost','test'),ascend:()=>ascend(live()),rebirth,startWar,get troops(){return troops},get gooL(){return gooL},get cl(){return clInit()},setSea:l=>setSea(l,live()),get fauna(){return fauna},faunaBalance,giants,doNudge,townAt,nudgeTick,fateOptions:()=>fateOptions(live()),meteor:()=>meteor(live()),volcano:()=>volcano(live()),flood:()=>flood(live()),serpent,machines:()=>machines(live()),exodus:()=>exodus(live()),iceAge,nukeWar:()=>nukeWar(live()),startBabel:()=>startBabel(live()),startPortal:()=>startPortal(live()),spawnMutants,get fall(){return fall},startFest,set RT(v){RT=v},get fests(){return fests},get fparts(){return fparts},get S(){return S},yearStep,drawStatic,get agents(){return agents},view,collapse};
  requestAnimationFrame(t=>{last=t;frame(t)});
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
