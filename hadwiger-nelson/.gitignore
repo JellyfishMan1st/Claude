@@ -1,0 +1,4 @@
+data/P_*.json
+data/directions.npy
+logs/
+__pycache__/

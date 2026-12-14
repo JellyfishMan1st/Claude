@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colouring the plane</title>
+<meta name="claude:search" content="An interactive explainer of the Hadwiger-Nelson problem, also called the chromatic number of the plane: how many colours you need so that points exactly 1 apart always differ. Drag a unit-length stick over a seven-colour hexagon tiling, try to three-colour the Moser spindle, and watch a five-chromatic unit-distance graph grow from two heptagrams. Colourful canvases on white and deep ink bands.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1317);--ink:light-dark(#14181c,#eef1f4);--soft:light-dark(#5b636b,#a4adb6);--line:light-dark(#d9dde1,#2a3138);--deep:#0c1116;--deepink:#eef1f4;--red:#e0262f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(40px,6vw,64px)}
+h2{font-size:clamp(30px,4vw,44px)}
+p{margin:0 0 1em;max-width:66ch}
+.band{padding-block:clamp(28px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(20px,4vw,56px);align-items:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:820px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+.lead{font-size:clamp(18px,2vw,21px)}
+.big{font-family:Fraunces,Georgia,serif;font-size:clamp(56px,9vw,104px);line-height:1;margin:0 0 .1em;letter-spacing:-.02em}
+canvas{display:block;width:100%;border-radius:14px;touch-action:none}
+#hex{aspect-ratio:4/3;cursor:grab;background:var(--bg)}
+#grow{aspect-ratio:1/1;max-height:78vh;margin-inline:auto}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:14px 0 6px}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.deep button[aria-pressed=true]{background:var(--deepink);color:var(--deep);border-color:var(--deepink)}
+button:focus-visible,input:focus-visible{outline:3px solid #3d7dd8;outline-offset:2px}
+label{font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=range]{width:min(280px,60vw);height:44px;accent-color:var(--ink)}
+.deep input[type=range]{accent-color:var(--deepink)}
+.read{font-variant-numeric:tabular-nums;color:var(--soft)}
+.note{color:var(--soft);font-size:15px}
+.deep{background:var(--deep);color:var(--deepink);--soft:#a4adb6;--ink:#eef1f4;--bg:#0c1116}
+.stat{font-family:Fraunces,Georgia,serif;font-size:clamp(21px,2.4vw,26px);line-height:1.2;margin:10px 0 4px}
+.verdict{font-weight:600;font-size:18px;min-height:1.6em}
+.verdict b{color:#ff6b6b}
+svg text{font:600 15px Inter,system-ui,sans-serif}
+#moser{width:100%;max-width:520px;display:block;margin-inline:auto}
+#moser circle{cursor:pointer}
+.bars{display:grid;gap:10px;margin-top:18px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:12px;align-items:center}
+.bar span{font-size:15px;color:var(--soft);line-height:1.3}
+.bar div{height:34px;border-radius:6px;display:flex;align-items:center;padding-left:10px;font-weight:600;font-variant-numeric:tabular-nums;color:#14181c;white-space:nowrap}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:clamp(20px,3vw,40px);margin-top:10px}
+.facts h3{font-family:Fraunces,Georgia,serif;font-size:24px;line-height:1.15;margin:0 0 .4em}
+.facts p{font-size:16px}
+footer p{font-size:15px;color:var(--soft);max-width:none}
+footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>Colouring the plane</h1>
+   <p class="lead">Paint every point of an endless flat sheet so that any two points exactly 1 apart get different colours. What is the fewest colours that can do it?</p>
+   <p>People have asked since 1950. The answer is 5, 6 or 7. Nobody knows which.</p>
+   <p>Seven always works. The stick on the right is exactly 1 long. Drag it, or grab an end to swing it. Its two ends never land on the same colour.</p>
+  </div>
+  <div>
+   <canvas id="hex" aria-label="A seven-colour hexagon tiling with a draggable stick of length 1"></canvas>
+   <div class="controls">
+    <label for="hs">Hexagon width <input id="hs" type="range" min="0.6" max="1.2" step="0.01" value="0.9"><span id="hsv" class="read">0.90</span></label>
+    <button id="throw" type="button">Throw 2,000 sticks</button>
+   </div>
+   <p id="hexmsg" class="note">Each hexagon is less than 1 across, so no stick fits inside one. Hexagons of the same colour sit more than 1 apart. That works for widths from 0.76 to 1. Push the slider outside that range and throw some sticks.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="border-top:1px solid var(--line)">
+ <div class="wrap two">
+  <div>
+   <h2>Three colours are never enough</h2>
+   <p>This shape, the Moser spindle (1961), is 7 points where every line is exactly 1 long. Tap the points to colour them with three colours and try to avoid any line with matching ends.</p>
+   <p>You can't, and the reason is short. Each triangle needs all three colours. So in each diamond the far tip must copy the colour of the bottom point. Both tips copy it, but the tips are exactly 1 apart.</p>
+   <p>Any finite set of points like this gives a lower bound. Nobody could beat 4 until 2018.</p>
+   <div class="controls">
+    <button id="four" type="button" aria-pressed="false">Allow a 4th colour</button>
+    <button id="clearm" type="button">Clear</button>
+   </div>
+   <p id="mmsg" class="verdict"></p>
+  </div>
+  <svg id="moser" viewBox="-170 -62 340 322" role="img" aria-label="The Moser spindle: two diamonds of triangles joined at their tips"></svg>
+ </div>
+</section>
+
+<section class="band deep">
+ <div class="wrap two">
+  <div>
+   <h2>Four colours aren't enough either</h2>
+   <p>In 2018 Aubrey de Grey, a biologist doing maths as a hobby, found 1,581 points that cannot be 4-coloured. That moved the floor to 5.</p>
+   <p>This is the newest way to build such a set (Heule and Przybocki, November 2026), rebuilt from scratch for this page. Start with two seven-pointed stars. At each step, add every new point that sits exactly 1 away from as many existing points as possible.</p>
+   <div class="controls">
+    <label for="ts">Step <input id="ts" type="range" min="0" max="27" step="1" value="17"></label>
+    <button id="play" type="button">Grow</button>
+   </div>
+   <div class="controls">
+    <button id="mstep" type="button" aria-pressed="false">Colour by step</button>
+    <button id="mfour" type="button" aria-pressed="true">Try 4 colours</button>
+   </div>
+   <p class="stat" id="gstat"></p>
+   <p class="verdict" id="gverdict"></p>
+   <p class="note" id="gnote"></p>
+  </div>
+  <canvas id="grow" aria-label="A sevenfold symmetric unit-distance graph growing step by step"></canvas>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2>Exact, with no rounding</h2>
+   <p>Every point here is a sum of 42nd roots of unity (points evenly spaced around a circle), divided by 7. A whole-number calculation then says exactly whether two points are 1 apart, with no rounding error.</p>
+   <p>The same fact explains the sevenfold symmetry and why the Moser spindle can't appear anywhere in these pictures. Its shape needs the square root of −11, which these numbers can't make.</p>
+   <p>Checking that no 4-colouring exists is a job for a SAT solver, a program that rules out every possible colouring without listing them one by one. For step 17 that takes a few minutes on a laptop.</p>
+  </div>
+  <div>
+   <p class="big">806</p>
+   <p>points at step 17, the first step that needs 5 colours. With every point except the centre coloured, the centre's seven neighbours always use all four colours.</p>
+   <p class="big">7,973</p>
+   <p>pairs exactly 1 apart by step 27, all confirmed with whole-number arithmetic.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="border-top:1px solid var(--line)">
+ <div class="wrap">
+  <h2>The race to the smallest example</h2>
+  <p>A proof is better when it's smaller. Fewer points are easier to check and say more about why 4 colours fail. The record stood at 509 for six years, then collapsed in the last month.</p>
+  <div class="bars" id="bars"></div>
+  <p class="note" style="margin-top:12px">Smallest known sets of points needing 5 colours. Sources: MathWorld and the papers listed below.</p>
+ </div>
+</section>
+
+<section class="band deep">
+ <div class="wrap">
+  <h2>Six or seven, and a strange twist</h2>
+  <div class="facts">
+   <div><h3>A claimed proof that 5 fails</h3><p>In October 2026 an AI model at OpenAI produced a proof that 5 colours never work. It hasn't been peer reviewed yet. If it holds, some finite set of points needs 6 colours, but the proof doesn't build one and nobody has found one.</p></div>
+   <div><h3>Tidy colourings need all 7</h3><p>If each colour is made of polygon-shaped regions, you need 7 (Sokolov and Voronov, 2025). Blur the rule slightly, banning matches at any distance close to 1, and you need exactly 7 (Voronov). So if the true answer is 6, the best colouring is too wild to draw.</p></div>
+   <div><h3>The answer may depend on your axioms</h3><p>Going from "every finite set can be coloured" to "the whole plane can be coloured" uses the axiom of choice (de Bruijn and Erdős, 1951). If colour regions must have a well-defined area, Falconer showed in 1981 that 5 are needed, decades before de Grey. Shelah and Soifer showed that for closely related problems, the number of colours really does change with the axioms you accept.</p></div>
+   <div><h3>Current best guess: 6</h3><p>James Davies, who proved a related result in four or more dimensions in October 2026, conjectures the answer is 6. Finding a concrete set of points that needs 6 colours is now one of the most wanted objects in the subject.</p></div>
+  </div>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">
+  <p>Sources: <a href="https://arxiv.org/abs/2611.28518">Heule and Przybocki, 2026</a> · <a href="https://mathworld.wolfram.com/Hadwiger-NelsonProblem.html">MathWorld, Hadwiger-Nelson problem</a> · <a href="https://arxiv.org/abs/2610.12301">Davies, 2026</a> · <a href="https://arxiv.org/abs/2502.01958">Sokolov and Voronov, 2025</a> · <a href="https://arxiv.org/abs/2304.10163">Voronov, forbidden interval</a> · <a href="https://www.quantamagazine.org/decades-old-graph-problem-yields-to-amateur-mathematician-20180417/">Quanta on de Grey, 2018</a>. The growing graph was rebuilt with exact arithmetic and matches the paper's table at every step. Its 4-colourings were found with the CaDiCaL SAT solver.</p>
+ </div>
+</footer>
+
+<script>
+{
+const D = __DATA__;
+const PAL7 = ['#f4c430','#f08a4b','#e8577e','#8e6cc7','#3d7dd8','#2a9d8f','#6bbf59'];
+const PAL4 = ['#f4c430','#3d7dd8','#e8577e','#2a9d8f'];
+const RED = '#e0262f';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css = (el, p) => getComputedStyle(el).getPropertyValue(p).trim();
+const fmt = n => n.toLocaleString('en-GB');
+
+/* ---------- 1. Hexagon tiling with a unit stick ---------- */
+const hx = document.getElementById('hex');
+const hc = hx.getContext('2d');
+const hs = document.getElementById('hs');
+const hsv = document.getElementById('hsv');
+const hexmsg = document.getElementById('hexmsg');
+const R3 = Math.sqrt(3);
+let HW = 0, HH = 0, U = 100;
+let stick = {x: 0.15, y: 0.1, a: 0.5};
+const HEXMSG = hexmsg.textContent;
+let sticks = [];
+const side = () => +hs.value / 2;
+
+function cellOf(x, y, s) {
+  const q = (R3 / 3 * x - y / 3) / s, r = (2 / 3 * y) / s;
+  let X = q, Z = r, Y = -X - Z;
+  let rx = Math.round(X), ry = Math.round(Y), rz = Math.round(Z);
+  const dx = Math.abs(rx - X), dy = Math.abs(ry - Y), dz = Math.abs(rz - Z);
+  if (dx > dy && dx > dz) rx = -ry - rz; else if (dy <= dz) rz = -rx - ry;
+  return [rx, rz];
+}
+const colOf = (x, y, s) => { const [q, r] = cellOf(x, y, s); return ((q + 3 * r) % 7 + 7) % 7; };
+const ends = st => [[st.x - Math.cos(st.a) / 2, st.y - Math.sin(st.a) / 2], [st.x + Math.cos(st.a) / 2, st.y + Math.sin(st.a) / 2]];
+const toPx = ([x, y]) => [HW / 2 + x * U, HH / 2 + y * U];
+const toW = (px, py) => [(px - HW / 2) / U, (py - HH / 2) / U];
+const clash = (st, s) => { const [a, b] = ends(st); return colOf(a[0], a[1], s) === colOf(b[0], b[1], s); };
+
+function drawHex() {
+  const s = side(), dpr = devicePixelRatio || 1;
+  hc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hc.fillStyle = css(document.body, 'background-color') || '#fff';
+  hc.fillRect(0, 0, HW, HH);
+  const ink = getComputedStyle(document.body).color;
+  const xr = HW / 2 / U + 2 * s, yr = HH / 2 / U + 2 * s;
+  const rmax = Math.ceil(yr / (1.5 * s)) + 1;
+  for (let r = -rmax; r <= rmax; r++) {
+    const qmax = Math.ceil(xr / (R3 * s)) + Math.abs(r) + 1;
+    for (let q = -qmax; q <= qmax; q++) {
+      const cx = R3 * s * (q + r / 2), cy = 1.5 * s * r;
+      if (Math.abs(cx) > xr || Math.abs(cy) > yr) continue;
+      hc.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = Math.PI / 6 + k * Math.PI / 3;
+        const [px, py] = toPx([cx + s * Math.cos(ang), cy + s * Math.sin(ang)]);
+        k ? hc.lineTo(px, py) : hc.moveTo(px, py);
+      }
+      hc.closePath();
+      hc.fillStyle = PAL7[((q + 3 * r) % 7 + 7) % 7];
+      hc.fill();
+    }
+  }
+  let bad = 0;
+  for (const st of sticks) {
+    const c = clash(st, s); if (c) bad++;
+    const [a, b] = ends(st).map(toPx);
+    hc.strokeStyle = c ? RED : 'rgba(20,24,28,.22)';
+    hc.lineWidth = c ? 3 : 1;
+    hc.beginPath(); hc.moveTo(a[0], a[1]); hc.lineTo(b[0], b[1]); hc.stroke();
+  }
+  const c = clash(stick, s);
+  const [a, b] = ends(stick);
+  const [pa, pb] = [toPx(a), toPx(b)];
+  hc.lineCap = 'round';
+  hc.strokeStyle = '#fff'; hc.lineWidth = 10;
+  hc.beginPath(); hc.moveTo(pa[0], pa[1]); hc.lineTo(pb[0], pb[1]); hc.stroke();
+  hc.strokeStyle = c ? RED : '#14181c'; hc.lineWidth = 5;
+  hc.beginPath(); hc.moveTo(pa[0], pa[1]); hc.lineTo(pb[0], pb[1]); hc.stroke();
+  for (const [p, w] of [[pa, a], [pb, b]]) {
+    hc.beginPath(); hc.arc(p[0], p[1], 13, 0, 7);
+    hc.fillStyle = PAL7[colOf(w[0], w[1], s)]; hc.fill();
+    hc.lineWidth = 4; hc.strokeStyle = c ? RED : '#14181c'; hc.stroke();
+  }
+  hsv.textContent = (+hs.value).toFixed(2);
+  const ok = +hs.value >= 0.756 && +hs.value <= 1;
+  if (sticks.length) {
+    hexmsg.textContent = bad
+      ? `${fmt(bad)} of ${fmt(sticks.length)} sticks land on matching colours (red). At width ${(+hs.value).toFixed(2)} the colouring fails.`
+      : `None of ${fmt(sticks.length)} sticks land on matching colours. Width ${(+hs.value).toFixed(2)} works.`;
+  } else if (c) {
+    hexmsg.textContent = 'Both ends on the same colour: at this width the colouring fails.';
+  } else if (!ok) {
+    hexmsg.textContent = 'This width is outside 0.76 to 1, so somewhere a stick will match. Throw some sticks to find spots.';
+  } else hexmsg.textContent = HEXMSG;
+}
+
+function sizeHex() {
+  const dpr = devicePixelRatio || 1;
+  HW = hx.clientWidth; HH = hx.clientHeight;
+  hx.width = Math.round(HW * dpr); hx.height = Math.round(HH * dpr);
+  U = Math.max(70, Math.min(170, HW / 4.2));
+  drawHex();
+}
+const hexRO = new ResizeObserver(sizeHex);
+hexRO.observe(hx);
+
+let drag = null;
+hx.addEventListener('pointerdown', e => {
+  const r = hx.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  const [a, b] = ends(stick).map(toPx);
+  const near = p => Math.hypot(p[0] - px, p[1] - py) < 26;
+  if (near(a)) drag = {mode: 'end', fixed: ends(stick)[1], sign: -1};
+  else if (near(b)) drag = {mode: 'end', fixed: ends(stick)[0], sign: 1};
+  else {
+    const [wx, wy] = toW(px, py);
+    drag = {mode: 'move', dx: stick.x - wx, dy: stick.y - wy};
+    if (Math.hypot(wx - stick.x, wy - stick.y) > 0.6) { drag.dx = 0; drag.dy = 0; stick.x = wx; stick.y = wy; }
+  }
+  hx.setPointerCapture(e.pointerId);
+  hx.style.cursor = 'grabbing';
+  drawHex();
+});
+hx.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const r = hx.getBoundingClientRect();
+  const [wx, wy] = toW(e.clientX - r.left, e.clientY - r.top);
+  if (drag.mode === 'move') { stick.x = wx + drag.dx; stick.y = wy + drag.dy; }
+  else {
+    const [fx, fy] = drag.fixed;
+    const ang = Math.atan2(wy - fy, wx - fx);
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    stick.x = fx + ux / 2; stick.y = fy + uy / 2;
+    stick.a = drag.sign > 0 ? ang : ang + Math.PI;
+  }
+  drawHex();
+});
+const endDrag = () => { drag = null; hx.style.cursor = 'grab'; };
+hx.addEventListener('pointerup', endDrag);
+hx.addEventListener('pointercancel', endDrag);
+hs.addEventListener('input', drawHex);
+document.getElementById('throw').addEventListener('click', () => {
+  const xr = HW / 2 / U, yr = HH / 2 / U;
+  sticks = Array.from({length: 2000}, () => ({x: (Math.random() * 2 - 1) * (xr - 0.5), y: (Math.random() * 2 - 1) * (yr - 0.5), a: Math.random() * Math.PI}));
+  drawHex();
+});
+
+/* ---------- 2. Moser spindle puzzle ---------- */
+const svg = document.getElementById('moser');
+const S = 150, d = 2 * Math.asin(1 / (2 * R3));
+const base = -Math.PI / 2;
+const MP = [[0, 0]];
+for (const phi of [base - d / 2, base + d / 2]) {
+  MP.push([Math.cos(phi - Math.PI / 6), Math.sin(phi - Math.PI / 6)]);
+  MP.push([Math.cos(phi + Math.PI / 6), Math.sin(phi + Math.PI / 6)]);
+  MP.push([R3 * Math.cos(phi), R3 * Math.sin(phi)]);
+}
+const ME = [[0,1],[0,2],[1,2],[1,3],[2,3],[0,4],[0,5],[4,5],[4,6],[5,6],[3,6]];
+const mpt = ([x, y]) => [x * S, 230 + y * S];
+let mcol = Array(7).fill(-1);
+let allowFour = false;
+const mmsg = document.getElementById('mmsg');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function drawMoser() {
+  const ink = getComputedStyle(document.body).color;
+  let bad = 0;
+  const lines = ME.map(([i, j]) => {
+    const c = mcol[i] >= 0 && mcol[i] === mcol[j]; if (c) bad++;
+    const [a, b] = [mpt(MP[i]), mpt(MP[j])];
+    return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c ? RED : ink}" stroke-width="${c ? 8 : 3}" stroke-linecap="round"/>`;
+  }).join('');
+  const dots = MP.map((p, i) => {
+    const [x, y] = mpt(p);
+    const fill = mcol[i] >= 0 ? PAL4[mcol[i]] : 'var(--bg)';
+    return `<circle data-i="${i}" cx="${x}" cy="${y}" r="20" fill="${fill}" stroke="${ink}" stroke-width="3" tabindex="0" role="button" aria-label="Point ${i + 1}"/>`;
+  }).join('');
+  svg.innerHTML = lines + dots;
+  const done = mcol.every(c => c >= 0);
+  if (bad) mmsg.innerHTML = `<b>${bad} clash${bad > 1 ? 'es' : ''}</b>: a red line joins two points of the same colour.`;
+  else if (done) mmsg.textContent = allowFour ? 'All 7 points coloured with no clash. Four colours are enough here.' : 'All coloured with no clash?';
+  else mmsg.textContent = allowFour ? 'Four colours: this one can be done.' : 'Tap a point to change its colour.';
+}
+function cycle(i) {
+  const k = allowFour ? 4 : 3;
+  mcol[i] = mcol[i] + 1 >= k ? -1 : mcol[i] + 1;
+  drawMoser();
+}
+svg.addEventListener('click', e => { const i = e.target.dataset?.i; if (i !== undefined) cycle(+i); });
+svg.addEventListener('keydown', e => { const i = e.target.dataset?.i; if (i !== undefined && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); cycle(+i); } });
+const fourBtn = document.getElementById('four');
+fourBtn.addEventListener('click', () => {
+  allowFour = !allowFour;
+  fourBtn.setAttribute('aria-pressed', allowFour);
+  if (!allowFour) mcol = mcol.map(c => (c === 3 ? -1 : c));
+  drawMoser();
+});
+document.getElementById('clearm').addEventListener('click', () => { mcol = Array(7).fill(-1); drawMoser(); });
+drawMoser();
+
+/* ---------- 3. The growing heptagram graph ---------- */
+const N = D.t.length, M = D.e.length / 2;
+const X = new Float64Array(N), Y = new Float64Array(N);
+for (let i = 0; i < N; i++) { X[i] = D.xy[2 * i] / 1e4; Y[i] = -D.xy[2 * i + 1] / 1e4; }
+const et = new Int8Array(M);
+for (let k = 0; k < M; k++) et[k] = Math.max(D.t[D.e[2 * k]], D.t[D.e[2 * k + 1]]);
+const nAt = [], mAt = [];
+for (let s = 0; s <= 27; s++) { nAt[s] = 0; mAt[s] = 0; }
+for (let i = 0; i < N; i++) for (let s = D.t[i]; s <= 27; s++) nAt[s]++;
+for (let k = 0; k < M; k++) for (let s = et[k]; s <= 27; s++) mAt[s]++;
+const centreN = new Set();
+for (let k = 0; k < M; k++) {
+  const a = D.e[2 * k], b = D.e[2 * k + 1];
+  if (a === D.centre) centreN.add(b); else if (b === D.centre) centreN.add(a);
+}
+const gc = document.getElementById('grow');
+const g2 = gc.getContext('2d');
+const ts = document.getElementById('ts');
+const gstat = document.getElementById('gstat');
+const gverdict = document.getElementById('gverdict');
+const gnote = document.getElementById('gnote');
+let mode = 'four', GW = 0;
+const stepCol = t => `hsl(${(48 + t * 11) % 360} 85% 60%)`;
+
+function drawGrow() {
+  const t = +ts.value, dpr = devicePixelRatio || 1;
+  g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g2.fillStyle = '#0c1116'; g2.fillRect(0, 0, GW, GW);
+  const sc = GW / 2 / 2.62, cx = GW / 2;
+  const P = i => [cx + X[i] * sc, cx + Y[i] * sc];
+  const late = t >= 17;
+  g2.lineWidth = 0.6;
+  g2.strokeStyle = 'rgba(238,241,244,.12)';
+  g2.beginPath();
+  for (let k = 0; k < M; k++) {
+    if (et[k] > t) continue;
+    const [ax, ay] = P(D.e[2 * k]), [bx, by] = P(D.e[2 * k + 1]);
+    g2.moveTo(ax, ay); g2.lineTo(bx, by);
+  }
+  g2.stroke();
+  const showCentre = mode === 'four' && late && D.t[D.centre] <= t;
+  if (showCentre) {
+    g2.strokeStyle = '#ffffff'; g2.lineWidth = 2.5;
+    g2.beginPath();
+    for (const j of centreN) { const [a, b] = P(D.centre), [c, d2] = P(j); g2.moveTo(a, b); g2.lineTo(c, d2); }
+    g2.stroke();
+  }
+  const r = Math.max(2.4, GW / 170);
+  for (let i = 0; i < N; i++) {
+    if (D.t[i] > t) continue;
+    const [x, y] = P(i);
+    let fill;
+    if (mode === 'step') fill = stepCol(D.t[i]);
+    else if (i === D.centre) fill = late ? '#0c1116' : PAL4[D.c16[i]];
+    else fill = PAL4[late ? D.c27[i] : D.c16[i]];
+    const big = (mode === 'step' && D.t[i] === t) || (showCentre && (centreN.has(i) || i === D.centre));
+    g2.beginPath(); g2.arc(x, y, big ? r * 2.2 : r, 0, 7);
+    g2.fillStyle = fill; g2.fill();
+    if (big) { g2.lineWidth = 2; g2.strokeStyle = '#ffffff'; g2.stroke(); }
+  }
+  gstat.textContent = `Step ${t}: ${fmt(nAt[t])} points, ${fmt(mAt[t])} pairs exactly 1 apart`;
+  if (!late) {
+    gverdict.textContent = '4 colours still work.';
+    gnote.textContent = mode === 'four' ? 'One valid 4-colouring is shown: no line joins two points of the same colour.' : 'Points are coloured by the step that added them; the newest are enlarged.';
+  } else {
+    gverdict.innerHTML = '<b>Needs 5 colours.</b>';
+    gnote.textContent = mode === 'four'
+      ? 'Everything except the centre is 4-coloured here. The centre’s seven neighbours (ringed) already use all four colours, so the centre has nothing left. A SAT solver shows this happens for every 4-colouring.'
+      : 'Points are coloured by the step that added them; the newest are enlarged.';
+  }
+}
+function sizeGrow() {
+  const dpr = devicePixelRatio || 1;
+  GW = gc.clientWidth;
+  gc.width = Math.round(GW * dpr); gc.height = Math.round(GW * dpr);
+  drawGrow();
+}
+const growRO = new ResizeObserver(sizeGrow);
+growRO.observe(gc);
+ts.addEventListener('input', drawGrow);
+const setMode = m => {
+  mode = m;
+  document.getElementById('mstep').setAttribute('aria-pressed', m === 'step');
+  document.getElementById('mfour').setAttribute('aria-pressed', m === 'four');
+  drawGrow();
+};
+document.getElementById('mstep').addEventListener('click', () => setMode('step'));
+document.getElementById('mfour').addEventListener('click', () => setMode('four'));
+let timer = null;
+document.getElementById('play').addEventListener('click', () => {
+  if (timer) { clearInterval(timer); timer = null; }
+  if (reduce) { ts.value = 27; drawGrow(); return; }
+  ts.value = 0; drawGrow();
+  timer = setInterval(() => {
+    if (+ts.value >= 27) { clearInterval(timer); timer = null; return; }
+    ts.value = +ts.value + 1; drawGrow();
+  }, 450);
+});
+
+/* ---------- 4. Record bars ---------- */
+const REC = [
+  [1581, 'de Grey', 'April 2018'],
+  [553, 'Heule', 'May 2018'],
+  [509, 'Parts', '2020'],
+  [449, 'Heule and Przybocki', '21 Nov 2026'],
+  [448, 'Pegg and Silva Filho', '27 Nov 2026'],
+  [440, 'deNeve', '27 Nov 2026'],
+];
+document.getElementById('bars').innerHTML = REC.map(([n, who, when], i) =>
+  `<div class="bar"><span>${esc(who)}<br>${esc(when)}</span><div style="width:${(n / 1581 * 100).toFixed(1)}%;background:${PAL7[i % 7]}">${fmt(n)}</div></div>`).join('');
+
+const themeMO = new MutationObserver(() => { drawHex(); drawMoser(); drawGrow(); });
+themeMO.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawHex(); drawMoser(); });
+}
+</script>
+</body>
+</html>
