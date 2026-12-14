@@ -123,7 +123,7 @@ body.bare #zoom{display:none}
 <button id="t-forest" data-tool="forest" aria-pressed="false">Plant forest</button>
 <button id="rain">Send rain</button>
 </div>
-<div class="row"><button id="newb">New world</button><button id="desk" hidden>Install as app</button><button id="wall" hidden>Wallpaper mode</button><button id="ssb" title="Fullscreen, no controls, the camera wanders to whatever is happening (S)">Screensaver</button><button id="alrt" hidden>Alerts: off</button></div>
+<div class="row"><button id="newb">New world</button><button id="desk" hidden>Install as app</button><button id="wall" hidden>Wallpaper mode</button><button id="ssb" title="Fullscreen, no controls, runs at 20× and the camera follows whatever is happening (S)">Screensaver</button><button id="alrt" hidden>Alerts: off</button></div>
 <p id="hint">A year takes two minutes at 1×. History keeps going while you're away. Click a town to meet it and follow its people; drag to look around, scroll to zoom. Press N to show or hide borders.</p>
 </div>
 <div id="chron" class="pn" hidden><div class="ttl"><span>THE CHRONICLE</span></div><div id="saga"></div><div id="log"></div></div>
@@ -823,7 +823,7 @@ function labelComp(){comp=new Int32Array(N).fill(-1);let c=0;for(let i=0;i<N;i++
 const GC={meadow:1,east:2,desert:3,north:4},GK=['','orchard','cherry','palm','birch'];
 function plantGarden(s,i){const cul=S.tribes[s.t].cul,n=[i-1,i+1,i-M,i+M,i-M-1,i+M+1].sort(()=>Math.random()-.5);for(const j of n){if(j<0||j>=N)continue;if(ter[j]>=1&&ter[j]<=3&&!occ[j]&&!use[j]&&!riv[j]){tree[j]=Math.max(tree[j],1);gard[j]=GC[cul];oDirty=true;return}}}
 /* ================= world logic ================= */
-const log=(tx,m=1,h)=>{S.log.unshift(h?{y:S.year,tx,m,h}:{y:S.year,tx,m});S.ev++;if(S.log.length>160)S.log.pop()};
+const log=(tx,m=1,h)=>{S.log.unshift(h?{y:S.year,tx,m,h}:{y:S.year,tx,m});S.ev++;if(S.log.length>160)S.log.pop();if(liveMode&&!pend&&typeof hotLog==='function')hotLog(tx,m)};
 const live=()=>S.set.filter(s=>!s.dead);
 const byId=id=>S.set.find(s=>s.id===id);
 const tribeOf=s=>S.tribes[s.t];
@@ -2766,17 +2766,24 @@ function drawWar(g,t,dt){
   else if(f.k==='trc'){const x=f.x0+(f.x1-f.x0)*q,y=f.y0+(f.y1-f.y0)*q;g.fillStyle='#ffe27a';g.fillRect(Math.round(x),Math.round(y),2,1)}}
 }
 /* the director: in wallpaper mode, the camera wanders to whatever is happening */
-let dirHold=0,dirNext=0,dshot=null,dirLast=0;const evQ=[],recent=[];
+let dirHold=0,dirNext=0,dshot=null,dirLast=0,hotChk=0;const evQ=[],recent=[],hotQ=[];
+/* anything the chronicle says about a town becomes somewhere worth looking */
+function hot(x,y,why,pri){const now=performance.now();for(const h of hotQ)if(Math.hypot(h.x-x,h.y-y)<4&&now-h.t<8000){if(pri>h.pri){h.pri=pri;h.why=why}return}hotQ.unshift({x,y,why,pri,t:now});if(hotQ.length>10)hotQ.length=10}
+function hotLog(tx,m){if(!dirOn())return;let best=null,bp=1e9;for(const s of S.set){if(s.dead)continue;const k=tx.indexOf(s.name);if(k<0||k>=bp)continue;const a=tx.charCodeAt(k+s.name.length);if(a>=97&&a<=122)continue;const pre=tx.slice(Math.max(0,k-9),k);if(/(founded|into|reached|towards?|on) $/.test(pre)){best=s;bp=-1;break}bp=k;best=s}
+ if(best)hot(best.x,best.y,tx.split(/(?<=[.!])\s/)[0],m>=2?3:m>=1?2:1)}
 const ssOn=()=>document.body.classList.contains('ss');
 const dirOn=()=>ssOn()||((document.body.classList.contains('wall')||document.body.classList.contains('bare'))&&performance.now()-lastIn>45000);
 function capShow(t,l){const c=$('cap');if(!c)return;if(!t){c.classList.remove('on');return}c.querySelector('b').textContent=t;c.querySelector('span').textContent=l||'';c.classList.add('on')}
 function placeLine(x,y,why){const s=live().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];const yr=`Year ${Math.round(S.year).toLocaleString()}`;if(!s||Math.hypot(s.x-x,s.y-y)>14)return`${yr} · ${ERAS[S.top]||''}`;const t=tribeOf(s);return`${why&&why.startsWith(s.name)?'':s.name+' · '}the ${t.name} · ${ERAS[t.E]} · ${yr}`}
 function dirPx(px,py,secs,zz,why,line,key){const z=Math.min(fitZ()*(zz||2.4),8);flyT={x:px,y:py,z,s:.016};const now=performance.now();dirHold=now+(secs||26)*1000;
  const a=Math.random()*6.283;dshot={t0:now,dx:Math.cos(a)*5,dy:Math.sin(a)*2.5,dz:z*.006,why,line,cap:0,end:dirHold};if(key){recent.push(key);if(recent.length>6)recent.shift()}}
-function dirGo(x,y,secs,zz,why,key){const [sx,sy]=proj(x,y,E(y*M+x));dirPx(sx,sy-24,secs,zz,why,placeLine(x,y,why),key)}
+function dirGo(x,y,secs,zz,why,key,pri){const [sx,sy]=proj(x,y,E(y*M+x));dirPx(sx,sy-24,secs,zz,why,placeLine(x,y,why),key);dshot.pri=pri||0}
 function dirWide(now){const z=fitZ()*rnd(1,1.25),L=live();flyT={x:WWp/2+rnd(-60,60),y:WHp/2+10+rnd(-30,30),z,s:.012};dirHold=now+rnd(18,28)*1000;
  const nT=new Set(L.map(s=>s.t)).size;dshot={t0:now,dx:rnd(-3,3),dy:rnd(-1.5,1.5),dz:z*.004,why:`Year ${Math.round(S.year).toLocaleString()}`,line:L.length?`${nT} ${nT===1?'people':'peoples'} · ${L.length} towns · ${ERAS[S.top]}`:'An empty world',cap:0,end:dirHold}}
-function dirCands(){const C=[],add=(x,y,w,why,zz,key)=>{if(x==null||recent.includes(key))return;C.push({x,y,w,why,zz,key})},night=light()<.4;
+function busy(){const g=new Map(),put=(x,y,n)=>{if(!(x>=0))return;const k=(x>>3)+(y>>3)*64;g.set(k,(g.get(k)||0)+n)};
+ for(const a of agents)put(a.x|0,a.y|0,1);for(const v of vehs){const i=v.p[Math.max(0,Math.min(v.p.length-1,Math.floor(v.pi)))];put(i%M,(i/M)|0,2)}for(const r of refs){const i=r.p[Math.max(0,Math.min(r.p.length-1,Math.floor(r.pi)))];put(i%M,(i/M)|0,r.n)}
+ for(const b of boats)put(b.x|0,b.y|0,2);for(const t of troops)put(t.x|0,t.y|0,2);return(x,y)=>g.get((x>>3)+(y>>3)*64)||0}
+function dirCands(){const C=[],bz=busy(),add=(x,y,w,why,zz,key)=>{if(x==null||recent.includes(key))return;C.push({x,y,w:w*(1+Math.min(4,bz(x,y)/8)),why,zz,key})},night=light()<.4;
  for(const b of battles){if(b.dud||b.ending)continue;const c=b.f&&(b.ph==='volley'||b.ph==='clash')?b.f:b.sea||b.f;if(!c)continue;const w_=(S.wars||[]).find(w=>w.id===b.w);add(c[0],c[1],b.ph==='clash'||b.ph==='volley'?14:6,w_?w_.n:'A battle',b.f?3.6:3,'bt'+b.w)}
  for(const f of fests){const s=byId(f.s);if(s)add(s.x,s.y,night?7:4,`A celebration in ${s.name}`,2.8,'fe'+s.id)}
  if(S.plague)for(const id of Object.keys(S.plague.inf).slice(0,4)){const s=byId(+id);if(s)add(s.x,s.y,3,`${S.plague.n} in ${s.name}`,2.6,'pl'+id)}
@@ -2793,18 +2800,24 @@ function dirCands(){const C=[],add=(x,y,w,why,zz,key)=>{if(x==null||recent.inclu
 function director(now){
  const dt=Math.min(.1,(now-(dirLast||now))/1000);dirLast=now;
  if(!dirOn()){if(dirHold&&now-lastIn<1000){dirHold=0;dshot=null;capShow(null)}return}
- if(dirHold&&dshot){if(flyT){flyT.x+=dshot.dx*dt;flyT.y+=dshot.dy*dt;flyT.z=Math.min(8,flyT.z+dshot.dz*dt)}else{view.x+=dshot.dx*dt;view.y+=dshot.dy*dt;view.z=Math.min(8,view.z+dshot.dz*dt)}if(!dshot.cap&&now>dshot.t0+3500){dshot.cap=1;capShow(dshot.why,dshot.line)}if(now>dshot.end-3500&&dshot.cap===1){dshot.cap=2;capShow(null)}}
- if(dirHold){if(now<dirHold)return;dirHold=0;dshot=null;capShow(null);if(Math.random()<.3){dirWide(now);return}dirNext=now}
- const ev=evQ.find(e=>now-e.t<20000);if(ev){evQ.length=0;const s=live().find(q=>q.x===ev.x&&q.y===ev.y);dirGo(ev.x,ev.y,30,2.6,ev.n||'',null);return}
+ if(dirHold&&dshot){if(flyT){flyT.x+=dshot.dx*dt;flyT.y+=dshot.dy*dt;flyT.z=Math.min(8,flyT.z+dshot.dz*dt)}else{view.x+=dshot.dx*dt;view.y+=dshot.dy*dt;view.z=Math.min(8,view.z+dshot.dz*dt)}if(!dshot.cap&&now>dshot.t0+(dshot.pri?1800:3500)){dshot.cap=1;capShow(dshot.why,dshot.line)}if(now>dshot.end-3500&&dshot.cap===1){dshot.cap=2;capShow(null)}}
+ if(now>hotChk){hotChk=now+500;
+  for(const e of evQ.splice(0))hot(e.x,e.y,e.n||'',4);
+  for(const b of battles){if(b.dud||!b.f||(b.ph!=='clash'&&b.ph!=='volley')||b.shown)continue;b.shown=1;const w_=(S.wars||[]).find(w=>w.id===b.w);hot(b.f[0],b.f[1],w_?w_.n:'A battle',3)}
+  if(serpR&&serpR.ph==='hunt'&&!serpR.shown){serpR.shown=1;hot(Math.round(serpR.x),Math.round(serpR.y),'The serpent is hunting',3)}else if(serpR&&serpR.ph!=='hunt')serpR.shown=0;
+  while(hotQ.length&&now-hotQ[hotQ.length-1].t>45000)hotQ.pop();
+  if(hotQ.length){const cur=dshot?dshot.pri||0:-1,age=dshot?now-dshot.t0:1e9;let h=null;for(const q of hotQ)if(!h||q.pri>h.pri)h=q;
+   if(h&&(!dirHold||h.pri>cur&&age>(h.pri>=3?4000:9000)||h.pri>=cur&&age>14000)){hotQ.splice(hotQ.indexOf(h),1);dirGo(h.x,h.y,h.pri>=3?24:17,h.pri>=3?5.2:6,h.why,null,h.pri);flyT.s=.03;return}}}
+ if(dirHold){if(now<dirHold)return;dirHold=0;dshot=null;capShow(null);if(Math.random()<.2){dirWide(now);return}dirNext=now}
  if(now<dirNext)return;
  const C=dirCands();if(!C.length){dirWide(now);return}
  let W=0;for(const c of C)W+=c.w;let r=Math.random()*W,c=C[0];for(const q of C){r-=q.w;if(r<=0){c=q;break}}
- if(c.px!=null)dirPx(c.px,c.py,rnd(20,28),c.zz,c.why,`Year ${Math.round(S.year).toLocaleString()}`,c.key);else dirGo(c.x,c.y,rnd(22,34),c.zz*rnd(.9,1.15),c.why,c.key)}
+ if(c.px!=null)dirPx(c.px,c.py,rnd(20,28),c.zz,c.why,`Year ${Math.round(S.year).toLocaleString()}`,c.key);else dirGo(c.x,c.y,rnd(20,30),c.zz*rnd(1.25,1.6),c.why,c.key)}
 /* screensaver: fullscreen, no cursor, nothing on screen but the world */
-let ssHintT=0,ssT0=0,ssWasBare=false;
+let ssHintT=0,ssT0=0,ssWasBare=false,ssSpd=0;
 function screensaver(on){const b=document.body;if(on===b.classList.contains('ss'))return;if(on)ssWasBare=b.classList.contains('bare');b.classList.toggle('ss',on);bare(on||ssWasBare);
- if(on){ssT0=performance.now();lastIn=-1e9;dirHold=0;dirNext=0;document.documentElement.requestFullscreen?.().catch(()=>{});$('card').style.display='none'}
- else{capShow(null);dshot=null;dirHold=0;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});lastIn=performance.now()}}
+ if(on){ssSpd=speed;if(speed<20)speed=20;ssT0=performance.now();lastIn=-1e9;dirHold=0;dirNext=0;document.documentElement.requestFullscreen?.().catch(()=>{});$('card').style.display='none'}
+ else{if(ssSpd)speed=ssSpd;ssSpd=0;capShow(null);dshot=null;dirHold=0;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});lastIn=performance.now()}}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(ssOn()){e.stopImmediatePropagation();if(performance.now()-ssT0>800){e.preventDefault();screensaver(false)}return}if(e.key==='s'||e.key==='S')screensaver(true)},true);
 addEventListener('pointerdown',e=>{if(ssOn()&&performance.now()-ssT0>800){e.preventDefault();e.stopImmediatePropagation();screensaver(false)}},true);
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&ssOn())screensaver(false)});
