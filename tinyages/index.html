@@ -403,7 +403,7 @@ function spHome(cul,e,v,z){
  const core=z===3||z===0,tall=core?1.6:z===2?.75:1;
  if(cul==='roach'){const H=Math.round(((e<3?12:e<6?20:30)+(v%3)*4)*tall);return mk(40,H+22,p=>{p.ax=20;p.ay=p.h-8;const X=p.ax,Y=p.ay,mud=C(e>=6?'#3e2c22':e>=3?'#8e6238':'#9c7450'),dk=C('#1a100a'),amb=C('#ffb050');
    p.poly([[X-11,Y],[X,Y+5],[X+11,Y],[X,Y-5]],SHADOW);
-   if(e<3){const n=1+(v%3);for(let k=0;k<n;k++)blob(p,X-5+k*5,Y-2-(k%2),5,4,SH(mud,1-k*.05),1);spire(p,X+(v%2?2:-2),Y-3,4,H,mud,v%2?2:-2);for(const [dx,dy] of [[-3,-4],[2,-8],[0,-13]])if(-dy<H){p.set(X+dx,Y+dy,dk);p.set(X+dx+1,Y+dy,dk)}p.poly([[X-2,Y+1],[X+1,Y+1],[X+1,Y-2],[X-2,Y-2]],dk);return}
+   if(e<3||(z===2&&e<6&&v%3!==0)){const n=1+(v%3);for(let k=0;k<n;k++)blob(p,X-5+k*5,Y-2-(k%2),5,4,SH(mud,1-k*.05),1);spire(p,X+(v%2?2:-2),Y-3,4,H,mud,v%2?2:-2);for(const [dx,dy] of [[-3,-4],[2,-8],[0,-13]])if(-dy<H){p.set(X+dx,Y+dy,dk);p.set(X+dx+1,Y+dy,dk)}p.poly([[X-2,Y+1],[X+1,Y+1],[X+1,Y-2],[X-2,Y-2]],dk);return}
    if(e<6&&v%3===2){const cel=C('#b8823a');for(const [dx,dy,r] of [[-5,0,4],[3,1,4],[-1,-5,4],[6,-4,3],[-6,-7,3],[1,-10,3]]){blob(p,X+dx,Y+dy,r,r-1,cel,0);p.set(X+dx,Y+dy,C('#ffb050'));p.lights.push([dx,dy])}return}
    if(e<6){spire(p,X,Y,8,H,mud,0,0);for(const f of [-6,-3,3,6])p.line(X+f,Y-1,X+f*.35,Y-H*.82,SH(mud,f<0?1.25:.7));for(let k=0;k<3;k++){const yy=Y-5-k*Math.floor(H/4);p.set(X-1,yy,amb);p.set(X,yy,amb);p.lights.push([0,yy-Y])}
     for(let k=0;k<(v%3)+1;k++)blob(p,X+8-k*3,Y-2+k,3,2,C('#c8903a'),0);p.poly([[X-2,Y+2],[X+2,Y+2],[X+2,Y-2],[X-2,Y-2]],dk);return}
@@ -411,7 +411,7 @@ function spHome(cul,e,v,z){
    for(let k=6;k<H-4;k+=5){const ox=Math.sin(k/H*1.6)*bend;p.set(X-3+ox,Y-k,amb);p.set(X-2+ox,Y-k,amb);p.lights.push([Math.round(-3+ox),-k])}
    for(let k=3;k<H*.85;k+=2){const ox=Math.sin(k/H*1.6)*bend,hw=6*Math.pow(1-k/H,.85);p.set(X-3+ox-hw+1,Y-k,SH(mud,1.6))}blob(p,X+3,Y-1,4,3,C('#5a3a22'),1)})}
  if(cul==='lizard'){const st=C(e>=6?'#a8b8a0':'#b8a888'),jade=C(['#3a8a5a','#4a9a4a','#2a7a6a'][v%3]),gold=C('#e8c040'),dk=C('#2a2018');
-  if(e<3)return mk(36,34,p=>{p.ax=18;p.ay=p.h-8;const X=p.ax,Y=p.ay,mud=C(['#b89870','#a88a60'][v%2]);p.poly([[X-10,Y],[X,Y+5],[X+10,Y],[X,Y-5]],SHADOW);
+  if(e<3||(z===2&&e<6&&v%3!==0))return mk(36,34,p=>{p.ax=18;p.ay=p.h-8;const X=p.ax,Y=p.ay,mud=C(['#b89870','#a88a60'][v%2]);p.poly([[X-10,Y],[X,Y+5],[X+10,Y],[X,Y-5]],SHADOW);
    blob(p,X,Y,8,9,mud,1);for(let k=0;k<9;k++){const a=k*.7+v,x=X+Math.round(Math.cos(a)*6),y=Y-3-Math.round(Math.abs(Math.sin(a))*5);p.set(x,y,C('#5a8a3a'));p.set(x+1,y,C('#6a9a4a'))}
    for(let y=0;y<4;y++)for(let x=-1;x<=1;x++)p.set(X+x+2,Y-y+1,dk);p.set(X,Y-9,C('#7a5a3a'));p.line(X,Y-9,X-2,Y-13,C('#7a5a3a'));
    if(v%3===0){blob(p,X-9,Y+2,3,1,C('#8a6a40'),0);p.set(X-10,Y+1,C('#f2ecd8'));p.set(X-8,Y+1,C('#e8e0c8'))}});
@@ -422,7 +422,7 @@ function spHome(cul,e,v,z){
    if(core||e>=6){for(let a=0;a<6.3;a+=.35)p.set(X+Math.round(Math.cos(a)*3),T-12+Math.round(Math.sin(a)*3),gold);p.set(X,T-12,C('#fff0a0'));p.line(X,T-1,X,T-8,gold)}
    p.lights.push([0,-tiers*5+2])})}
  if(cul==='robot'){const steel=C(['#8a929c','#a0a8b0','#6a7480'][v%3]),cy=C('#4fe8ff'),dk=C('#1a1c22');
-  if(e<5)return mk(36,40,p=>{p.ax=18;p.ay=p.h-8;const X=p.ax,Y=p.ay,rust=C(['#8a5a3a','#6a6a5a','#7a4a3a'][v%3]);
+  if(e<5||(z===2&&e<7&&v%3!==0))return mk(36,40,p=>{p.ax=18;p.ay=p.h-8;const X=p.ax,Y=p.ay,rust=C(['#8a5a3a','#6a6a5a','#7a4a3a'][v%3]);
    box(p,{a:6,h:5,rt:'flat',roof:SH(rust,1.2),wall:rust,win:0});const ax=p.ax,ay=p.ay;p.ax=ax+3;p.ay=ay-5;box(p,{a:4,h:4,rt:'flat',roof:SH(steel,1.2),wall:steel,win:0,noShadow:1});p.ax=ax;p.ay=ay;
    p.line(X-6,Y-7,X-6,Y-14,dk);p.poly([[X-11,Y-14],[X-4,Y-17],[X-1,Y-14],[X-8,Y-11]],C('#2a4a8a'));p.line(X-10,Y-14,X-3,Y-16,C('#5a8ad8'));
    p.line(X+6,Y-9,X+6,Y-24,C('#5a5e66'));p.set(X+6,Y-25,C('#ff4a3a'));p.lights.push([6,-25])});
@@ -2393,7 +2393,7 @@ function plagueYear(L){
   const near=L.filter(o=>!P.inf[o.id]&&!P.done[o.id]&&hostOf(o)===(P.h||'flesh')&&(s.links.includes(o.id)||Math.hypot(o.x-s.x,o.y-s.y)<(P.E>=7?40:12)));
   for(const o of near)if(Math.random()<(s.links.includes(o.id)?.35:P.E>=7?.12:.18))P.inf[o.id]=S.year;s.plg=S.year;
   for(const w of S.wars||[]){const o=w.a===s.id?byId(w.d):w.d===s.id?byId(w.a):null;if(o&&!o.dead&&!P.inf[o.id]&&!P.done[o.id]&&hostOf(o)===(P.h||'flesh')&&Math.random()<.4){P.inf[o.id]=S.year;if(!P.army){P.army=1;log(`Soldiers carried ${P.n.replace(/^The /,'the ')} home from the fighting at ${s.name}.`,1)}}}}
- if(!Object.keys(P.inf).length){const d=Math.round(P.dead*(HP[Math.min(9,P.E)]||10));log(`${P.n} has burned itself out. ${P.h==='machine'?`Around ${d.toLocaleString()} machines never started again.`:`Around ${d.toLocaleString()} ${P.h&&P.h!=='flesh'?'of them':'people'} died.`}`,2);if(P.E<=4&&Math.random()<.5)for(const t of S.tribes)if(Math.random()<.3)t.dark=Math.max(t.dark,60);S.plague=null}}
+ if(!Object.keys(P.inf).length){const d=Math.round(P.dead*(HP[Math.min(9,P.E)]||10));log(`${P.n} has burned itself out. ${P.h==='machine'?`Around ${d.toLocaleString()} machines never started again.`:`Around ${d.toLocaleString()} ${({roach:'of the hive folk',lizard:'lizard folk',alien:'visitors'})[P.h]||'people'} died.`}`,2);if(P.E<=4&&Math.random()<.5)for(const t of S.tribes)if(Math.random()<.3)t.dark=Math.max(t.dark,60);S.plague=null}}
 function drawHard(g,t,dt){
  if(!liveMode||pend)return;
  burns=burns.filter(b=>{b.L+=dt;return b.L<b.l});
