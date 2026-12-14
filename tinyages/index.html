@@ -555,6 +555,17 @@ function digSprite(b){const e=b.e;return mk(30,30,p=>{p.ax=15;p.ay=22;const X=p.
  p.line(X-12,Y+1,X+2,Y+8,str);p.line(X-4,Y-4,X+10,Y+3,str);blob(p,X+8,Y-2,3,2,dirt,1);
  const tc=e>=6?C('#f2f4f6'):C('#d8cca8');p.poly([[X-4,Y-6],[X+4,Y-6],[X,Y-13]],tc);p.poly([[X,Y-13],[X+4,Y-6],[X+6,Y-7],[X+2,Y-13]],SH(tc,.8));p.set(X,Y-7,dk);p.set(X,Y-8,dk);
  p.line(X+11,Y-1,X+11,Y-9,C('#6b4a2e'));p.set(X+12,Y-9,C('#d9342a'));p.set(X+13,Y-8,C('#d9342a'));if(e>=6){p.line(X-10,Y-3,X-10,Y-10,C('#5a5e66'));p.set(X-10,Y-11,C('#fff6c0'));p.lights.push([-10,-11])}})}
+/* echoes: old events keep shaping the world long after the banner fades */
+function echoYear(L){
+ const A=S.ash;if(A&&!A.said&&S.year>=A.from){A.said=1;const s=L.filter(o=>Math.hypot(o.x-A.x,o.y-A.y)<13&&!tribeOf(o).sp)[0];if(s)log(`The ash of the old eruption has turned to rich black soil. The fields around ${s.name} are the best in the land.`,1)}
+ if(A&&S.year>=A.until)S.ash=null;
+ for(const c of S.craters||[]){if(c.used||S.year-c.yr<25)continue;const s=L.filter(o=>tribeOf(o).E>=2&&Math.hypot(o.x-c.x,o.y-c.y)<10).sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];if(!s||Math.random()>.05)continue;
+  c.used=1;const i=c.y*M+c.x;if(!occ[i]&&ter[i]){const b=place(s,'mine',i);if(b){b.star=1;s.mine=1}}const t=tribeOf(s);t.K+=(KT[Math.min(9,t.E+1)]-KT[t.E])*.08;
+  log(t.sp==='robot'?`The machines of ${s.name} are mining the fallen star for rare metals.`:`The smiths of ${s.name} have dug into the old crater. Star-iron makes the finest blades and the best tools.`,1)}
+ for(const b of S.b){if(b.k!=='mem'||b.ruin||!b.yr||!b.wn)continue;const a=S.year-b.yr;if(a!==100||(b.v%3))continue;const s=byId(b.s);if(!s||s.dead)continue;
+  if(b.pa){const r=relOf(b.pa[0],b.pa[1]);r.t=Math.max(0,r.t-.06)}if(liveMode&&!pend)startFest(s);
+  log(`A hundred years since ${b.wn.replace(/^The /,'the ')}. People gather at the old battlefield near ${s.name} to remember.`,1)}
+}
 function histYear(L){
  if(Math.random()>.1)return;const ts={};for(const s of L)(ts[s.t]=ts[s.t]||[]).push(s);
  for(const ti in ts){const tr=S.tribes[ti];if(tr.E<3)continue;if(S.year-(tr.digY||-9999)<350||Math.random()>.3)continue;
@@ -1080,7 +1091,7 @@ function relYear(L){
   if((A.sp||'')!==(B.sp||'')){r.kn=(r.kn||0)+(atWar(a,b)?.2:1);if(r.kn>=260&&!r.kd){r.kd=1;log(`The ${A.name} and the ${B.name} have lived side by side for so long that their children have stopped staring at each other.`,1)}}
   const ma=mo(a,b,0),mb=mo(b,a,1),sum=o=>Object.values(o).reduce((s,v)=>s+v,0),sa=sum(ma),sb=sum(mb);
   let links=0;for(const s of by[a])for(const id of s.links){const o=byId(id);if(o&&!o.dead&&o.t===b)links++}
-  const calm=.003+.0016*Math.min(4,links)+(r.al?.004:0)+(S.year-r.py<70?.007:0)+(A.way==='learn'||B.way==='learn'?.001:0)+(S.golden>0?.002:0)+(rTr(A.ru)==='gentle'||rTr(B.ru)==='gentle'?.003:0)+(A.sp&&A.sp===B.sp?.0025:0)+(A.sp==='robot'||B.sp==='robot'?.0008*Math.min(4,links):0);
+  const calm=.003+.0016*Math.min(4,links)+(r.al?.004:0)+(r.aid&&S.year-r.aid<150?.004:0)+(S.year-r.py<70?.007:0)+(A.way==='learn'||B.way==='learn'?.001:0)+(S.golden>0?.002:0)+(rTr(A.ru)==='gentle'||rTr(B.ru)==='gentle'?.003:0)+(A.sp&&A.sp===B.sp?.0025:0)+(A.sp==='robot'||B.sp==='robot'?.0008*Math.min(4,links):0);
   r.t=clamp(r.t+sa+sb-calm,0,1);
   const war=atWar(a,b);
   if(r.al&&(r.t>.4||war)){r.al=0;log(`The friendship between the ${A.name} and the ${B.name} has soured.`,0)}
@@ -1272,7 +1283,7 @@ function yearStep(){
  S.year++;const L=live();let tot=0;const tp={},tu={},tn={},avgP=L.length?L.reduce((a,s)=>a+s.pop,0)/L.length:1;
  for(const s of L){
   const tr=tribeOf(s),Ee=tr.E,w=tr.way,n=sample(s);FSP=tr.sp?1:0;const fz=fall[s.y*M+s.x];
-  const cap=(3+n.f*(w==='wood'?2:1.3)+n.g*.5+(n.w?(w==='sea'?10:6):0)+fEff(s,Ee,w)*FY[Ee]*(w==='farm'?1.3:1))*(1+Ee*.1)*(S.drought>0?.7:1)*(Ee>=6?1.3:1)*(tr.dark>0?.8:1)*(s.bless>0?1.3:1)*(tr.sp?1+fz/200:(1-Math.min(.85,fz/180))*(S.winter>0?.55:1))*(iceL>0&&(s.x+s.y)*.5<iceL?.45:1)*clCap(tr,Ee,n)*(s.pop>avgP*3?.85:1);s.cap=cap*(s.mine?1.12:1);
+  const cap=(3+n.f*(w==='wood'?2:1.3)+n.g*.5+(n.w?(w==='sea'?10:6):0)+fEff(s,Ee,w)*FY[Ee]*(w==='farm'?1.3:1))*(1+Ee*.1)*(S.drought>0?.7:1)*(Ee>=6?1.3:1)*(tr.dark>0?.8:1)*(s.bless>0?1.3:1)*(tr.sp?1+fz/200:(1-Math.min(.85,fz/180))*(S.winter>0?.55:1))*(iceL>0&&(s.x+s.y)*.5<iceL?.45:1)*clCap(tr,Ee,n)*(s.pop>avgP*3?.85:1);s.cap=cap*(s.mine?1.12:1)*(S.ash&&S.year>=S.ash.from&&S.year<S.ash.until&&Math.hypot(s.x-S.ash.x,s.y-S.ash.y)<13&&!tr.sp?1.2:1);
   if(s.bless>0)s.bless--;
   s.pop=Math.max(0,s.pop+s.pop*.035*(1-s.pop/cap)+(Math.random()-.5)*.8);
   s.unrest=s.pop>cap*1.05?Math.min(1,s.unrest+.04):Math.max(0,s.unrest-.02);
@@ -1457,28 +1468,28 @@ function meteor(L){
  if(s){x=s.x+Math.round(rnd(-6,6));y=s.y+Math.round(rnd(-6,6))}else{for(let t=0;t<50;t++){x=Math.floor(rnd(8,M-8));y=Math.floor(rnd(8,M-8));if(ter[y*M+x])break}}
  x=clamp(x,4,M-5);y=clamp(y,4,M-5);const c=y*M+x;if(!ter[c])return;
  for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){const j=(y+dy)*M+x+dx,d=Math.hypot(dx,dy);if(d>5||!ter[j])continue;tree[j]=0;if(d<3){elev[j]=Math.max(1,elev[j]-Math.round((3-d)*1.5));ter[j]=d<1.5?4:ter[j]===1?1:3;use[j]=0;riv[j]=0}}
- for(const b of S.b)if(!b.ruin&&Math.hypot(b.x-x,b.y-y)<3.5)ruin(b);for(const o of live())if(Math.hypot(o.x-x,o.y-y)<5){o.pop*=.5}
+ for(const b of S.b)if(!b.ruin&&Math.hypot(b.x-x,b.y-y)<3.5)ruin(b);const hit=[];for(const o of live())if(Math.hypot(o.x-x,o.y-y)<5){hit.push({s:o,lost:o.pop*.5});o.pop*=.5}S.craters=(S.craters||[]).concat([{x,y,yr:S.year}]).slice(-6);
  tDirty=true;oDirty=true;
  if(liveMode&&!pend){const [x1,y1]=proj(x,y,E(c));fparts.push({k:'met',x0:x1-260,y0:y1-420,x1,y1,x:x1,y:y1,L:0,l:1.8})}
  const near=L.filter(o=>Math.hypot(o.x-x,o.y-y)<14).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
- event('A Star Fell',near?`A burning star fell from the sky near ${near.name}. It left a crater, and a story told for a thousand years.`:'A burning star fell from the sky onto empty land. The forest around it lies flat.',{x,y});
+ event('A Star Fell',near?`A burning star fell from the sky near ${near.name}. It left a crater, and a story told for a thousand years.`:'A burning star fell from the sky onto empty land. The forest around it lies flat.',{x,y});aftermath(hit,'the falling star');
 }
 function volcano(L){
  let best=-1,bh=9;for(let t=0;t<600;t++){const i=Math.floor(Math.random()*N);if(ter[i]&&elev[i]>bh){bh=elev[i];best=i}}if(best<0)return;
  const vx=best%M,vy=(best/M)|0;if(elev[best]<14)elev[best]++;
  let flows=0;for(let f=0;f<3;f++){let i=best;const seen=new Set();for(let k=0;k<40;k++){seen.add(i);lava[i]=255;tree[i]=0;use[i]=0;if(ter[i]!==5)ter[i]=4;for(const b of S.b)if(!b.ruin&&(b.i===i||(b.foot&&b.foot.includes(i))))ruin(b);
   const nb=nb4(i).filter(j=>!seen.has(j)&&ter[j]);if(!nb.length)break;nb.sort((a,b)=>elev[a]-elev[b]+(Math.random()-.5)*1.2);const j=nb[0];if(elev[j]>elev[i]+1)break;i=j;flows++}}
- for(const o of live())if(Math.hypot(o.x-vx,o.y-vy)<9){o.pop*=.7;o.unrest=Math.min(1,o.unrest+.3)}
- S.volc={i:best,until:S.year+30};tDirty=true;oDirty=true;
+ const hit=[];for(const o of live())if(Math.hypot(o.x-vx,o.y-vy)<9){hit.push({s:o,lost:o.pop*.3});o.pop*=.7;o.unrest=Math.min(1,o.unrest+.3)}
+ S.volc={i:best,until:S.year+30};S.ash={x:vx,y:vy,from:S.year+40,until:S.year+260,said:0};tDirty=true;oDirty=true;
  const near=L.filter(o=>Math.hypot(o.x-vx,o.y-vy)<20)[0];
- event('The Mountain Woke',near?`The mountain above ${near.name} split open. Rivers of fire are running down its sides.`:'A mountain split open. Rivers of fire run down its sides, and ash drifts across the sea.',{x:vx,y:vy});
+ event('The Mountain Woke',near?`The mountain above ${near.name} split open. Rivers of fire are running down its sides.`:'A mountain split open. Rivers of fire run down its sides, and ash drifts across the sea.',{x:vx,y:vy});aftermath(hit,'the eruption');
 }
 function flood(L){
  const c=L.filter(s=>sample(s).w>0);if(!c.length)return;const s=pick(c);let n=0;
  for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const x=s.x+dx,y=s.y+dy;if(x<1||y<1||x>=M-1||y>=M-1||Math.hypot(dx,dy)>12)continue;const j=y*M+x;if(ter[j]&&elev[j]<=2&&ter[j]<=3){ter[j]=0;elev[j]=0;wd[j]=0;tree[j]=0;use[j]=0;riv[j]=0;gard[j]=0;lava[j]=0;n++;for(const b of S.b)if(!b.ruin&&(b.i===j||(b.foot&&b.foot.includes(j))))ruin(b)}}
- if(n<6)return;for(const o of live()){const i=o.y*M+o.x;if(!ter[i]){abandon(o)}else if(Math.hypot(o.x-s.x,o.y-s.y)<12)o.pop*=.6}
+ if(n<6)return;const hit=[];for(const o of live()){const i=o.y*M+o.x;if(!ter[i]){hit.push({s:o,lost:o.pop*.7});abandon(o)}else if(Math.hypot(o.x-s.x,o.y-s.y)<12){hit.push({s:o,lost:o.pop*.4});o.pop*=.6}}
  labelComp();seaP.clear();tDirty=true;oDirty=true;S.floodY=S.year;
- event('The Great Flood',`The sea rose around ${s.name} and did not go back. Fields and streets are under water now.`,s);
+ event('The Great Flood',`The sea rose around ${s.name} and did not go back. Fields and streets are under water now.`,s);aftermath(hit,'the flood');
 }
 function serpent(){
  const L=live(),c=[];for(let t=0;t<600;t++){const i=Math.floor(Math.random()*N);if(ter[i]!==0||wd[i]<1)continue;const x=i%M,y=(i/M)|0;if(x<3||y<3||x>M-4||y>M-4)continue;if(L.some(s=>{const d=Math.hypot(s.x-x,s.y-y);return d>5&&d<18}))c.push(i)}
@@ -2312,7 +2323,7 @@ function drawBergs(g,t){for(const b of bergs){const [sx,sy]=proj(b.x,b.y,0),X=Ma
 /* ---- hurricanes in a warm world ---- */
 function hurStep(dt){
  const h=wx.hur;if(!h)return;h.L+=dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.R=Math.min(95,h.R+dt*6);if(h.L>h.l-20)h.R=Math.max(0,h.R-dt*8);
- const i=tileAt(h.x,h.y);if(!h.hit&&i>=0&&ter[i]){h.hit=1;h.vx*=.5;h.vy*=.5;const s=live().filter(s=>Math.hypot(s.x-i%M,s.y-((i/M)|0))<10);for(const o of s){ruinShare(o,.06);o.pop*=.96}banner('A Great Storm',s.length?`A hurricane came ashore at ${s[0].name}. Roofs are gone and the fields are flooded.`:'A hurricane came ashore.',{x:i%M,y:(i/M)|0},1)}
+ const i=tileAt(h.x,h.y);if(!h.hit&&i>=0&&ter[i]){h.hit=1;h.vx*=.5;h.vy*=.5;const s=live().filter(s=>Math.hypot(s.x-i%M,s.y-((i/M)|0))<10);for(const o of s){ruinShare(o,.06);o.pop*=.96}aftermath(s.map(o=>({s:o,lost:o.pop*.04+8})),'the great storm');banner('A Great Storm',s.length?`A hurricane came ashore at ${s[0].name}. Roofs are gone and the fields are flooded.`:'A hurricane came ashore.',{x:i%M,y:(i/M)|0},1)}
  if(h.L>=h.l||h.R<=0&&h.L>20)wx.hur=null;
 }
 function drawHur(g,t){
@@ -2533,6 +2544,15 @@ function honour(ti,ru,old,yrs,cap){if(!cap||!ru)return;const great=yrs>=38||(ru.
  log(`The people of ${cap.name} raised a ${b.big?'giant ':''}statue of ${old}${ru.d&&ru.d.took>=2?', who won them so much land':ru.tr==='beloved'?', whom they loved':yrs>=30?`, who ruled for ${yrs} years`:''}.`,aboutFol(S.tribes[ti].name)?1:0)}
 /* refugees: a sacked town empties down the roads into the nearest friendly town */
 let refs=[];
+/* after a disaster: people flee to kin, and neighbours who like them send help */
+function aftermath(hit,what){hit=hit.filter(h=>h.s&&!h.s.dead&&h.lost>6).sort((a,b)=>b.lost-a.lost);if(!hit.length)return;
+ for(const h of hit.slice(0,2))refugees(h.s,h.lost*.6);
+ const tri=[...new Set(hit.map(h=>h.s.t))],L=live();let n=0;
+ for(const vt of tri){const vs=hit.filter(h=>h.s.t===vt)[0].s;let best=null,bd=1e9;
+  for(const o of L){if(o.t===vt||tribeOf(o).E<1)continue;const r=relOf(o.t,vt),d=Math.hypot(o.x-vs.x,o.y-vs.y);if(r.t<.35&&!atWar(o.t,vt)&&d<45&&d<bd){bd=d;best=o}}
+  if(!best||n>=2)continue;n++;const r=relOf(best.t,vt);r.t=Math.max(0,r.t-.15);r.aid=S.year;vs.pop+=Math.min(vs.cap*.1,best.pop*.05);vs.unrest=Math.max(0,(vs.unrest||0)-.1);
+  const A=tribeOf(best),V=S.tribes[vt],gift=A.sp==='robot'?'repair crews':A.E>=7?'aid flights and medicine':A.E>=4?'grain wagons and carpenters':'food and strong arms';
+  log(`After ${what}, the ${A.name} of ${best.name} sent ${gift} to ${vs.name}. The ${V.name} will remember it.`,1);if(liveMode&&!pend)migrate(best,vs,30,0)}}
 function refugees(l,lost){const cand=live().filter(s=>s!==l&&s.t===l.t&&comp[s.y*M+s.x]===comp[l.y*M+l.x]&&Math.hypot(s.x-l.x,s.y-l.y)<30).sort((a,b)=>Math.hypot(a.x-l.x,a.y-l.y)-Math.hypot(b.x-l.x,b.y-l.y)),t=cand[0];if(!t||lost<8)return;
  const n=lost*.35;t.pop+=n;{const P=S.plague;if(P&&P.inf[l.id]&&!P.inf[t.id]&&!P.done[t.id]&&hostOf(t)===(P.h||'flesh')){P.inf[t.id]=S.year;log(`The refugees from ${l.name} brought ${P.n.replace(/^The /,'the ')} with them into ${t.name}.`,1)}}t.unrest=Math.min(1,(t.unrest||0)+.08);t.refY=S.year;log(`Refugees from ${l.name} are pouring into ${t.name}. ${t.pop>t.cap?'There is not enough food for everyone.':'The town has taken them in.'}`,0);
  migrate(l,t,n,1)}
@@ -2757,12 +2777,12 @@ function dirCands(){const C=[],add=(x,y,w,why,zz,key)=>{if(x==null||recent.inclu
  if(S.plague)for(const id of Object.keys(S.plague.inf).slice(0,4)){const s=byId(+id);if(s)add(s.x,s.y,3,`${S.plague.n} in ${s.name}`,2.6,'pl'+id)}
  for(const r of refs){const i=r.p[Math.min(r.p.length-1,Math.max(0,Math.floor(r.pi-r.n*.2)))];add(i%M,(i/M)|0,6,'Refugees on the road',3.6,'rf'+r.p[0])}
  for(const v of vehs)if(v.pil){const i=v.p[Math.floor(Math.max(0,Math.min(v.p.length-1,v.pi)))];add(i%M,(i/M)|0,2.5,'Pilgrims on the road',3.8,'pg'+v.k);break}
- if(fire)add(fire.x,fire.y,8,'Wildfire',2.6,'wf');
+ if(fire)add(fire.x,fire.y,8,'Wildfire',2.6,'wf');if(S.volc&&S.year<S.volc.until)add(S.volc.i%M,(S.volc.i/M)|0,6,'The mountain is burning',2.4,'vo');if(wx.hur&&wx.hur.R>40&&!recent.includes('hu'))C.push({px:wx.hur.x,py:wx.hur.y-30,w:9,why:'A great storm',zz:1.5,key:'hu'});
  for(const b of burns)add(b.x,b.y,5,'Fire in the town',3,'bu'+b.x+'_'+b.y);
  if(S.serp&&serpR)add(Math.round(serpR.x),Math.round(serpR.y),9,'Something in the deep',2.6,'sp');
  const L=live(),cnt={};for(const b of S.b){if(b.ruin)continue;const k=b.k;if(k==='won'){add(b.x,b.y,2.5,`The ${WONDERS[b.w]?WONDERS[b.w].n:'wonder'}`,2.6,'wo'+b.id)}
   else if(k==='mega'&&b.done)add(b.x,b.y,2.5,'A great work',2.2,'mg'+b.id);
-  else if((k==='shr'||k==='lift'||k==='dig'||k==='mem'||k==='port'||k==='mine')&&(cnt[k]=(cnt[k]||0)+1)<=3){const s=byId(b.s),n=s?s.name:'';add(b.x,b.y,{shr:2,lift:2.5,dig:2.5,mem:1.2,port:1.5,mine:1.2}[k],{shr:`High above ${n}`,lift:`Ski lifts above ${n}`,dig:`Archaeologists near ${n}`,mem:b.wn?`The field of ${b.wn.replace(/^The /,'the ')}`:'An old battlefield',port:`The harbour at ${n}`,mine:`The mines above ${n}`}[k],k==='lift'||k==='shr'?2.6:3.2,k+b.id)}}
+  else if((k==='shr'||k==='lift'||k==='dig'||k==='mem'||k==='port'||k==='mine')&&(cnt[k]=(cnt[k]||0)+1)<=3){const s=byId(b.s),n=s?s.name:'';add(b.x,b.y,{shr:2,lift:2.5,dig:2.5,mem:1.2,port:1.5,mine:1.2}[k],{shr:`High above ${n}`,lift:`Ski lifts above ${n}`,dig:`Archaeologists near ${n}`,mem:b.wn?`The field of ${b.wn.replace(/^The /,'the ')}`:'An old battlefield',port:`The harbour at ${n}`,mine:b.star?`Star-iron mine at ${n}`:`The mines above ${n}`}[k],k==='lift'||k==='shr'?2.6:3.2,k+b.id)}}
  for(const s of L.slice().sort((a,b)=>b.pop-a.pop).slice(0,8)){const t=tribeOf(s),cap=capOf(s.t)===s;add(s.x,s.y,night?3:1.5,cap?`${s.name}, capital of the ${t.name}`:s.name,2.6,'tw'+s.id)}
  return C}
 function director(now){
@@ -2774,7 +2794,7 @@ function director(now){
  if(now<dirNext)return;
  const C=dirCands();if(!C.length){dirWide(now);return}
  let W=0;for(const c of C)W+=c.w;let r=Math.random()*W,c=C[0];for(const q of C){r-=q.w;if(r<=0){c=q;break}}
- dirGo(c.x,c.y,rnd(22,34),c.zz*rnd(.9,1.15),c.why,c.key)}
+ if(c.px!=null)dirPx(c.px,c.py,rnd(20,28),c.zz,c.why,`Year ${Math.round(S.year).toLocaleString()}`,c.key);else dirGo(c.x,c.y,rnd(22,34),c.zz*rnd(.9,1.15),c.why,c.key)}
 /* screensaver: fullscreen, no cursor, nothing on screen but the world */
 let ssHintT=0,ssT0=0,ssWasBare=false;
 function screensaver(on){const b=document.body;if(on===b.classList.contains('ss'))return;if(on)ssWasBare=b.classList.contains('bare');b.classList.toggle('ss',on);bare(on||ssWasBare);
@@ -2989,7 +3009,7 @@ function rebirth(){
 function trialRare(L){
  if(S.top>=9&&!S.nineY)S.nineY=S.year;fateDrift();
  if(!S.trial&&!S.utopia&&!S.asc&&S.nineY&&S.top>=8&&S.year-S.nineY>120&&S.year-(S.trialY||-9999)>2500&&Math.random()<.004)startTrial(L);
- trialYear(L);utopiaYear(L);relYear(L);warYear();plagueYear(L);passYear(L);unions(L);netYear(L);highYear(L);histYear(L);
+ trialYear(L);utopiaYear(L);relYear(L);warYear();plagueYear(L);passYear(L);unions(L);netYear(L);highYear(L);histYear(L);echoYear(L);
  if(S.asc&&S.year>=S.asc.until)rebirth();
  if(S.gooFade&&goo){let left=0;for(let k=0;k<gooL.length;k++){if(Math.random()<.08){const i=gooL[k];goo[i]=0;gooL[k]=-1;tDirty=true}else left++}gooL=gooL.filter(i=>i>=0);if(!left){S.gooFade=0}}
 }
