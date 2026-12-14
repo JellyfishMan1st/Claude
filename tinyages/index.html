@@ -533,6 +533,28 @@ function liftSprite(b){return mk(20,30,p=>{p.ax=10;p.ay=24;const X=p.ax,Y=p.ay;b
 const hOK=i=>i>=0&&i<N&&ter[i]>=4&&!occ[i]&&!riv[i]&&!(scen&&scen.cov&&scen.cov.has(i))&&(i%M)>2&&(i%M)<M-3&&i>M*3&&i<N-M*3;
 function hiTile(s,R,best){let bi=-1,bv=-1e9;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const d=Math.hypot(dx,dy);if(d>R||d<2)continue;const i=(s.y+dy)*M+s.x+dx;if(!hOK(i))continue;const v=best==='high'?elev[i]*2-d*.3:-d;if(v>bv){bv=v;bi=i}}return bi}
 const METAL=['copper','tin','iron','silver','gold'];
+/* ================= history underfoot: digging up the ruins of the people before ================= */
+function digSprite(b){const e=b.e;return mk(30,30,p=>{p.ax=15;p.ay=22;const X=p.ax,Y=p.ay,dirt=C('#7a5a3a'),dk=C('#4a3424'),str=C('#e8e0c8');
+ for(let r=0;r<2;r++)for(let k=0;k<3;k++){const x=X-6+k*4-r*4,y=Y-1+k*2+r*2;for(let yy=-1;yy<=1;yy++)for(let xx=-1;xx<=1;xx++)p.set(x+xx,y+yy,(xx+yy)&1?dk:SH(dk,.8))}
+ p.line(X-12,Y+1,X+2,Y+8,str);p.line(X-4,Y-4,X+10,Y+3,str);blob(p,X+8,Y-2,3,2,dirt,1);
+ const tc=e>=6?C('#f2f4f6'):C('#d8cca8');p.poly([[X-4,Y-6],[X+4,Y-6],[X,Y-13]],tc);p.poly([[X,Y-13],[X+4,Y-6],[X+6,Y-7],[X+2,Y-13]],SH(tc,.8));p.set(X,Y-7,dk);p.set(X,Y-8,dk);
+ p.line(X+11,Y-1,X+11,Y-9,C('#6b4a2e'));p.set(X+12,Y-9,C('#d9342a'));p.set(X+13,Y-8,C('#d9342a'));if(e>=6){p.line(X-10,Y-3,X-10,Y-10,C('#5a5e66'));p.set(X-10,Y-11,C('#fff6c0'));p.lights.push([-10,-11])}})}
+function histYear(L){
+ if(Math.random()>.1)return;const ts={};for(const s of L)(ts[s.t]=ts[s.t]||[]).push(s);
+ for(const ti in ts){const tr=S.tribes[ti];if(tr.E<3)continue;if(S.year-(tr.digY||-9999)<350||Math.random()>.3)continue;
+  let best=null,bs=-1;for(const b of S.b){if(!b.ruin||b.dug||S.year-b.ruin<90||b.k==='dig')continue;const own=byId(b.s);if(own&&!own.dead&&own.t==ti&&S.year-b.ruin<300)continue;
+   let near=null;for(const s of ts[ti])if(Math.hypot(s.x-b.x,s.y-b.y)<12){near=s;break}if(!near)continue;const sc=(b.e||0)*2+(b.k==='won'||b.k==='mega'?6:0)+(S.year-b.ruin)/150;if(sc>bs){bs=sc;best=[b,near]}}
+  if(!best)continue;const [b,s]=best,ae=b.e||0,ahead=ae-tr.E;b.dug=1;tr.digY=S.year;
+  tr.K+=(KT[Math.min(9,tr.E+1)]-KT[tr.E])*(ahead>=3?.35:ahead>=1?.18:.06);
+  let site=-1;for(const j of [b.i+1,b.i-1,b.i+M,b.i-M,b.i+M+1,b.i-M-1,b.i+2,b.i+2*M]){if(j>=0&&j<N&&ter[j]>=1&&ter[j]<=4&&!occ[j]&&!riv[j]&&!rg[j]){site=j;break}}
+  if(site>=0){const d=place(s,'dig',site);if(d){d.until=S.year+50+Math.floor(Math.random()*40);d.ae=ae}}
+  const who=tr.sp?`The ${tr.name} of ${s.name}`:tr.E>=5?`Archaeologists from ${s.name}`:`Scholars from ${s.name}`,
+   found=b.k==='won'||b.k==='mega'?`the broken bones of a great work that once stood there`:ae>=8?`glass, wire and machines nobody can explain`:ae>=6?`rusted engines and printed books`:ae>=4?`old maps, instruments and letters in a lost script`:ae>=2?`coins, tools and painted pots`:`hearths and bones`;
+  if(ahead>=3)event('Treasure in the Ruins',`${who} have been digging in the ruins nearby, and found ${found}. They are far ahead of anything the ${tr.name} know. They are learning fast.`,s,0);
+  else if(ahead>=1||Math.random()<.4)log(`${who} have been digging in the ruins nearby, and found ${found}.${ahead>=1?' There is a lot to learn from them.':''}`,0)}
+ // the ice pushes people south
+ if(iceL>0)for(const s of L){if((s.x+s.y)*.5>=iceL||s.pop<20||Math.random()>.08)continue;const to=L.filter(o=>o!==s&&o.t===s.t&&(o.x+o.y)*.5>iceL+6&&comp[o.y*M+o.x]===comp[s.y*M+s.x]).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];if(!to)continue;
+  const n=s.pop*.25;s.pop-=n;to.pop+=n;migrate(s,to,n,0);if(Math.random()<.4)log(`The ice is coming. Families from ${s.name} are walking south to ${to.name}.`,0)}}
 function highYear(L){const flags={};
  for(const b of S.b){if(b.ruin)continue;if(b.k==='mine'||b.k==='shr'||b.k==='lift'){const s=byId(b.s);if(!s||s.dead)continue;const f=flags[s.t]=flags[s.t]||{};if(b.k==='shr'){if(b.e<=4)f.monk=1;else if(b.e<=6)f.obs=1}
    if(b.k==='mine'&&Math.random()<.0005){const n=Math.round(5+Math.random()*40);s.pop*=.97;log(b.e>=7?`A wall of the great pit at ${s.name} gave way. ${n} workers were buried.`:`The mine above ${s.name} collapsed. ${n} miners never came up.`,0)}}}
@@ -564,6 +586,7 @@ function sprite(b){
  else if(b.k==='mine')s=mineSprite(b,cul);
  else if(b.k==='shr')s=(b.e<=4&&!tsp)?monaSprite(b):shrSprite(b,cul);
  else if(b.k==='lift')s=liftSprite(b);
+ else if(b.k==='dig')s=digSprite(b);
  else if(b.k==='cwall')s=(tsp&&spWall(b,cul))||cwallSprite(b,cul);
  else if(b.k==='stat')s=statSprite(b,cul);
  else if(b.k==='port')s=portSprite(b,cul);
@@ -1031,10 +1054,10 @@ function relYear(L){
  for(const ti of ids){const ts=by[ti],tr=S.tribes[ti];hun[ti]=Math.max(0,ts.filter(s=>s.pop>s.cap*1.05).length/ts.length-.25)*1.33+(S.drought>0?.3:0);
   weak[ti]=(S.plague?ts.filter(s=>S.plague.inf[s.id]).length/ts.length:0)+(tr.dark>0?.4:0)+(S.year-tr.lastC<80?.4:0)+(S.year-(tr.lostY||-999)<30?.15:0);
   str[ti]=ts.reduce((a,s)=>a+s.pop,0)*(1+tr.E*.3)*(tr.way==='war'?1.4:1)}
- natCache={hun,weak,str};const MN={};for(const ti of ids)MN[ti]=by[ti].filter(s=>s.mine).length;
+ natCache={hun,weak,str};const MEMS=new Set();for(const b of S.b)if(b.k==='mem'&&!b.ruin&&b.pa)MEMS.add(pk(b.pa[0],b.pa[1]));const MN={};for(const ti of ids)MN[ti]=by[ti].filter(s=>s.mine).length;
  if(S.utopia||S.trial)return;
  for(let p=0;p<ids.length;p++)for(let q=p+1;q<ids.length;q++){const a=Math.min(ids[p],ids[q]),b=Math.max(ids[p],ids[q]),r=relOf(a,b),bord=BORD[a+'|'+b]||0,A=S.tribes[a],B=S.tribes[b];
-  r.g[0]*=.996;r.g[1]*=.996;
+  {const m=MEMS.has(pk(a,b));for(const k of [0,1]){const g0=r.g[k];r.g[k]*=.996;if(m)r.g[k]=Math.max(r.g[k],Math.min(.2,g0))}}
   let near=bord>0;if(!near&&A.E>=3&&B.E>=3){let md=1e9;for(const s of by[a])for(const o of by[b])md=Math.min(md,Math.hypot(s.x-o.x,s.y-o.y));near=md<24}
   if(!near){r.t*=.97;if(r.al&&Math.random()<.01)r.al=0;continue}
   const mo=(x,y,s)=>{const X=S.tribes[x],Y=S.tribes[y],tp=SPT[X.sp||'']||SPT[''];return{border:.0017*Math.min(1.5,(bord||10)/25)*tp.border,hunger:.007*Math.min(1,hun[x])*(1-Math.min(1,hun[y])*.6)*(rTr(X.ru)==='greedy'?1.6:1)*tp.hunger,grudge:.006*r.g[s]*tp.grudge,mine:X.E>=2&&MN[y]>MN[x]?.0007*Math.min(2,MN[y]-MN[x])*(rTr(X.ru)==='greedy'?2.5:1)*tp.hunger:0,kind:(X.sp||'')!==(Y.sp||'')?.0032*tp.kind/(1+(r.kn||0)/100):0,weak:.0045*Math.min(1,weak[y])*(str[x]>str[y]*.8?1:.2)*(rTr(X.ru)==='greedy'?1.6:1),ruler:{bold:.0022,cruel:.0016,greedy:.0008}[rTr(X.ru)]||0,war:X.way==='war'?.0025:0,pride:X.E-Y.E>=2?.003*tp.pride:0}};
@@ -1258,6 +1281,7 @@ function yearStep(){
  }
  for(const b of S.b){if(b.ruin||b.foot||b.k==='portal'||Math.random()>.06)continue;if(b.k==='mem'){if(S.year-(b.yr||0)>350+b.v*25)ruin(b);continue}const s=byId(b.s);if(!s||s.dead)continue;const cu=tribeOf(s).cul;if(b.e!==tE(s)||(b.c&&b.c!==cu&&(s.mix=1)&&Math.random()<.35)){b.e=tE(s);if(b.c!==cu&&b.c){b.c=cu;if(!S.b.some(q=>q.s===s.id&&!q.ruin&&q.c&&q.c!==cu)&&s.mix){log(`The last of the old buildings in ${s.name} have come down. It looks like a ${tribeOf(s).name} town now.`,0);s.mix=0}}oDirty=true}}
  if(S.year%10===0){const keep=[];for(const b of S.b){
+  if(b.k==='dig'&&!b.ruin&&S.year>(b.until||0)){removeB(b);continue}
   if(!b.ruin&&(b.k==='mega'||b.k==='won'||b.k==='wseg')){const o=byId(b.s);if(!o||o.dead){if(Math.random()<.15)ruin(b)}else{const te=tribeOf(o).E;if(te<(b.e||0)-2&&Math.random()<.06)ruin(b);else if(Math.random()<.0012)ruin(b)}
    if(b.ruin&&b.k!=='wseg'&&Math.random()<.4)log(pick(['Nobody remembers how to look after it any more. It is falling apart.','The old giant is cracking. Moss climbs its sides.','Weeds and birds have moved into the great works of the past.']),0)}
   if(b.ruin&&S.year-b.ruin>(b.k==='won'?900:b.k==='mega'?650:b.k==='wseg'?500:260)){removeB(b);
@@ -2494,7 +2518,7 @@ function honour(ti,ru,old,yrs,cap){if(!cap||!ru)return;const great=yrs>=38||(ru.
 /* refugees: a sacked town empties down the roads into the nearest friendly town */
 let refs=[];
 function refugees(l,lost){const cand=live().filter(s=>s!==l&&s.t===l.t&&comp[s.y*M+s.x]===comp[l.y*M+l.x]&&Math.hypot(s.x-l.x,s.y-l.y)<30).sort((a,b)=>Math.hypot(a.x-l.x,a.y-l.y)-Math.hypot(b.x-l.x,b.y-l.y)),t=cand[0];if(!t||lost<8)return;
- const n=lost*.35;t.pop+=n;t.unrest=Math.min(1,(t.unrest||0)+.08);t.refY=S.year;log(`Refugees from ${l.name} are pouring into ${t.name}. ${t.pop>t.cap?'There is not enough food for everyone.':'The town has taken them in.'}`,0);
+ const n=lost*.35;t.pop+=n;{const P=S.plague;if(P&&P.inf[l.id]&&!P.inf[t.id]&&!P.done[t.id]&&hostOf(t)===(P.h||'flesh')){P.inf[t.id]=S.year;log(`The refugees from ${l.name} brought ${P.n.replace(/^The /,'the ')} with them into ${t.name}.`,1)}}t.unrest=Math.min(1,(t.unrest||0)+.08);t.refY=S.year;log(`Refugees from ${l.name} are pouring into ${t.name}. ${t.pop>t.cap?'There is not enough food for everyone.':'The town has taken them in.'}`,0);
  migrate(l,t,n,1)}
 function migrate(l,t,n,flee){if(!liveMode||pend)return;let p=roads[l.id+'-'+t.id];if(p)p=p.slice();else{p=roads[t.id+'-'+l.id];p=p?p.slice().reverse():null}
  if(!p){p=[];const d=Math.max(1,Math.ceil(Math.hypot(t.x-l.x,t.y-l.y)));for(let k=0;k<=d;k++)p.push(Math.round(l.y+(t.y-l.y)*k/d)*M+Math.round(l.x+(t.x-l.x)*k/d))}
@@ -2548,6 +2572,7 @@ function warYear(){
   if(wn===a&&Math.random()<(ta.way==='war'?.55:.3)){const ln=tribeOf(l).name;l.t=a.t;tk=1;oDirty=true;log(`${w.n} is over. The ${ta.name} took ${l.name} from the ${ln}.`,2);topple(l,`The ${ta.name} pulled down the statue of {w} in ${l.name}.`)}
   else log(`${w.n} is over. ${wn===a?w.c==='hunger'?`The ${ta.name} carried off the harvest of ${o.name}.`:`${o.name} held on, barely.`:`The army of ${a.name} limped home.`}`,1);
   if(wn===a&&w.c==='hunger'&&!tk)for(const s2 of live())if(s2.t===a.t)s2.cap*=1.08;
+  if(liveMode&&!pend&&wn&&!wn.dead){const c=capOf(wn.t)||wn;startFest(c);if(Math.random()<.4)log(`When news of the victory reached ${c.name}, people danced in the streets all night.`,0)}
   memorial(w,a,o,wn);warAfter(w,a,o,wn===a,tk,sk,tn);
  }
  S.wars=keep;
@@ -2917,7 +2942,7 @@ function rebirth(){
 function trialRare(L){
  if(S.top>=9&&!S.nineY)S.nineY=S.year;fateDrift();
  if(!S.trial&&!S.utopia&&!S.asc&&S.nineY&&S.top>=8&&S.year-S.nineY>120&&S.year-(S.trialY||-9999)>2500&&Math.random()<.004)startTrial(L);
- trialYear(L);utopiaYear(L);relYear(L);warYear();plagueYear(L);passYear(L);unions(L);netYear(L);highYear(L);
+ trialYear(L);utopiaYear(L);relYear(L);warYear();plagueYear(L);passYear(L);unions(L);netYear(L);highYear(L);histYear(L);
  if(S.asc&&S.year>=S.asc.until)rebirth();
  if(S.gooFade&&goo){let left=0;for(let k=0;k<gooL.length;k++){if(Math.random()<.08){const i=gooL[k];goo[i]=0;gooL[k]=-1;tDirty=true}else left++}gooL=gooL.filter(i=>i>=0);if(!left){S.gooFade=0}}
 }
