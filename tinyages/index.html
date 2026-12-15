@@ -1033,7 +1033,7 @@ function passYear(L){
    for(let dy=-R-1;dy<=R+1;dy++)for(let dx=-R-1;dx<=R+1;dx++){const d=Math.hypot(dx,dy);if(Math.abs(d-R)>=.55)continue;const x=s.x+dx,y=s.y+dy;if(x<1||y<1||x>=M-1||y>=M-1)continue;const i=y*M+x;
     if(ter[i]<1||ter[i]>3||riv[i]||occ[i]||use[i]===5)continue;const gate=use[i]===2;const b=place(s,'cwall',i);if(b){b.gt=gate?1:0;b.tw=!gate&&n%4===0?1:0;n++}}
    if(n>6){s.wl=S.year;s.wr=R;if(s.wr<=4||Math.random()<.3)log(s.wr>4?`${s.name} has outgrown its walls, so the ${t.name} built a new ring further out.`:`The ${t.name} have walled in ${s.name}.`,0)}}
-  if(t.pas==='statue'&&e>=1&&Math.random()<.05){const have=S.b.filter(b=>b.s===s.id&&b.k==='stat'&&!b.ruin).length;if(have<1+s.nh/9){const i=spot(s);if(i>=0){const b=place(s,'stat',i);if(b&&e>=3&&!S.b.some(q=>q.s===s.id&&q.k==='stat'&&q.big&&!q.ruin)&&s.pop>=ZT.mid&&S.year-(t.giY||-999)>300&&S.year-(S.giY||-999)>60){b.big=1;t.giY=S.year;S.giY=S.year;event(`A Giant Statue in ${s.name}`,`The people of ${s.name} have carved ${pick(['their first queen','a famous poet','a fisherman who once saved the town','their founder','a goddess of the harvest','a beloved old dog'])} as tall as a hill.`,s)}}}}
+  if(t.pas==='statue'&&e>=1&&Math.random()<.05){const have=S.b.filter(b=>b.s===s.id&&b.k==='stat'&&!b.ruin).length;if(have<1+s.nh/9){const i=spot(s);if(i>=0){const b=place(s,'stat',i);if(b&&e>=3&&!S.b.some(q=>q.s===s.id&&q.k==='stat'&&q.big&&!q.ruin)&&s.pop>=ZT.mid&&S.year-(t.giY||-999)>300&&S.year-(S.giY||-999)>60){b.big=1;t.giY=S.year;S.giY=S.year;if(s.giN){s.giN++;log(`${s.name} raised a new giant statue where the old one had stood.`,isHero(s.t)?1:0)}else{s.giN=1;event(`A Giant Statue in ${s.name}`,`The people of ${s.name} have carved ${pick(['their first queen','a famous poet','a fisherman who once saved the town','their founder','a goddess of the harvest','a beloved old dog'])} as tall as a hill.`,s)}}}}}
   if(t.pas==='lantern'&&liveMode&&!pend&&light()<.4&&Math.random()<.5){const [sx,sy]=proj(s.x,s.y,E(c0of(s)));for(let k=0;k<4;k++)fparts.push({k:'lan',x:sx+rnd(-16,16),y:sy+rnd(-3,5),vy:-rnd(3,6),l:rnd(9,15),L:0,ph:rnd(0,6)})}
  }
  projYear(L);breakaway(L);
@@ -1190,7 +1190,7 @@ function warWords(ck,a,o,r,back){
  if(ck==='war')return[ord(pick([`The War of ${a.name} and ${o.name}`,`The ${A} Conquest`])),`The ${A} are warriors, and they want ${o.name}. They marched out of ${a.name} with banners flying.`];
  if(ck==='ruler'&&tribeOf(a).ru){const ru=tribeOf(a).ru,R=rn(tribeOf(a));return[pick([`${ru.n}'s War`,`The War of ${R}`]),ru.tr==='cruel'?`${R} of the ${A} wants the ${B} on their knees, and has sent an army to ${o.name}.`:ru.tr==='greedy'?`${R} of the ${A} has always wanted ${o.name}. Now an army is on the road.`:`${R} of the ${A} wants a war to be remembered by, and has marched on ${o.name}.`]}
  if(ck==='crown')return[pick([`The War of the ${A} Succession`,`The War of Two Crowns`]),`Two heirs, one crown. The army of ${a.name} has marched on ${o.name}.`];
- if(ck==='oath')return[`The War of the Oath`,`The ${A} keep their oath to the ${r.of} and march on ${o.name}.`];
+ if(ck==='oath')return[ord(pick([`The War of the Oath`,`The ${r.of} Alliance War`,`The Oathkeepers' War`])),`The ${A} keep their oath to the ${r.of} and march on ${o.name}.`];
  if(ck==='free')return[`The War of ${o.name}'s Freedom`,`${a.name} will not let them go. The ${A} have marched on ${o.name}.`];
  return[ord(pick([`The Border War`,`The War of the ${o.name} Marches`])),`The ${A} and the ${B} both claim the land between ${a.name} and ${o.name}. Years of skirmishing have turned into war.`]}
 /* when a war ends, it leaves something behind */
@@ -1241,7 +1241,7 @@ function rulerYear(by){
   const cap=capOf(ti)||ts[0];
   if(un>.5&&S.year-ru.y0>20&&!S.utopia&&Math.random()<.035*(ru.tr==='cruel'?2.2:ru.tr==='beloved'?.2:1)){
    const old=endReign(ti,'deposed');crown(ti,rName(t));if(liveMode&&!pend)burnTown(cap,20);if(Math.random()<.6)topple(cap,`The crowds in ${cap.name} also pulled down the statue of {w}.`);for(const s of ts)s.unrest=Math.max(0,s.unrest-.35);
-   {const again=S.year-(cap.upY||-9999)<150;cap.upY=S.year;if(again){log(`${cap.name} rose up again. ${old} is gone, and ${rn(t)} rules the ${t.name} now.`,isHero(ti)?1:0);continue}}
+   {const again=S.year-(cap.upY||-9999)<400;cap.upY=S.year;if(again){log(`${cap.name} rose up again. ${old} is gone, and ${rn(t)} rules the ${t.name} now.`,isHero(ti)?1:0);continue}}
    event(t.E>=5?`The ${cap.name} Uprising`:`Revolution in ${cap.name}`,t.E>=7?`Millions filled the streets of ${cap.name} until ${old} gave up power. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, leads the ${t.name} now.`:t.E>=5?`Crowds filled the squares of ${cap.name} for weeks, until ${old} fled. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, leads the ${t.name} now.`:`The people of ${cap.name} dragged ${old} from the throne. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, rules the ${t.name} now.`,cap);continue}
   if(S.year<ru.y1)continue;
   const yrs=S.year-ru.y0,old=endReign(ti,'died');honour(ti,ru,old,yrs,cap);const verb=t.E>=5&&!t.sp?`stepped down after ${yrs} years`:`died after ${yrs} years ${t.E<=1?'as chief':'on the throne'}`;
@@ -1356,8 +1356,8 @@ function yearStep(){
   const tr=tribeOf(s),Ee=tr.E,w=tr.way,n=sample(s);FSP=tr.sp?1:0;const fz=fall[s.y*M+s.x];
   const cap=(3+n.f*(w==='wood'?2:1.3)+n.g*.5+(n.w?(w==='sea'?10:6):0)+fEff(s,Ee,w)*FY[Ee]*(w==='farm'?1.3:1))*(1+Ee*.1)*(S.drought>0?.7:1)*(Ee>=6?1.3:1)*(tr.dark>0?.8:1)*(s.bless>0?1.3:1)*(tr.sp?1+fz/200:(1-Math.min(.85,fz/180))*(S.winter>0?.55:1))*(iceL>0&&(s.x+s.y)*.5<iceL?.45:1)*clCap(tr,Ee,n)*(s.pop>avgP*3?.85:1)*(Ee>=3&&tr.capId===s.id&&tcnt[s.t]>=3?1.2+.06*Math.min(6,tcnt[s.t]):1)*(Ee>=2?1+.05*Math.min(3,(s.links||[]).length):1);s.cap=cap*(s.mine?1.12:1)*(s.lift?1.06:1)*(s.seac?1.1:1)*(S.ash&&S.year>=S.ash.from&&S.year<S.ash.until&&Math.hypot(s.x-S.ash.x,s.y-S.ash.y)<13&&!tr.sp?1.2:1);
   if(s.bless>0)s.bless--;
-  s.pop=Math.max(0,s.pop+s.pop*.035*(1-s.pop/cap)+(Math.random()-.5)*Math.min(.8,.1+s.pop*.02));
-  s.unrest=s.pop>cap*1.05?Math.min(1,s.unrest+.04):Math.max(0,s.unrest-.02);
+  s.pop=Math.max(0,s.pop+s.pop*(s.pop>cap?.12:.035)*(1-s.pop/cap)+(Math.random()-.5)*Math.min(.8,.1+s.pop*.02));
+  s.unrest=s.pop>cap*1.08?Math.min(1,s.unrest+.04):Math.max(0,s.unrest-.02);
   if(Ee>=1&&s.pop>.3*cap&&s.fields<fMax(Ee,w)*Math.min(1,.4+s.pop/60)&&Math.random()<.3)addField(s);
   if(Ee>=1&&Math.random()<.25)modernise(s);
   if(Ee>=2&&(s.q||0)<1+Ee*(w==='build'?1.6:.9)&&Math.random()<.02*Ee)dig(s);
@@ -1390,7 +1390,7 @@ function yearStep(){
   else keep.push(b)}S.b=keep}
  for(let k=0;k<(lush?160:60);k++){const i=Math.floor(Math.random()*N);if(wear[i])wear[i]=Math.max(0,wear[i]-10);if(tree[i]&&dryAt(i)&&Math.random()<.25){tree[i]--;oDirty=true}
   if((use[i]===1||use[i]===3||use[i]===4)&&Math.random()<.5){const x=i%M,y=(i/M)|0;if(!L.some(o=>Math.abs(o.x-x)<13&&Math.abs(o.y-y)<13)){use[i]=0;fe[i]=0;tDirty=true;continue}}
-  if((ter[i]===2||ter[i]===3)&&tree[i]<3&&!use[i]&&!occ[i]&&!riv[i]&&wear[i]<25){let nbT=0;for(const j of nb4(i))nbT+=tree[j];if(nbT&&fall[i]<60&&Math.random()<.35){tree[i]++;oDirty=true}}}
+  if((ter[i]===2||ter[i]===3)&&tree[i]<3&&!use[i]&&!occ[i]&&!occ[i-1]&&!occ[i-M]&&!occ[i-M-1]&&!riv[i]&&wear[i]<25){let nbT=0;for(const j of nb4(i))nbT+=tree[j];if(nbT&&fall[i]<60&&Math.random()<.35){tree[i]++;oDirty=true}}}
  if(S.year%10===0){let c=0;for(let i=0;i<N;i++)c+=tree[i];S.forest=c/S.f0}
  let pol=0,mx=0,any9=0;
  for(let ti=0;ti<S.tribes.length;ti++){const tr=S.tribes[ti],p=tp[ti];if(!p)continue;const Ee=tr.E;
@@ -2578,7 +2578,7 @@ function ambYear(L){
     if(e===6&&tree[i]&&Math.random()<.07*(1-d/(R+1))){tree[i]--;oDirty=true}}
    if(e===6&&!tr.sootY&&ind>=2){tr.sootY=S.year;log(`The air over ${s.name} is thick and brown. The trees around the factories are dying.`,isHero(s.t)?1:0)}}
   else if(e===9&&!tr.sp){let grew=0;for(let q=0;q<14;q++){const a=Math.random()*6.283,r=rnd(3,9),x=Math.round(s.x+Math.cos(a)*r),y=Math.round(s.y+Math.sin(a)*r),i=y*M+x;if(x<0||y<0||x>=M||y>=M||!land(i))continue;if(soot[i]){if(soot[i]>110&&tree[i])oDirty=true;soot[i]=Math.max(0,soot[i]-40);ch=1}
-    if(!occ[i]&&!use[i]&&(ter[i]===2||ter[i]===3)&&tree[i]<2&&!dryAt(i)){tree[i]++;grew++}}
+    if(!occ[i]&&!occ[i-1]&&!occ[i-M]&&!occ[i-M-1]&&!use[i]&&(ter[i]===2||ter[i]===3)&&tree[i]<2&&!dryAt(i)){tree[i]++;grew++}}
    if(grew)oDirty=true;if(!tr.rwY){tr.rwY=S.year;log(`The ${tr.name} have turned the wild land around ${s.name} into a reserve. Forests, deer and birdsong are coming back.`,isHero(s.t)?1:0)}}}
  if(ch)tDirty=true}
 
@@ -2930,7 +2930,7 @@ function warName(a,o){return pick([`The War of ${a.name} and ${o.name}`,`The ${t
 function startWar(a,o,ck,r,back){if(S.bk)S.bk.wars++;
  S.wars=S.wars||[];const yrs=3+Math.floor(Math.random()*6),rr=r||relOf(a.t,o.t),[n,tx]=ck?warWords(ck,a,o,rr,back):[warName(a,o),`The ${tribeOf(a).name} of ${a.name} have marched on ${o.name}, a town of the ${tribeOf(o).name}.`];
  S.wars.push({id:S.nid++,a:a.id,d:o.id,y0:S.year,y1:S.year+yrs,n,ta:a.t,td:o.t,c:ck||''});rr.w=0;tribeOf(a).lastWar={y:S.year,n};tribeOf(o).lastWar={y:S.year,n};
- const big=a.pop+o.pop>220||tE(a)>=6||ck==='grudge'||ck==='hunger'||ck==='oath';
+ const big=a.pop+o.pop>220||tE(a)>=6||ck==='grudge'||ck==='hunger';
  if(big)event(n,tx,o);else log(`${n} began. ${tx}`,2);
  if(ck!=='oath'&&ck!=='free')for(const t of S.tribes.keys()){if(t===a.t||t===o.t||S.wars.length>=5)continue;const ra=S.rel&&S.rel[pk(t,o.t)];if(!ra||!ra.al||atWar(t,a.t))continue;
   const en=live().filter(x=>x.t===a.t);let best=null,bd=22;for(const s of live())if(s.t===t)for(const e of en){const d=Math.hypot(s.x-e.x,s.y-e.y);if(d<bd){bd=d;best=[s,e]}}
