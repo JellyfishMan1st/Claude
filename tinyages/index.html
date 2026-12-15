@@ -3280,7 +3280,7 @@ setInterval(()=>{storyBox();epiCheck();if(awayT&&!pend&&dirOn()&&performance.now
 /* screensaver: fullscreen, no cursor, nothing on screen but the world */
 let ssHintT=0,ssT0=0,ssWasBare=false,ssSpd=0;
 function screensaver(on){const b=document.body;if(on===b.classList.contains('ss'))return;if(on)ssWasBare=b.classList.contains('bare');b.classList.toggle('ss',on);bare(on||ssWasBare);
- if(on){ssSpd=speed;if(speed<20)speed=20;ssT0=performance.now();lastIn=-1e9;dirHold=0;dirNext=0;document.documentElement.requestFullscreen?.().catch(()=>{});$('card').style.display='none'}
+ if(on){ssSpd=speed;if(speed<20)speed=20;ssT0=performance.now();if($('epi').classList.contains('on'))epiEnd=Math.min(epiEnd,ssT0+30000);lastIn=-1e9;dirHold=0;dirNext=0;document.documentElement.requestFullscreen?.().catch(()=>{});$('card').style.display='none'}
  else{if(ssSpd)speed=ssSpd;ssSpd=0;capShow(null);dshot=null;dirHold=0;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});lastIn=performance.now()}}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(ssOn()){e.stopImmediatePropagation();if(performance.now()-ssT0>800){e.preventDefault();screensaver(false)}return}if(e.key==='s'||e.key==='S')screensaver(true)},true);
 addEventListener('pointerdown',e=>{if(ssOn()&&performance.now()-ssT0>800){e.preventDefault();e.stopImmediatePropagation();screensaver(false)}},true);
