@@ -3468,6 +3468,8 @@ function utopiaYear(L){
  for(let k=0;k<30;k++){const i=Math.floor(Math.random()*N);if((use[i]===1||use[i]===3)&&!L.some(s=>Math.abs(s.x-i%M)<4&&Math.abs(s.y-((i/M)|0))<4)){use[i]=0;tDirty=true}}
  const fa=S.fa;if(fa&&S.year-u.y0>80){if(fa.gone.whale){delete fa.gone.whale;fa.whale=.15;log('Whales are swimming in the sea again. Scientists brought them back from old records.',2)}if(fa.gone.deer){delete fa.gone.deer;fa.deer=.2}}
  if(liveMode&&!pend&&Math.random()<.05&&!fests.length){const s=pick(L);if(s)startFest(s)}
+ if(L.length>=2&&S.year-u.y0>15&&S.year-(u.vy||0)>35&&Math.random()<.03){u.vy=S.year;const s=pick(L),o=pick(L.filter(q=>q!==s&&q.t!==s.t))||pick(L.filter(q=>q!==s)),n=s.name;u.vk=(u.vk||0)+1;
+  log(pick([`In ${n}, the old army barracks have become a school.`,`The people of ${n} melted down the last of their weapons and cast a great bell. It rings every evening.`,`${n} has pulled down its walls. Orchards grow where they stood.`,`Games between all the peoples were held in ${n}. Nobody remembers who won.`,`The road from ${n} to ${o.name} has no border on it any more.`,`Children from ${n} and ${o.name} are growing up speaking each other's languages.`,`The forest has been let back into the old quarter of ${n}. Deer walk the streets at dawn.`,`${n} has no prison any more. The building is a library now.`]),2)}
  if(S.year>=u.until){if(Math.random()<.2)ascend(L);else peaceEnds(L)}
 }
 function peaceEnds(L){S.utopia=null;S.clean=0;
