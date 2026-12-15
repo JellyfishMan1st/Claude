@@ -2452,7 +2452,8 @@ function newHurricane(){for(let q=0;q<80;q++){const x=4+Math.floor(Math.random()
 /* ---- tectonics: islands rise, continents split ---- */
 function tectYear(L){
  const T=S.tect;
- if(!T){if(S.year-(S.tectY||0)>450&&S.year>250&&Math.random()<.003){if(Math.random()<.5)startIsland();else startSplit(L)}return}
+ /* the land itself changes only now and then: at most two rifts and three new islands in a book */
+ if(!T){if(S.year-(S.tectY||0)>600&&S.year>250&&Math.random()<.003){const B=bk(),tc=B.tc=B.tc||{sp:0,is:0},sp=tc.sp<2&&(tc.is>=3||Math.random()<.5);if(sp){tc.sp++;startSplit(L)}else if(tc.is<3){tc.is++;startIsland()}}return}
  T.age++;
  if(T.k==='island'){if(T.age<3)return;const R=Math.min(T.R,1+(T.age-2)*.9);let n=0;for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const x=T.x+dx,y=T.y+dy,i=y*M+x,d=Math.hypot(dx,dy)+hsh(x,y)%3*.4;if(d>R||x<2||y<2||x>=M-2||y>=M-2)continue;const e=clamp(Math.round((T.R-d)*1.1)+1,1,9);if(ter[i]===0){ter[i]=4;elev[i]=1;wd[i]=0;lava[i]=255;n++}else if(elev[i]<e&&Math.random()<.5){elev[i]++;lava[i]=255}}
   tDirty=true;oDirty=true;if(T.age>=T.end){for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){const x=T.x+dx,y=T.y+dy,i=y*M+x;if(x<1||y<1||x>=M-1||y>=M-1||ter[i]===0)continue;if(nb4(i).some(j=>ter[j]===0)&&elev[i]<=2){ter[i]=1;elev[i]=1}else if(elev[i]<=5&&Math.random()<.6)ter[i]=2}labelComp();S.tect=null;S.tectY=S.year;log('The new island has cooled. Seabirds are already nesting on it.',2)}}
