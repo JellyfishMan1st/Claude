@@ -1226,7 +1226,7 @@ function relText(ti){
  const c=capOf(ti),t=S.tribes[ti];return (t.sp&&SPD[t.sp]?`<i>${SPD[t.sp]}</i><br>`:'')+(t.ru?`Ruled by ${esc(rn(t))}, who is ${RTR[t.ru.tr][0]}${c?`, from ${esc(c.name)}`:''}`:c?`Ruled from ${esc(c.name)}`:'')+(out.length?'<br>'+out.slice(0,3).join('<br>'):'')}
 /* ================= rulers: the people at the top, and what they leave behind ================= */
 const RTR={bold:['bold','Wants to be remembered for winning wars.'],greedy:['greedy','Always wants more land and more grain.'],gentle:['gentle','Would rather talk than fight.'],builder:['a builder','Dreams in stone.'],wise:['wise','Keeps the company of scholars.'],cruel:['cruel','Rules by fear.'],beloved:['beloved','Their people would follow them anywhere.'],dreamer:['a dreamer','Full of grand schemes.']},RTK=Object.keys(RTR);
-const ROMAN=['','','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const ROMAN=['',''].concat(Array.from({length:59},(_,i)=>{let n=i+2,s='';for(const [v,r] of [[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=v){s+=r;n-=v}return s}));
 const EPI={bold:'the Bold',greedy:'the Grasping',gentle:'the Gentle',builder:'the Mason',wise:'the Wise',cruel:'the Cruel',beloved:'the Beloved',dreamer:'the Dreamer'};
 function rTitle(t,g){if(t.sp)return{robot:'Prime Unit',lizard:g?'Matriarch':'Patriarch',roach:'Hive Mother',alien:'Voice'}[t.sp]||'Ruler';const E=t.E;return E<=1?'Chief':E<=4?(g?'Queen':'King'):E<=6?'Chancellor':E<=8?'President':'First Speaker'}
 const rName=t=>t.sp?mkNameSp(t.sp):mkName(),rTr=ru=>ru&&ru.tr;
@@ -1234,7 +1234,8 @@ function rn(t,ru){ru=ru||t.ru;return ru?`${rTitle(t,ru.g)} ${ru.n}${ru.k>1?' '+(
 function crown(ti,house){
  const t=S.tribes[ti];t.past=t.past||[];const h=house||(t.past[0]&&t.past[0].h)||rName(t);let n=rName(t);
  if(!house){const same=t.past.filter(p=>p.h===h);if(same.length&&Math.random()<.4)n=pick(same).n}
- const k=1+t.past.filter(p=>p.h===h&&p.n===n).length;
+ /* regnal numbers run through the whole realm and never repeat: the short list of past rulers forgets, so a running count per name is kept */
+ const nk=t.nk=t.nk||{},k=1+Math.max(nk[n]||0,...t.past.filter(p=>p.n===n).map(p=>p.k||1),0);nk[n]=k;
  t.ru={n,k,h,g:Math.random()<.5?1:0,tr:pick(RTK),y0:S.year,y1:S.year+Math.round(t.sp||t.E<5?rnd(8,46):t.E<7?rnd(5,26):rnd(4,14)),d:{took:0,lost:0,wars:0,wonders:0,works:0}};return t.ru}
 function epithet(ru,how){const d=ru.d,y=S.year-ru.y0;
  if(how==='battle')return pick(['the Fallen','the Brave']);if(how==='deposed')return ru.tr==='cruel'?'the Tyrant':pick(['the Unloved','the Hated']);
@@ -3017,7 +3018,7 @@ function memorial(w,a,o,wn){if(Math.random()>.75||tribeOf(a).E<1)return;let f=nu
   E_<=2?`They piled stones over the dead of ${w.n.replace(/^The /,'the ')}, between ${a.name} and ${o.name}.`:E_<=5?`A stone now stands over the graves of ${w.n.replace(/^The /,'the ')}, between ${a.name} and ${o.name}.`:E_<=7?`Rows of white markers fill the field where ${w.n.replace(/^The /,'the ')} was fought.`:`A memorial with a flame that never goes out now stands on the field of ${w.n.replace(/^The /,'the ')}.`,0)}
 function topple(s,msg){for(const b of S.b)if(b.s===s.id&&b.k==='stat'&&b.who&&!b.ruin){ruin(b);log(msg.replace('{w}',b.who),1);return 1}return 0}
 function honour(ti,ru,old,yrs,cap){if(!cap||!ru)return;const great=yrs>=38||(ru.tr==='beloved'&&yrs>=18)||(ru.d&&ru.d.took>=2);if(!great||Math.random()>.4||S.b.filter(q=>q.s===cap.id&&q.who&&!q.ruin).length>=2)return;
- const i=spot(cap);if(i<0)return;const b=place(cap,'stat',i);if(!b)return;b.who=old;b.ti=ti;b.tr=ru.tr;if(cap.pop>=ZT.mid&&(yrs>=40||(ru.d&&ru.d.took>=3)))b.big=1;
+ const i=spot(cap);if(i<0)return;const b=place(cap,'stat',i);if(!b)return;b.who=old;b.ti=ti;b.tr=ru.tr;if(cap.pop>=ZT.mid&&(yrs>=40||(ru.d&&ru.d.took>=3))&&S.year-(S.giY||-999)>150){b.big=1;S.giY=S.year}
  log(ru.tr==='cruel'?`A ${b.big?'giant ':''}statue of ${old} went up in ${cap.name}, paid for by the palace. Few people came to see it.`:`The people of ${cap.name} raised a ${b.big?'giant ':''}statue of ${old}${ru.d&&ru.d.took>=2?', who won them so much land':ru.tr==='beloved'?', whom they loved':yrs>=30?`, who ruled for ${yrs} years`:''}.`,aboutFol(S.tribes[ti].name)?1:0)}
 /* refugees: a sacked town empties down the roads into the nearest friendly town */
 let refs=[];
