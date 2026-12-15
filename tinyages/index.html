@@ -2621,7 +2621,7 @@ function epiHTML(B){const yrs=(B.y1||S.year)-B.y0,peoples=Math.max(1,S.tribes.le
  ${hi.length?`<ul>${hi.map(h=>`<li><small>${fmt(h.y)}</small>${esc(h.t)}</li>`).join('')}</ul>`:''}
  <div class="bt"><button id="epn">Begin a new world</button><button id="epk">${B.fin?'Keep watching this one':'Keep watching'}</button></div><div class="cd" id="epc"></div>`}
 let epiT=0,epiEnd=0;
-function epiCheck(){const B=S&&S.lastBk;if(!B||B.shown||!liveMode||pend)return;B.shown=1;if(S.year-(B.y1||0)>400)return;
+function epiCheck(){const B=S&&S.lastBk;if(!B||B.shown||!liveMode||pend)return;B.shown=1;if(S.year-(B.y1||0)>400&&!B.fin)return;
  const e=$('epi');$('epb').innerHTML=epiHTML(B);e.classList.add('on');$('banner').hidden=true;$('chap').classList.remove('on');
  const auto=dirOn()||document.body.classList.contains('wall');epiEnd=performance.now()+(auto?30000:120000);
  $('epn').onclick=()=>{epiClose();newWorld()};$('epk').onclick=()=>{lastIn=performance.now();epiClose()};
