@@ -2159,8 +2159,9 @@ function setSea(level,L){
  for(const s of gone)abandon(s,1);
  /* the people of a drowned town move a little inland and start again where there is room */
  if(level>prev&&gone.length){const moved=[];for(const s of gone){if(s.pop<6)continue;let best=null;
-   for(let t=0;t<80&&!best;t++){const a=Math.random()*6.283,d=rnd(2,8),x=Math.round(s.x+Math.cos(a)*d),y=Math.round(s.y+Math.sin(a)*d);if(x<4||y<4||x>M-5||y>M-5)continue;const i=y*M+x;
-    if(!(ter[i]>=1&&ter[i]<=3)||!fits(i)||S.set.some(o=>!o.dead&&Math.hypot(o.x-x,o.y-y)<5))continue;best=[x,y]}
+   for(let t=0;t<120&&!best;t++){const a=Math.random()*6.283,d=rnd(2,10),x=Math.round(s.x+Math.cos(a)*d),y=Math.round(s.y+Math.sin(a)*d);if(x<4||y<4||x>M-5||y>M-5)continue;const i=y*M+x;
+    if(!(ter[i]>=1&&ter[i]<=3)||!fits(i)||S.set.some(o=>!o.dead&&Math.hypot(o.x-x,o.y-y)<4))continue;best=[x,y]}
+   if(!best){const nr=live().filter(o=>o.t===s.t).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];if(nr){nr.pop+=s.pop*.4;nr.refY=S.year}}
    if(best){const n=newTown(best[0],best[1],Math.max(5,Math.round(s.pop*.5)),s.t),nm='New '+s.name;if(!S.set.some(o=>o!==n&&!o.dead&&o.name===nm))n.name=nm;moved.push(n)}}
   if(moved.length)log(moved.length===1?`The people of ${gone.find(g=>moved[0].name==='New '+g.name)?.name||'a drowned town'} moved inland and built ${moved[0].name}.`:`Survivors from ${moved.length} drowned towns moved inland and started again, in ${moved.length>3?moved.slice(0,2).map(n=>n.name).join(', ')+' and other new towns':moved.slice(0,-1).map(n=>n.name).join(', ')+' and '+moved[moved.length-1].name}.`,1)}
 }
