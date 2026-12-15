@@ -185,7 +185,8 @@ const ERAS=['Stone Age','Age of Farming','Bronze Age','Classical Age','Middle Ag
 const KT=[0,320,1400,4000,9500,19000,34000,58000,95000,150000,1e13];
 const HP=[3,5,6,8,9,10,12,16,20,24];
 const FY=[0,2.2,2.8,3.4,4,5,6.5,8,9.5,11];
-const DISC=[[],['farming','pottery','weaving','the plough'],['bronze','writing','the wheel','the calendar'],['iron','mathematics','philosophy','aqueducts'],['windmills','stone castles','the compass'],['the printing press','the telescope','banking','perspective painting'],['steam engines','railways','electric light'],['flight','radio','antibiotics','computers'],['the internet','robots','gene editing'],['fusion power','orbital flight','moon bases']];
+/* each age ends by discovering what starts the next one */
+const DISC=[[],['pottery','weaving','the plough','bronze'],['writing','the wheel','the calendar','iron'],['mathematics','philosophy','aqueducts','stone castles'],['windmills','the compass','the printing press'],['the telescope','banking','perspective painting','steam engines'],['railways','electric light','flight'],['radio','antibiotics','computers','the internet'],['robots','gene editing','orbital flight'],['fusion power','moon bases','starships']];
 const CHAP=['The Stone Age','The Age of Farming','The Bronze Age','The Classical Age','The Middle Ages','The Renaissance','The Industrial Age','The Modern Age','The Information Age','The Space Age'];
 const INTRO=['Small bands gather around their first fires.','Someone plants seeds on purpose, and waits.','Metal glows in the first furnaces.','Temples rise and thinkers argue in the squares.','Castles go up and windmills begin to turn.','Painted halls, domes and new ideas everywhere.','Smoke pours from the first factories.','The lights stay on all night now.','Glass towers hum with information.','The first rockets leave the sky.'];
 const TRIBE=['#e0564f','#4f86e0','#f0c040','#a868d8','#38c0a0','#ff8f3c','#e86fb0','#8fd14f','#ffd0a0','#60d0ff','#c0a060','#ff5fd0','#9090ff','#f2f2f2'];
@@ -1233,7 +1234,7 @@ function crown(ti,house){
 function epithet(ru,how){const d=ru.d,y=S.year-ru.y0;
  if(how==='battle')return pick(['the Fallen','the Brave']);if(how==='deposed')return ru.tr==='cruel'?'the Tyrant':pick(['the Deposed','the Unloved']);
  if(d.took>=2)return pick(['the Conqueror','the Great']);if(d.wonders||d.works)return'the Builder';if(d.lost>=2)return pick(['the Unlucky','the Ill-Starred']);
- if(y<4)return'the Brief';if(y>42&&Math.random()<.5)return'the Old';if(!d.wars&&y>25&&Math.random()<.4)return pick(['the Peaceful','the Good']);if(d.wars>=3)return pick(['the Warlike','the Restless']);return EPI[ru.tr]}
+ if(y<4)return'the Brief';if(y>42&&Math.random()<.5)return'the Old';if(!d.wars&&y>25&&ru.tr!=='cruel'&&Math.random()<.4)return pick(['the Peaceful','the Good']);if(d.wars>=3)return pick(['the Warlike','the Restless']);return EPI[ru.tr]}
 function endReign(ti,how){const t=S.tribes[ti],ru=t.ru;if(!ru)return'';const ep=epithet(ru,how),full=`${rn(t,ru)} ${ep}`;t.past=t.past||[];
  t.past.unshift({n:ru.n,k:ru.k,h:ru.h,ti:rTitle(t,ru.g),ep,y0:ru.y0,y1:S.year,how});if(t.past.length>16)t.past.pop();t.ru=null;return full}
 function rulerYear(by){
@@ -1303,7 +1304,9 @@ function breakaway(L){
   if(nt.warPend){nt.warPend=0;startWar(cap,lead,'free',relOf(+ti,ni))}
   return}
 }
-function newTown(x,y,pop,t){const s={id:S.nid++,name:S.tribes[t].sp?mkNameSp(S.tribes[t].sp):mkName(),x,y,pop,t,born:S.year,fields:0,unrest:0,dead:false,nh:0,nf:0,mon:0,mill:0,fort:0,links:[],cap:pop*2,bless:0};S.set.push(s);for(let k=0;k<Math.ceil(pop/HP[tE(s)]);k++)if(build(s,'home'))s.nh++;return s}
+/* no two living towns share a name */
+function townName(t){const sp=S.tribes[t].sp,used=new Set();for(const o of S.set)if(!o.dead)used.add(o.name);let n='';for(let k=0;k<12;k++){n=sp?mkNameSp(sp):mkName();if(!used.has(n))break}return n}
+function newTown(x,y,pop,t){const s={id:S.nid++,name:townName(t),x,y,pop,t,born:S.year,fields:0,unrest:0,dead:false,nh:0,nf:0,mon:0,mill:0,fort:0,links:[],cap:pop*2,bless:0};S.set.push(s);for(let k=0;k<Math.ceil(pop/HP[tE(s)]);k++)if(build(s,'home'))s.nh++;return s}
 function found(s){
  if(S.heir&&!tribeOf(s).sp)return;
  const tr=tribeOf(s),Ee=tr.E,far0=Ee>=2&&Math.random()<.3+Ee*.04,p=far0?siteNear(s.x,s.y,16,28+Ee*4,tr.way)||siteNear(s.x,s.y,11,16+Ee*3,tr.way):siteNear(s.x,s.y,11,(tr.way==='sea'?20:16)+Ee*3,tr.way);if(!p)return;
@@ -1656,7 +1659,7 @@ function fresh(){
   if(w>=(t<5000?3:1)&&picks.every(p=>Math.hypot(p[0]-x,p[1]-y)>34&&(t>5000||p[2]!==comp[i])))picks.push([x,y,comp[i]])}
  log(INTRO[0],2);
  picks.forEach(([x,y])=>newTown(x,y,10,newTribe(x,y)));
- log(`${S.tribes.map(t=>'the '+t.name).join(', ').replace(/, ([^,]*)$/,' and $1')} light their first fires on the shore.`);
+ log(`${S.tribes.map((t,k)=>(k?'the ':'The ')+t.name).join(', ').replace(/, ([^,]*)$/,' and $1')} light their first fires on the shore.`);
  setup();
 }
 function setup(){for(const b of S.b)if(!b.ruin)clearFront(b.i,b.e<=2&&(b.k==='home'||b.k==='mon'));SPR.clear();sJob=null;netTiles();vehs=[];flights=[];refs=[];tDirty=true;oDirty=true;agents=[];boats=[];parts=[];fests=[];fparts=[];fauna=[];troops=[];if(liveMode)balance()}
