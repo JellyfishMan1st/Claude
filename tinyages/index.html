@@ -3495,7 +3495,7 @@ function rebirth(){
  const tree_=S.b.find(b=>b.k==='wtree'&&!b.ruin);const picks=[];
  for(let t=0;t<6000&&picks.length<3;t++){const x=Math.floor(rnd(8,M-8)),y=Math.floor(rnd(8,M-8)),i=y*M+x;if(ter[i]!==2||!fits(i))continue;if(picks.every(p=>Math.hypot(p[0]-x,p[1]-y)>30))picks.push([x,y])}
  for(const [x,y] of picks)newTown(x,y,10,newTribe(x,y));
- event('A New Dawn',`Among the roots of ${tree_?'the World Tree':'old, overgrown ruins'}, new people are lighting their first fires. They do not know who came before them.`,live()[0]);
+ const pe=S.lastBk&&S.lastBk.end;event('A New Dawn',pe==='ships'?'Among the rusted launch towers of a people who left long ago, new people are lighting their first fires. They do not know where the others went.':pe==='still'?'In the shadow of silent machines, new people are lighting their first fires. They do not know who built them.':`Among the roots of ${tree_?'the World Tree':'old, overgrown ruins'}, new people are lighting their first fires. They do not know who came before them.`,live()[0]);
 }
 function trialRare(L){
  if(S.top>=9&&!S.nineY)S.nineY=S.year;fateDrift();
