@@ -2170,14 +2170,16 @@ function setSea(level,L){
  /* the sea creeps a few tiles inland per level: coasts drown, the heartlands stay dry */
  /* some towns of the Modern Age and after build sea walls, the richer and later the likelier,, and keep their streets dry (dr 128 marks a walled tile) */
  const walls=[];
- if(level>0){for(const s of L){if(s.dead||s.pop<30||Math.random()>[0,0,0,0,0,0,0,.3,.55,.8][Math.min(9,tE(s))]*Math.min(1,s.pop/60))continue;const r=1.5+Math.min(2.5,s.pop/80),R=Math.ceil(r),mk=[];
+ const gw=new Map();for(const m of S.megas||[])if(m.k==='wall'&&m.built>0&&m.path)gw.set(m.s,m);
+ if(level>0){for(const s of L){const big=gw.get(s.id);if(s.dead||(!big&&(s.pop<30||Math.random()>[0,0,0,0,0,0,0,.3,.55,.8][Math.min(9,tE(s))]*Math.min(1,s.pop/60))))continue;const r=(big?3:1.5)+Math.min(2.5,s.pop/80),R=Math.ceil(r),mk=[];
+   if(big)for(const i of big.path.slice(0,big.built))if(ter[i]>=1&&ter[i]<=3&&elev[i]<=level&&!dr[i]){dr[i]=128;mk.push(i)}
    for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const x=s.x+dx,y=s.y+dy;if(x<1||y<1||x>=M-1||y>=M-1||Math.hypot(dx,dy)>r)continue;const i=y*M+x;if(ter[i]>=1&&ter[i]<=3&&elev[i]<=level&&!dr[i]){dr[i]=128;mk.push(i)}}
    if(mk.length)walls.push([s,mk])}}
  if(level>0){let q=[];for(let i=0;i<N;i++)if(ter[i]===0&&!dr[i])q.push(i);const seen=new Uint8Array(N);
   for(let d=0;d<level*3&&q.length;d++){const nq=[];for(const i of q)for(const j of nb4(i)){if(seen[j]||!ter[j]||ter[j]>=4||elev[j]>level||dr[j]===128)continue;seen[j]=1;dr[j]=ter[j]+1;ter[j]=0;wd[j]=0;tree[j]=0;use[j]=0;gard[j]=0;lava[j]=0;nq.push(j)}q=nq}}
  else if(level<0){for(let i=0;i<N;i++)if(ter[i]===0&&wd[i]===0&&!riv[i]){dr[i]=255;ter[i]=1;elev[i]=1}}
  for(const b of S.b)if(!b.ruin&&(ter[b.i]===0||(b.foot&&b.foot.some(j=>ter[j]===0))))ruin(b);
- const held=[];for(const [s,mk] of walls){if(mk.some(i=>nb4(i).some(j=>dr[j]&&dr[j]<128)))held.push(s);else for(const i of mk)dr[i]=0}
+ let held=[];for(const [s,mk] of walls){if(mk.some(i=>nb4(i).some(j=>dr[j]&&dr[j]<128)))held.push(s);else for(const i of mk)dr[i]=0}
  const gone=L.filter(s=>!s.dead&&ter[s.y*M+s.x]===0);drowned=gone.length;
  labelComp();seaP.clear();tDirty=true;oDirty=true;
  if(liveMode){boats=boats.filter(b=>ter[Math.round(b.y)*M+Math.round(b.x)]===0);fauna=[]}
@@ -2185,6 +2187,7 @@ function setSea(level,L){
  else if(level>prev&&prev<0)log(`The sea has come back up and covered the land bridges.${drowned?` ${drowned===1?'A town':drowned+' towns'} built on them went under.`:''}`,2);
  else if(level<0)event('Land Bridges','So much water is locked up in the ice that the sea has fallen. Islands are joined by bridges of land, and animals are walking across.',seaSpot(i=>dr[i]===255&&nb4(i).some(j=>ter[j]>=2&&dr[j]!==255)));
  else if(level<prev)log('The seas have fallen back a little. Old drowned fields are drying out.',2);
+ const gwh=held.filter(s=>gw.has(s.id));if(gwh.length){log(`The Great Sea Wall of ${gwh[0].name} held. The water rose against it and stopped.`,2);held=held.filter(s=>!gw.has(s.id))}
  if(held.length){const nm=held.sort((a,b)=>b.pop-a.pop).map(s=>s.name),ls=nm.length>3?nm.slice(0,2).join(', ')+` and ${nm.length-2} other towns`:nm.length>1?nm.slice(0,-1).join(', ')+' and '+nm[nm.length-1]:nm[0];
   log(held.length===1?`${ls} had built sea walls in time. It stands dry while the water rises around it.`:`Behind new sea walls, ${ls} stand dry while the water rises around them.`,1)}
  for(const s of gone)abandon(s,1);
