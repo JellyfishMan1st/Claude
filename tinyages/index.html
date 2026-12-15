@@ -1339,7 +1339,9 @@ function eraUp(ti){
 const hasBig=s=>S.b.some(b=>b.s===s.id&&!b.ruin&&(b.k==='won'||b.k==='babel'||b.k==='portal'||b.k==='wtree'||b.k==='mega'));
 function spreadOut(L){if(S.year%5)return;const by={};for(const s of L)(by[s.t]=by[s.t]||[]).push(s);for(const k in by){const ts=by[k];if(ts.length<2)continue;ts.sort((a,b)=>b.pop-a.pop);const avg=ts.reduce((a,s)=>a+s.pop,0)/ts.length,big=ts[0],small=ts[ts.length-1];if(big.pop>avg*2.2){const m=big.pop*.05;big.pop-=m;small.pop+=m;if(liveMode&&comp[big.y*M+big.x]===comp[small.y*M+small.x])for(let q=0;q<2;q++)agents.push(mkAgent(big,{tx:small.x,ty:small.y,job:'mig',to:small.id,w:0}))}}}
 function tryWonder(L){
- for(let w=0;w<WONDERS.length;w++){const W=WONDERS[w];if(S.won.includes(w))continue;
+ /* not every world raises every wonder: each leaves out up to three */
+ const cyc=S.cycle||1;if(!S.wonOff||S.wonOff.c!==cyc)S.wonOff={c:cyc,w:WONDERS.map((_,i)=>i).filter(()=>Math.random()<.3).sort(()=>Math.random()-.5).slice(0,3)};
+ for(let w=0;w<WONDERS.length;w++){const W=WONDERS[w];if(S.won.includes(w)||S.wonOff.w.includes(w))continue;
   const cs=L.filter(s=>{const e=tE(s);return s.pop>30&&e>=W.e&&e-W.e<=1&&(!W.coast||sample(s).w>0)&&!hasBig(s)}).sort((a,b)=>b.pop-a.pop).slice(0,4);if(!cs.length)continue;const c=pick(cs);
   if(Math.random()>.02*(tribeOf(c).way==='build'?3:1)*(rTr(tribeOf(c).ru)==='builder'?3:1))continue;
   for(let t=0;t<40;t++){const x=Math.round(c.x+rnd(-5,5)),y=Math.round(c.y+rnd(-5,5)),i=y*M+x;const foot=[];let ok=x>1&&y>1&&x<M-2&&y<M-2;
