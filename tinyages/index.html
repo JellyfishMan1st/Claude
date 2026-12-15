@@ -624,7 +624,7 @@ function histYear(L){
 function highYear(L){const flags={};
  for(const b of S.b){if(b.ruin)continue;if(b.k==='mine'||b.k==='shr'||b.k==='lift'){const s=byId(b.s);if(!s||s.dead)continue;const f=flags[s.t]=flags[s.t]||{};if(b.k==='shr'){if(b.e<=4)f.monk=1;else if(b.e<=6)f.obs=1}
    if(b.k==='lift'&&E(b.i)<snowE-3&&Math.random()<.08){ruin(b);s.lift=0;log(`The snow no longer comes to the slopes above ${s.name}. The ski lifts have stopped, and the gondolas hang still.`,0);continue}
-   if(b.k==='mine'&&Math.random()<.00015){const n=Math.round(5+Math.random()*40);s.pop*=.97;log(b.e>=7?`A wall of the great pit at ${s.name} gave way. ${n} workers were buried.`:`The mine above ${s.name} collapsed. ${n} miners never came up.`,0)}}}
+   if(b.k==='mine'&&Math.random()<.00015&&S.year-(S.mcY||-999)>=80){S.mcY=S.year;const n=Math.round(5+Math.random()*40);s.pop*=.97;log(b.e>=7?`A wall of the great pit at ${s.name} gave way. ${n} workers were buried.`:`The mine above ${s.name} collapsed. ${n} miners never came up.`,0)}}}
  for(const [ti,t] of S.tribes.entries()){const f=flags[ti]||{};t.monk=f.monk||0;t.obs=f.obs||0}
  for(const s of L){const e=tE(s),t=tribeOf(s);
   if(!s.mine&&e>=2&&Math.random()<.03){const i=hiTile(s,6,'near');if(i>=0){const b=place(s,'mine',i);if(b){s.mine=1;if(Math.random()<.15)log(t.sp==='robot'?`The machines of ${s.name} have started drilling into the mountain.`:t.sp==='roach'?`The hives of ${s.name} are burrowing into the mountainside.`:e>=7?`A great open pit is eating into the mountain above ${s.name}.`:e>=5?`Coal from the new pits above ${s.name} is feeding the furnaces.`:`The people of ${s.name} dug into the mountain and found ${METAL[Math.min(4,Math.floor(Math.random()*(e+1)))]}.`,0)}}}
@@ -1253,7 +1253,7 @@ function rulerYear(by){
    const far=ts.filter(s=>s!==cap&&Math.hypot(s.x-cap.x,s.y-cap.y)>9).sort((a,b)=>b.pop-a.pop),lead=far[0];
    if(lead){const go=ts.filter(s=>s!==cap&&Math.hypot(s.x-lead.x,s.y-lead.y)<Math.hypot(s.x-cap.x,s.y-cap.y));
     if(go.length>=2){crown(ti);const nt=secede(ti,cap,lead,go,null,'crown',.6);if(nt){const ni=S.tribes.indexOf(nt);crown(ni,ru.h);
-     event(`The ${t.name} Split`,`${old} ${verb}, and ${t.E>=5?'two rivals both claimed power':'two heirs claimed the crown'}. ${rn(t)} holds ${cap.name}, but ${lead.name} and ${go.length-1} other town${go.length>2?'s':''} back ${rn(nt)}. They call themselves the ${nt.name} now.`,lead,1);honour(ti,ru,old,yrs,cap);
+     event(`The ${t.name} Split`,`${old} ${verb}, and ${t.E>=5?'two rivals both claimed power':'two heirs claimed the crown'}. ${rn(t)} holds ${cap.name}, but ${lead.name} and ${go.length>2?go.length-1+' other towns':'another town'} back ${rn(nt)}. They call themselves the ${nt.name} now.`,lead,1);honour(ti,ru,old,yrs,cap);
      if(nt.warPend){nt.warPend=0;startWar(cap,lead,'crown',relOf(ti,ni))}continue}}}}
   crown(ti);if(liveMode&&!pend&&cap)startFest(cap);
   /* other peoples' routine handovers stay out of the chronicle (their rulers list keeps them); long reigns and the story's own people still show */
@@ -1300,7 +1300,7 @@ function breakaway(L){
   const u=go.reduce((a,s)=>a+s.unrest,0)/go.length,nt0=new Set(L.map(s=>s.t)).size;if(Math.random()>.03*u*(nt0>9?.25:nt0>6?.6:1))continue;
   const d=Math.hypot(lead.x-cap.x,lead.y-cap.y),why=t.ru&&t.ru.tr==='cruel'&&Math.random()<.6?`living in fear of ${rn(t)}`:go.some(s=>S.year-(s.plg||-999)<40)?`being left to die while ${cap.name} shut its gates`:t.lastWar&&S.year-t.lastWar.y<40?`dying in ${t.lastWar.n.replace(/^The /,'the ')}`:go.some(s=>s.pop>s.cap*.95)?`going hungry while ${cap.name} eats`:d>24?`being ruled from far-off ${cap.name}`:`taking orders from ${cap.name}`;
   const nt=secede(+ti,cap,lead,go,why,'free',.5),ni=S.tribes.indexOf(nt);if(nt.E>=1||nt.sp)crown(ni,rName(nt));
-  event(`The ${nt.name} Break Away`,`${lead.name} and ${go.length-1} other town${go.length>2?'s':''} are sick of ${why}. They call themselves the ${nt.name} now${nt.ru?`, led by ${rn(nt)}`:''}, and they mean to do things differently.`,lead,go.length>=4);
+  event(`The ${nt.name} Break Away`,`${lead.name} and ${go.length>2?go.length-1+' other towns':'another town'} are sick of ${why}. They call themselves the ${nt.name} now${nt.ru?`, led by ${rn(nt)}`:''}, and they mean to do things differently.`,lead,go.length>=4);
   if(nt.warPend){nt.warPend=0;startWar(cap,lead,'free',relOf(+ti,ni))}
   return}
 }
@@ -1425,7 +1425,7 @@ function yearStep(){
   const cu=(tu[ti]/tn[ti])*.6,cf=Math.max(0,.4-S.forest)*(tr.way==='wood'?.5:.9),st=cu+S.P+cf;
   /* a fall needs real unrest or poisoned air on top of bare land, and one fall rarely follows another within a century */
   if(!S.utopia&&!S.trial&&tr.E>=3&&st>.55&&S.year-tr.lastC>500&&Math.random()<.006*st*(S.year-(S.colY||-9999)<100?.2:1))collapse(ti,cu>=S.P&&cu>=cf?'unrest':S.P>=cf?'smog':'forest');
-  if(Math.random()<.0012){const nw=pick(WAYK.filter(k=>k!==tr.way));tr.way=nw;log(`The ${tr.name} ${(tr.E>=5&&!tr.sp?WAYTURN2:WAYTURN)[nw]}.`)}
+  if(Math.random()<.0012){const nw=pick(WAYK.filter(k=>k!==tr.way));tr.way=nw;log(`The ${tr.name} ${(tr.E>=5?WAYTURN2:WAYTURN)[nw]}.`)}
   mx=Math.max(mx,tr.E);if(tr.E>=9)any9=1;
  }
  S.E=mx;
@@ -1434,9 +1434,9 @@ function yearStep(){
  const un=L.length?L.reduce((a,s)=>a+s.unrest,0)/L.length:0;S.stress=un*.6+S.P;
  if(S.drought>0)S.drought--;if(S.golden>0)S.golden--;
  const big=L.slice().sort((a,b)=>b.pop-a.pop);
- if(Math.random()<.004&&L.length){S.drought=8;log(pick(['The rains failed. A long drought cracks the fields.','Years without rain. Rivers shrink to trickles.']))}
- if(Math.random()<.003&&L.length){const s=pick(big.slice(0,5));S.golden=20;S.goldT=s.t;log(`A golden age of learning begins in ${s.name}.`)}
- if(Math.random()<.004&&big.length){const s=pick(big.slice(0,4));if(tE(s)>=2){ruinShare(s,.3);s.pop*=.8;log(pick([`A great fire swept through ${s.name}.`,`Fire broke out in ${s.name} and burned for three days.`]))}}
+ if(Math.random()<.004&&L.length&&S.year-(S.drY||-999)>=60){S.drought=8;S.drY=S.year;log(pick(['The rains failed. A long drought cracks the fields.','Years without rain. Rivers shrink to trickles.']))}
+ if(Math.random()<.003&&L.length&&!(S.golden>0)){const s=pick(big.slice(0,5));S.golden=20;S.goldT=s.t;log(`A golden age of learning begins in ${s.name}.`)}
+ if(Math.random()<.004&&big.length&&S.year-(S.fiY||-999)>=25){const s=pick(big.slice(0,4));if(tE(s)>=2){S.fiY=S.year;ruinShare(s,.3);s.pop*=.8;log(pick([`A great fire swept through ${s.name}.`,`Fire broke out in ${s.name} and burned for three days.`]))}}
  FSP=0;spreadOut(L);tryWonder(L);climate(L);faunaYear(L);rareEvents(L);
  if(S.year%10===0&&S.sea)S.sea=S.sea.filter(k=>k.split('-').every(id=>{const t=byId(+id);return t&&!t.dead}));
  if(!L.length&&!S.asc&&S.dustY&&S.year>=S.dustY){const p=siteNear(M/2,M/2,0,60);if(p){newBook('wander');newTown(p[0],p[1],8,newTribe(p[0],p[1]));log('Wanderers arrive in the empty land and light a fire.',1)}}
