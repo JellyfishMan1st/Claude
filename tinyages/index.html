@@ -876,7 +876,7 @@ function labelComp(){comp=new Int32Array(N).fill(-1);let c=0;for(let i=0;i<N;i++
 const GC={meadow:1,east:2,desert:3,north:4},GK=['','orchard','cherry','palm','birch'];
 function plantGarden(s,i){const cul=S.tribes[s.t].cul,n=[i-1,i+1,i-M,i+M,i-M-1,i+M+1].sort(()=>Math.random()-.5);for(const j of n){if(j<0||j>=N)continue;if(ter[j]>=1&&ter[j]<=3&&!occ[j]&&!use[j]&&!riv[j]){tree[j]=Math.max(tree[j],1);gard[j]=GC[cul];oDirty=true;return}}}
 /* ================= world logic ================= */
-const log=(tx,m=1,h)=>{if(window.__lg)window.__lg.push([m,tx]);S.log.unshift(h?{y:S.year,tx,m,h}:{y:S.year,tx,m});S.ev++;if(S.log.length>160)S.log.pop();if(liveMode&&!pend&&typeof hotLog==='function')hotLog(tx,m)};
+const log=(tx,m=1,h)=>{if(window.__lg)window.__lg.push([m,tx]);S.log.unshift(h?{y:S.year,tx,m,h}:{y:S.year,tx,m});S.ev++;if(S.log.length>160)S.log.pop();if(liveMode&&!pend&&typeof hotLog==='function')hotLog(tx,m,h)};
 const live=()=>S.set.filter(s=>!s.dead);
 const byId=id=>S.set.find(s=>s.id===id);
 const tribeOf=s=>S.tribes[s.t];
@@ -3197,10 +3197,10 @@ let dirHold=0,dirNext=0,dshot=null,dirLast=0,hotChk=0;const evQ=[],recent=[],hot
 /* anything the chronicle says about a town becomes somewhere worth looking */
 function hot(x,y,why,pri){if(!liveMode||pend)return;const now=performance.now(),key=(why||'').split(' ').slice(0,3).join(' ');for(let k=hotQ.length-1;k>=0;k--)if(hotQ[k].key===key&&key.split(' ').length===3)hotQ.splice(k,1);for(const h of hotQ)if(Math.hypot(h.x-x,h.y-y)<4&&now-h.t<8000){if(pri>h.pri){h.pri=pri;h.why=why;h.key=key}return}hotQ.unshift({x,y,why,pri,t:now,yr:S.year,key});if(hotQ.length>10)hotQ.length=10}
 const hotTk={};
-function hotLog(tx,m){if(!dirOn())return;let best=null,bp=1e9;for(const s of S.set){if(s.dead)continue;const k=tx.indexOf(s.name);if(k<0||k>=bp)continue;const a=tx.charCodeAt(k+s.name.length);if(a>=97&&a<=122)continue;const pre=tx.slice(Math.max(0,k-9),k);if(/(founded|into|reached|towards?|on|to) $/.test(pre)){best=s;bp=-1;break}bp=k;best=s}
+function hotLog(tx,m,ttl){if(!dirOn())return;let best=null,bp=1e9;for(const s of S.set){if(s.dead)continue;const k=tx.indexOf(s.name);if(k<0||k>=bp)continue;const a=tx.charCodeAt(k+s.name.length);if(a>=97&&a<=122)continue;const pre=tx.slice(Math.max(0,k-14),k);if(/(Chief|King|Queen|Chancellor|President|Speaker|Unit|Matriarch|Patriarch|Mother|Voice|Ruler) $/.test(pre))continue;if(/(founded|into|reached|towards?|on|to) $/.test(pre)){best=s;bp=-1;break}bp=k;best=s}
  if(best){const h=isHero(best.t)||aboutFol(tx),rv=isRival(best.t);const side=folT()&&!h&&!rv;let pr=side?(m>=2?2:m>=1&&Math.random()<.35?1:0):Math.min(4,(m>=2?3:m>=1?2:1)+(h?2:rv?1:0));
   /* the same kind of news twice in two minutes (a second fire, another statue) is not worth a second trip */
-  if(pr>1&&m<2){const tk=tx.replace(/[A-Z][a-z]+/g,'X').slice(0,24),nw=performance.now();if(nw-(hotTk[tk]||-1e9)<120000)pr=1;else hotTk[tk]=nw}if(pr)hot(best.x,best.y,tx.split(/(?<=[.!])\s/)[0],pr)}}
+  if(pr>1&&m<2){const tk=tx.replace(/[A-Z][a-z]+/g,'X').slice(0,24),nw=performance.now();if(nw-(hotTk[tk]||-1e9)<120000)pr=1;else hotTk[tk]=nw}if(pr)hot(best.x,best.y,ttl||tx.split(/(?<=[.!])\s/)[0],pr)}}
 const ssOn=()=>document.body.classList.contains('ss');
 const dirOn=()=>ssOn()||((document.body.classList.contains('wall')||document.body.classList.contains('bare'))&&performance.now()-lastIn>45000);
 function capShow(t,l){const c=$('cap');if(!c)return;if(!t){c.classList.remove('on');return}c.querySelector('b').textContent=t;c.querySelector('span').textContent=l||'';c.classList.add('on')}
