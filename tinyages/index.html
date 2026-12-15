@@ -3185,13 +3185,14 @@ function placeLine(x,y,why){const s=live().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-M
 /* near the map edge the camera leans inward; if that would push the subject toward the frame's edge, it moves in closer instead */
 function dirPx(px,py,secs,zz,why,line,key){let z=Math.min(fitZ()*(zz||2.4),8);for(let k=0;k<5&&z<8;k++){const [tx,ty]=camClamp(px,py,z);if(Math.abs(tx-px)*z<innerWidth*.1&&Math.abs(ty-py)*z<innerHeight*.1)break;z=Math.min(8,z*1.15)}flyT={x:px,y:py,z,s:.016};const now=performance.now();dirHold=now+(secs||26)*1000;
  const a=Math.random()*6.283;dshot={t0:now,dx:Math.cos(a)*3,dy:Math.sin(a)*1.5,dz:z*.006,why,line,cap:0,end:dirHold};if(key){recent.push(key);if(recent.length>6)recent.shift()}}
-function dirGo(x,y,secs,zz,why,key,pri){const [sx,sy]=proj(x,y,E(y*M+x));dirPx(sx,sy-24,secs,zz*(S.top<=1?1.3:1),why,placeLine(x,y,why),key);dshot.pri=pri||0}
+let dirXY=null;
+function dirGo(x,y,secs,zz,why,key,pri){dirXY=[x,y];const [sx,sy]=proj(x,y,E(y*M+x));dirPx(sx,sy-24,secs,zz*(S.top<=1?1.3:1),why,placeLine(x,y,why),key);dshot.pri=pri||0}
 function dirWide(now){const z=fitZ()*rnd(1,1.25),L=live();flyT={x:WWp/2+rnd(-60,60),y:WHp/2+10+rnd(-30,30),z,s:.012};dirHold=now+rnd(18,28)*1000;
  const nT=new Set(L.map(s=>s.t)).size;dshot={t0:now,dx:rnd(-3,3),dy:rnd(-1.5,1.5),dz:z*.004,why:`Year ${Math.round(S.year).toLocaleString()}`,line:L.length?`${nT} ${nT===1?'people':'peoples'} · ${L.length} towns · ${ERAS[S.top]}`:'An empty world',cap:0,end:dirHold}}
 function busy(){const g=new Map(),put=(x,y,n)=>{if(!(x>=0))return;const k=(x>>3)+(y>>3)*64;g.set(k,(g.get(k)||0)+n)};
  for(const a of agents)put(a.x|0,a.y|0,1);for(const v of vehs){const i=v.p[Math.max(0,Math.min(v.p.length-1,Math.floor(v.pi)))];put(i%M,(i/M)|0,2)}for(const r of refs){const i=r.p[Math.max(0,Math.min(r.p.length-1,Math.floor(r.pi)))];put(i%M,(i/M)|0,r.n)}
  for(const b of boats)put(b.x|0,b.y|0,2);for(const t of troops)put(t.x|0,t.y|0,2);return(x,y)=>g.get((x>>3)+(y>>3)*64)||0}
-function dirCands(){const hero=S.fol!=null?live().filter(s=>s.t===S.fol):[],C=[],bz=busy(),add=(x,y,w,why,zz,key)=>{if(x==null||recent.includes(key))return;const hs=hero.length?Math.min(...hero.map(s=>Math.hypot(s.x-x,s.y-y))):0;C.push({x,y,w:w*(1+Math.min(4,bz(x,y)/8))*(hero.length?(hs<6?3:hs<20?1:.25):1),why,zz,key})},night=light()<.4;
+function dirCands(){const hero=S.fol!=null?live().filter(s=>s.t===S.fol):[],C=[],bz=busy(),add=(x,y,w,why,zz,key)=>{if(x==null||recent.includes(key))return;const hs=hero.length?Math.min(...hero.map(s=>Math.hypot(s.x-x,s.y-y))):0;C.push({x,y,w:w*(1+Math.min(4,bz(x,y)/8))*(hero.length?(hs<6?3:hs<20?1:.25):1)*(dirXY&&Math.hypot(x-dirXY[0],y-dirXY[1])<10?.3:1),why,zz,key})},night=light()<.4;
  for(const b of battles){if(b.dud||b.ending)continue;const c=b.f&&(b.ph==='volley'||b.ph==='clash')?b.f:b.sea||b.f;if(!c)continue;const w_=(S.wars||[]).find(w=>w.id===b.w);add(c[0],c[1],b.ph==='clash'||b.ph==='volley'?14:6,w_?w_.n:'A battle',b.f?3.6:3,'bt'+b.w)}
  for(const f of fests){const s=byId(f.s);if(s)add(s.x,s.y,night?7:4,`A celebration in ${s.name}`,2.8,'fe'+s.id)}
  if(S.plague)for(const id of Object.keys(S.plague.inf).slice(0,4)){const s=byId(+id);if(s)add(s.x,s.y,3,`${S.plague.n} in ${s.name}`,2.6,'pl'+id)}
@@ -3213,7 +3214,7 @@ function director(now){
  if(now>hotChk){hotChk=now+500;
   for(const e of evQ.splice(0)){const o=live().filter(s=>Math.hypot(s.x-e.x,s.y-e.y)<6)[0],side=folT()&&!(o&&(isHero(o.t)||isRival(o.t)));hot(e.x,e.y,e.n||'',side?3:4)}
   for(const b of battles){if(b.dud||!b.f||(b.ph!=='clash'&&b.ph!=='volley')||b.shown)continue;b.shown=1;const w_=(S.wars||[]).find(w=>w.id===b.w);hot(b.f[0],b.f[1],w_?w_.n:'A battle',3)}
-  if(serpR&&serpR.ph==='hunt'&&!serpR.shown){serpR.shown=1;hot(Math.round(serpR.x),Math.round(serpR.y),'The serpent is hunting',3)}else if(serpR&&serpR.ph!=='hunt')serpR.shown=0;
+  if(serpR&&serpR.ph==='hunt'&&!serpR.shown){serpR.shown=1;if(now-(director.serpT||-1e9)>120000){director.serpT=now;hot(Math.round(serpR.x),Math.round(serpR.y),'The serpent is hunting',3)}}else if(serpR&&serpR.ph!=='hunt')serpR.shown=0;
   for(let k=hotQ.length-1;k>=0;k--)if(now-hotQ[k].t>45000||S.year-(hotQ[k].yr??S.year)>40)hotQ.splice(k,1);
   if(hotQ.length){const cur=dshot?dshot.pri||0:-1,age=dshot?now-dshot.t0:1e9;let h=null;for(const q of hotQ)if(!h||q.pri>h.pri)h=q;
    if(h&&(!dirHold||h.pri>cur&&age>(h.pri>=3?4000:9000)||h.pri>=cur&&age>14000)){hotQ.splice(hotQ.indexOf(h),1);dirGo(h.x,h.y,h.pri>=3?24:17,h.pri>=3?5.2:6,h.why,null,h.pri);flyT.s=.03;return}}}
@@ -3221,7 +3222,10 @@ function director(now){
  if(now<dirNext)return;
  const C=dirCands();if(!C.length){dirWide(now);return}
  let W=0;for(const c of C)W+=c.w;let r=Math.random()*W,c=C[0];for(const q of C){r-=q.w;if(r<=0){c=q;break}}
- if(c.px!=null)dirPx(c.px,c.py,rnd(20,28),c.zz,c.why,`Year ${Math.round(S.year).toLocaleString()}`,c.key);else dirGo(c.x,c.y,rnd(20,30),c.zz*rnd(1.25,1.6),c.why,c.key)}
+ if(c.px!=null){dirPx(c.px,c.py,rnd(20,28),c.zz,c.why,`Year ${Math.round(S.year).toLocaleString()}`,c.key);return}
+ /* town shots vary in scale: now and then a wide look at a people's lands, now and then a close look at the streets */
+ const sc=Math.random(),ts=c.key&&c.key.startsWith('tw')?byId(+c.key.slice(2)):null,tt=ts&&tribeOf(ts),wide=tt&&sc<.2&&live().filter(o=>o.t===ts.t).length>1,close=ts&&!wide&&sc>.8;
+ dirGo(c.x,c.y,close?rnd(14,20):wide?rnd(24,32):rnd(20,30),c.zz*rnd(1.25,1.6)*(wide?.55:close?1.6:1),wide?`The lands of the ${tt.name}`:c.why,c.key)}
 function storyBox(){const el=$('story');if(!el)return;const t=folT();if(!t||!S){el.classList.remove('on');return}const ti=S.fol,L=live().filter(s=>s.t===ti),c=capOf(ti),rv=S.rival!=null&&S.tribes[S.rival];
  const h=`<b><i style="background:${t.color}"></i>The story of the ${esc(t.name)}</b><span>${t.ru?esc(rn(t))+' · ':''}${ERAS[t.E]} · ${L.length} town${L.length===1?'':'s'}${c?' · '+esc(c.name):''}</span>${rv?`<span>${atWar(ti,S.rival)?'At war with':'Rivals:'} the ${esc(rv.name)}</span>`:''}`;
  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}el.classList.add('on')}
