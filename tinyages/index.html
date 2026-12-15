@@ -1437,7 +1437,7 @@ function yearStep(){
  if(S.drought>0)S.drought--;if(S.golden>0)S.golden--;
  const big=L.slice().sort((a,b)=>b.pop-a.pop);
  if(Math.random()<.004&&L.length&&S.year-(S.drY||-999)>=60){S.drought=8;S.drY=S.year;log(pick(['The rains failed. A long drought cracks the fields.','Years without rain. Rivers shrink to trickles.']))}
- if(Math.random()<.003&&L.length&&!(S.golden>0)){const s=pick(big.slice(0,5));S.golden=20;S.goldT=s.t;log(`A golden age of learning begins in ${s.name}.`)}
+ if(Math.random()<.003&&L.length&&!(S.golden>0)&&big.slice(0,5).some(s=>tE(s)>=2)){const s=pick(big.slice(0,5).filter(s=>tE(s)>=2));S.golden=20;S.goldT=s.t;log(`A golden age of learning begins in ${s.name}.`)}
  if(Math.random()<.004&&big.length&&S.year-(S.fiY||-999)>=25){const s=pick(big.slice(0,4));if(tE(s)>=2){S.fiY=S.year;ruinShare(s,.3);s.pop*=.8;log(pick([`A great fire swept through ${s.name}.`,`Fire broke out in ${s.name} and burned for three days.`]))}}
  FSP=0;spreadOut(L);tryWonder(L);climate(L);faunaYear(L);rareEvents(L);
  if(S.year%10===0&&S.sea)S.sea=S.sea.filter(k=>k.split('-').every(id=>{const t=byId(+id);return t&&!t.dead}));
@@ -3236,6 +3236,8 @@ function dirCands(){const hero=S.fol!=null?live().filter(s=>s.t===S.fol):[],C=[]
  if(S.plague)for(const id of Object.keys(S.plague.inf).slice(0,4)){const s=byId(+id);if(s)add(s.x,s.y,3,`${S.plague.n} in ${s.name}`,2.6,'pl'+id)}
  for(const r of refs){const i=r.p[Math.min(r.p.length-1,Math.max(0,Math.floor(r.pi-r.n*.2)))];add(i%M,(i/M)|0,r.aid?5:r.fl?6:3,!r.f?'Refugees on the road':r.aid?`Help from ${r.f} on its way to ${r.to}`:r.fl?`Refugees from ${r.f}, heading for ${r.to}`:`Families from ${r.f} moving to ${r.to}`,3.6,r.aid?'ra':r.fl?'rf':'rm')}
  for(const v of vehs)if(v.pil){const i=v.p[Math.floor(Math.max(0,Math.min(v.p.length-1,v.pi)))];add(i%M,(i/M)|0,2.5,'Pilgrims on the road',3.8,'pg'+v.k);break}
+ for(const a of agents)if(a.job==='hunt'&&a.prey&&!a.prey.dead){const s=byId(a.s);add(Math.round(a.x),Math.round(a.y),S.top<=1?7:4,`Hunters from ${s?s.name:'the camp'} after ${a.prey.k==='mam'?'a mammoth':'deer'}`,4,'hn');break}
+ {const FN={mam:'Mammoths on the move',deer:'Deer at the edge of the forest',whale:'Whales offshore',seal:'Seals on the rocks',dol:'Dolphins in the bay'},seen={};for(const f of fauna){if(!FN[f.k]||f.dead||seen[f.k])continue;seen[f.k]=1;add(Math.round(f.x),Math.round(f.y),S.year<15?.2:S.top<=1?2.5:1,FN[f.k],3.4,'fa'+f.k)}}
  if(fire)add(fire.x,fire.y,8,'Wildfire',2.6,'wf');if(S.volc&&S.year<S.volc.until)add(S.volc.i%M,(S.volc.i/M)|0,6,'The mountain is burning',2.4,'vo');if(wx.hur&&wx.hur.R>40&&!recent.includes('hu'))C.push({px:wx.hur.x,py:wx.hur.y-30,w:9,why:'A great storm',zz:1.5,key:'hu'});
  for(const b of burns)add(b.x,b.y,5,'Fire in the town',3,'bu'+b.x+'_'+b.y);
  if(S.serp&&serpR)add(Math.round(serpR.x),Math.round(serpR.y),9,'Something in the deep',2.6,'sp');
@@ -3258,7 +3260,7 @@ function director(now){
    if(h&&(!dirHold||h.pri>cur&&age>(h.pri>=3?4000:9000)||h.pri>=cur&&age>14000)){hotQ.splice(hotQ.indexOf(h),1);dirGo(h.x,h.y,h.pri>=3?24:17,h.pri>=3?5.2:6,h.why,null,h.pri);flyT.s=.03;return}}}
  if(dirHold){if(now<dirHold)return;dirHold=0;dshot=null;capShow(null);if(Math.random()<.2){dirWide(now);return}dirNext=now}
  if(now<dirNext)return;
- const C=dirCands();if(!C.length){dirWide(now);return}
+ let C=dirCands();if(!C.length&&recent.length){recent.splice(0,2);C=dirCands()}if(!C.length){dirWide(now);return}
  let W=0;for(const c of C)W+=c.w;let r=Math.random()*W,c=C[0];for(const q of C){r-=q.w;if(r<=0){c=q;break}}
  if(c.px!=null){dirPx(c.px,c.py,rnd(20,28),c.zz,c.why,`Year ${Math.round(S.year).toLocaleString()}`,c.key);return}
  /* town shots vary in scale: now and then a wide look at a people's lands, now and then a close look at the streets */
