@@ -2805,7 +2805,9 @@ function megaYear(L,only){
  if(S.ring&&!S.ring.fall&&S.ring.st<1){S.ring.st=Math.min(1,S.ring.st+1/220);if(S.ring.st>=1)event('The Ring Around the World','The orbital ring is complete. On clear nights its lights run right across the sky, from one horizon to the other.',null,1)}
  if(!only&&(S.megas.some(m=>!m.done)||S.year-(S.megaY||0)<100||Math.random()>.012||S.trial))return;
  const cyc=S.cycle||1,have=new Set(S.megas.filter(m=>m.done!==-1&&(m.cyc||1)===cyc).map(m=>m.k)),opts=[];
- for(const k in MEGT){if(only?k!==only:have.has(k))continue;for(const s of L){const t=tribeOf(s);if((only||MEGT[k].ok(s,t))&&!S.b.some(b=>b.s===s.id&&b.k==='mega'&&!b.ruin))opts.push([k,s])}}
+ /* each world (and each new book) leaves out a few of the great works, so no two run through the same list */
+ if(!S.megaOff||S.megaOff.c!==cyc)S.megaOff={c:cyc,k:['col','wall','arco','elev'].filter(k=>Math.random()<(k==='elev'?.25:.4)).sort(()=>Math.random()-.5).slice(0,2)};
+ for(const k in MEGT){if(only?k!==only:have.has(k)||S.megaOff.k.includes(k))continue;for(const s of L){const t=tribeOf(s);if((only||MEGT[k].ok(s,t))&&!S.b.some(b=>b.s===s.id&&b.k==='mega'&&!b.ruin))opts.push([k,s])}}
  if(!opts.length)return;opts.sort((a,b)=>b[1].pop-a[1].pop);const top=opts.slice(0,8).sort(()=>Math.random()-.5).concat(opts.slice(8));let m=null,k,s,T;
  for(const o of top.slice(0,14)){[k,s]=o;T=MEGT[k];const yrs=Math.round(rnd(T.yrs[0],T.yrs[1]));const mm={id:S.nid++,k,s:s.id,st:0,yrs,y0:S.year,cyc,done:0};
   if(k==='wall'){const path=coastPath(s);if(!path)continue;mm.path=path;mm.built=0}
