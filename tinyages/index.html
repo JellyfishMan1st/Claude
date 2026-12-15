@@ -2152,16 +2152,16 @@ function setSea(level,L){
  labelComp();seaP.clear();tDirty=true;oDirty=true;
  if(liveMode){boats=boats.filter(b=>ter[Math.round(b.y)*M+Math.round(b.x)]===0);fauna=[]}
  if(level>prev&&level>0)event('The Seas Rise',drowned?`The oceans are rising. ${drowned} town${drowned>1?'s':''} slipped under the waves, and the beaches are gone.`:'The oceans are rising. Beaches and low fields are slipping under the waves.',null);
+ else if(level>prev&&prev<0)log(`The sea has come back up and covered the land bridges.${drowned?` ${drowned===1?'A town':drowned+' towns'} built on them went under.`:''}`,2);
+ else if(level<0)event('Land Bridges','So much water is locked up in the ice that the sea has fallen. Islands are joined by bridges of land, and animals are walking across.',null);
+ else if(level<prev)log('The seas have fallen back a little. Old drowned fields are drying out.',2);
  for(const s of gone)abandon(s,1);
  /* the people of a drowned town move a little inland and start again where there is room */
  if(level>prev&&gone.length){const moved=[];for(const s of gone){if(s.pop<6)continue;let best=null;
    for(let t=0;t<80&&!best;t++){const a=Math.random()*6.283,d=rnd(2,8),x=Math.round(s.x+Math.cos(a)*d),y=Math.round(s.y+Math.sin(a)*d);if(x<4||y<4||x>M-5||y>M-5)continue;const i=y*M+x;
     if(!(ter[i]>=1&&ter[i]<=3)||!fits(i)||S.set.some(o=>!o.dead&&Math.hypot(o.x-x,o.y-y)<5))continue;best=[x,y]}
    if(best){const n=newTown(best[0],best[1],Math.max(5,Math.round(s.pop*.5)),s.t),nm='New '+s.name;if(!S.set.some(o=>o!==n&&!o.dead&&o.name===nm))n.name=nm;moved.push(n)}}
-  if(moved.length)log(moved.length===1?`The people of ${gone.find(g=>moved[0].name==='New '+g.name)?.name||'a drowned town'} moved inland and built ${moved[0].name}.`:`Survivors from ${moved.length} drowned towns moved inland and started again, in ${moved.slice(0,2).map(n=>n.name).join(', ')}${moved.length>2?' and other new towns':''}.`,1)}
- else if(level<0)event('Land Bridges','So much water is locked up in the ice that the sea has fallen. Islands are joined by bridges of land, and animals are walking across.',null);
- else if(prev<0)log('The sea has come back up and covered the land bridges.',2);
- else if(level<prev)log('The seas have fallen back a little. Old drowned fields are drying out.',2);
+  if(moved.length)log(moved.length===1?`The people of ${gone.find(g=>moved[0].name==='New '+g.name)?.name||'a drowned town'} moved inland and built ${moved[0].name}.`:`Survivors from ${moved.length} drowned towns moved inland and started again, in ${moved.length>3?moved.slice(0,2).map(n=>n.name).join(', ')+' and other new towns':moved.slice(0,-1).map(n=>n.name).join(', ')+' and '+moved[moved.length-1].name}.`,1)}
 }
 function clCap(tr,Ee,n){
  let m=1;const t=S.cl?S.cl.t:0,fa=S.fa;
