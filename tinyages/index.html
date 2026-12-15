@@ -1320,7 +1320,10 @@ function voyage(s){
  if(liveMode){const p=nearTile(s,4,i=>ter[i]===0);if(p)boats.push({s:s.id,x:p[0],y:p[1],tx:best[0],ty:best[1],c:tr.color,E:tr.E,dir:1,voy:1})}
  return n;
 }
-function abandon(s){s.dead=true;for(const b of S.b)if(b.s===s.id&&!b.ruin&&b.k!=='mem')ruin(b);log(`${s.name} was abandoned. Grass grows through its streets.`)}
+function abandon(s){s.dead=true;for(const b of S.b)if(b.s===s.id&&!b.ruin&&b.k!=='mem')ruin(b);
+ /* a year that empties many towns gets one line, not a page of them */
+ const l0=S.log[0];if(l0&&l0.ab&&l0.y===S.year){l0.ab.push(s.name);const a=l0.ab,n=a.length;l0.tx=n<=3?`${a.slice(0,-1).join(', ')} and ${a[n-1]} were abandoned. Grass grows through their streets.`:`${a[0]}, ${a[1]} and ${n-2} other towns were abandoned. Grass grows through their streets.`;S.ev++;return}
+ log(`${s.name} was abandoned. Grass grows through its streets.`);S.log[0].ab=[s.name]}
 function ruinShare(s,f){for(const b of S.b)if(b.s===s.id&&!b.ruin&&b.k!=='mem'&&Math.random()<f&&(b.k!=='won'||Math.random()<.4)&&((b.k!=='mega'&&b.k!=='wseg')||Math.random()<.08))ruin(b)}
 function collapse(ti){
  const tr=S.tribes[ti],old=tr.E,drop=old>=6&&Math.random()<.5?2:1;tr.E=Math.max(1,old-drop);tr.K=KT[tr.E]+(KT[tr.E+1]-KT[tr.E])*.12;tr.dark=tr.monk?70:120;tr.lastC=S.year;tr.disc=DISC[tr.E].length;S.P*=.6;
@@ -1333,7 +1336,7 @@ function eraUp(ti){
  const tr=S.tribes[ti];tr.E++;tr.disc=0;oDirty=true;if(liveMode){const c=live().filter(s=>s.t===ti).sort((a,b)=>b.pop-a.pop)[0];if(c)startFest(c)}
  const c0=live().filter(s=>s.t===ti).sort((a,b)=>b.pop-a.pop)[0],first=tr.E>(S.top||0);if(first){S.top=tr.E;log(INTRO[tr.E],2)}
  const shown=(isHero(ti)||(first&&S.fol==null))&&chapter(tr,c0,first);
- if(first){if(!shown)banner(CHAP[tr.E],INTRO[tr.E],c0,1);log(`The ${tr.name} were the first to reach the ${ERAS[tr.E]}.`)}
+ if(first){if(!shown)banner(CHAP[tr.E],INTRO[tr.E],c0,1);log(tr.E<=(S.fallTop||0)?`The ${tr.name} are the first since the fall to reach the ${ERAS[tr.E]}.`:`The ${tr.name} were the first to reach the ${ERAS[tr.E]}.`)}
  else log(`The ${tr.name} entered the ${ERAS[tr.E]}.`,isHero(ti)?1:0);
 }
 const hasBig=s=>S.b.some(b=>b.s===s.id&&!b.ruin&&(b.k==='won'||b.k==='babel'||b.k==='portal'||b.k==='wtree'||b.k==='mega'));
@@ -1402,7 +1405,7 @@ function yearStep(){
   const fr=(tr.K-KT[Ee])/(KT[Ee+1]-KT[Ee]);
   if(Ee>=1&&tr.disc<DISC[Ee].length&&fr>(tr.disc+1)/(DISC[Ee].length+1)){const d=DISC[Ee][tr.disc];S.known=S.known||[];
    if(!S.known.includes(d)){S.known.push(d);const ts=L.filter(s=>s.t===ti),nm=ts.length?pick(ts).name:'a quiet town';log(pick([`Thinkers in ${nm} worked out ${d}.`,`Word spread from ${nm}: ${d}.`,`In ${nm}, someone discovered ${d}.`]))}
-   else if(Math.random()<.3)log(`The ${tr.name} learned ${d} from their neighbours.`,0);tr.disc++}
+   else if(Math.random()<.3)log(L.some(s=>s.t!=ti&&S.tribes[s.t].E>=Ee)?`The ${tr.name} learned ${d} from their neighbours.`:`The ${tr.name} worked out ${d} again from what the old peoples left behind.`,0);tr.disc++}
   if(Ee<9&&tr.K>=KT[Ee+1])eraUp(ti);
   if(tr.dark>0)tr.dark--;
   if(Ee>=6&&Ee<9)pol+=p*.6e-6*(Ee===6?1.4:1)*(tr.way==='wood'?.5:1);
@@ -1488,10 +1491,10 @@ function nukeWar(L){
  const deep=[];for(const s of live()){if(!hits.includes(s)){const m=s.mine&&S.b.some(b=>b.s===s.id&&b.k==='mine'&&!b.ruin);s.pop*=m?.6:.3;if(m)deep.push(s.name);ruinShare(s,.5)}}
  if(deep.length)log(`In ${deep.slice(0,3).join(', ')}${deep.length>3?' and a few other towns':''}, people sheltered deep in the old mines. They came up into the ash, but they came up.`,2);
  for(const t of S.tribes){t.E=Math.min(t.E,1);t.K=KT[t.E];t.disc=DISC[t.E].length;t.dark=200;t.lastC=S.year}
- for(const s of live())if(s.pop<3)abandon(s);
- S.top=1;S.E=1;S.nukeY=S.year;S.winter=110;S.mutDone=0;S.P=0;S.clean=0;S.sea=[];tDirty=true;oDirty=true;
- const names=pw.map(i=>'the '+S.tribes[i].name).join(' and ');
+ S.fallTop=Math.max(S.fallTop||0,S.top||0);S.top=1;S.E=1;S.nukeY=S.year;S.winter=110;S.mutDone=0;S.P=0;S.clean=0;S.sea=[];tDirty=true;oDirty=true;
+ const names=pw.length>3?`${['','one','two','three','four','five','six','seven','eight','nine','ten'][pw.length]||pw.length} peoples`:pw.map(i=>'the '+S.tribes[i].name).join(' and ');
  event('The End of the World',`${cap1(names)} launched everything they had. ${hits.length} cities burned. Ash covers the whole world, and the survivors are back to farming in the dark.`,hits[0]);
+ for(const s of live())if(s.pop<3)abandon(s);
  return true;
 }
 function spawnMutants(){
@@ -3411,7 +3414,7 @@ function loseTrial(L,title,tx){
  const tr=S.trial;S.trial=null;S.trialY=S.year;if(tr.k==='goo')S.gooFade=S.year;
  for(const t of S.tribes){t.E=Math.min(t.E,Math.max(2,t.E-5));t.K=KT[t.E];t.disc=DISC[t.E].length;t.dark=150;t.lastC=S.year}
  for(const s of live()){s.pop*=rnd(.25,.5);ruinShare(s,.5);if(s.pop<3)abandon(s)}
- S.top=Math.max(...S.tribes.map(t=>t.E),0);tDirty=true;oDirty=true;event(title,tx,null,1);
+ S.fallTop=Math.max(S.fallTop||0,S.top||0);S.top=Math.max(...S.tribes.map(t=>t.E),0);tDirty=true;oDirty=true;event(title,tx,null,1);
 }
 /* ================= the joyful end ================= */
 function startUtopia(L){
@@ -3440,7 +3443,7 @@ function ascend(L){
  event('The Ascension','One quiet evening, every person in the world walked outside, looked up, and became light. The world belongs to the forests and the animals now.',null);endBook('asc');
 }
 function rebirth(){
- S.asc=null;S.cycle=(S.cycle||1)+1;newBook('dawn');S.top=0;S.E=0;S.won=[];S.nineY=0;S.trialY=S.year;S.P=0;S.clean=0;S.fate=rollFate();S.nukeY=0;S.machY=0;S.exoY=0;
+ S.asc=null;S.cycle=(S.cycle||1)+1;newBook('dawn');S.top=0;S.fallTop=0;S.E=0;S.won=[];S.nineY=0;S.trialY=S.year;S.P=0;S.clean=0;S.fate=rollFate();S.nukeY=0;S.machY=0;S.exoY=0;
  const tree_=S.b.find(b=>b.k==='wtree'&&!b.ruin);const picks=[];
  for(let t=0;t<6000&&picks.length<3;t++){const x=Math.floor(rnd(8,M-8)),y=Math.floor(rnd(8,M-8)),i=y*M+x;if(ter[i]!==2||!fits(i))continue;if(picks.every(p=>Math.hypot(p[0]-x,p[1]-y)>30))picks.push([x,y])}
  for(const [x,y] of picks)newTown(x,y,10,newTribe(x,y));
