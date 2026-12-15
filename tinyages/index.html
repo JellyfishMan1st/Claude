@@ -1330,10 +1330,11 @@ function abandon(s){s.dead=true;for(const b of S.b)if(b.s===s.id&&!b.ruin&&b.k!=
  const l0=S.log[0];if(l0&&l0.ab&&l0.y===S.year){l0.ab.push(s.name);const a=l0.ab,n=a.length;l0.tx=n<=3?`${a.slice(0,-1).join(', ')} and ${a[n-1]} were abandoned. Grass grows through their streets.`:`${a[0]}, ${a[1]} and ${n-2} other towns were abandoned. Grass grows through their streets.`;S.ev++;return}
  log(`${s.name} was abandoned. Grass grows through its streets.`);S.log[0].ab=[s.name]}
 function ruinShare(s,f){for(const b of S.b)if(b.s===s.id&&!b.ruin&&b.k!=='mem'&&Math.random()<f&&(b.k!=='won'||Math.random()<.4)&&((b.k!=='mega'&&b.k!=='wseg')||Math.random()<.08))ruin(b)}
-function collapse(ti){
- const tr=S.tribes[ti],old=tr.E,drop=old>=6&&Math.random()<.5?2:1;tr.E=Math.max(1,old-drop);tr.K=KT[tr.E]+(KT[tr.E+1]-KT[tr.E])*.12;tr.dark=tr.monk?70:120;tr.lastC=S.year;tr.disc=DISC[tr.E].length;S.P*=.6;
+function collapse(ti,why){
+ const tr=S.tribes[ti],old=tr.E;S.colY=S.year;const drop=old>=6&&Math.random()<.5?2:1;tr.E=Math.max(1,old-drop);tr.K=KT[tr.E]+(KT[tr.E+1]-KT[tr.E])*.12;tr.dark=tr.monk?70:120;tr.lastC=S.year;tr.disc=DISC[tr.E].length;S.P*=.6;
  for(const s of live())if(s.t===ti){s.pop*=rnd(.25,.6);s.unrest=.3;ruinShare(s,.45);if(s.pop<3)abandon(s)}
- log(`The ${tr.name} collapsed. Their ${ERAS[old]} cities emptied, much was forgotten, and they fell back into the ${ERAS[tr.E]}.`,3);banner(`The Fall of the ${tr.name}`,`Their cities empty. They fall back into the ${ERAS[tr.E]}.`,live().find(s=>s.t===ti),1);if(isHero(ti))chapter(tr,live().find(s=>s.t===ti),0,1);
+ const cause=why==='unrest'?`The ${tr.name} turned on each other until nothing held. `:why==='smog'?(old>=6&&!tr.sp?`The ${tr.name} choked on their own smoke. `:`Poisoned air drifted over the ${tr.name} from distant factories. `):why==='forest'?`The ${tr.name} cut down the last of their forests, and the harvests failed. `:'';
+ log(`${cause||`The ${tr.name} collapsed. `}Their ${ERAS[old]} cities emptied, much was forgotten, and they fell back into the ${ERAS[tr.E]}.`,3);banner(`The Fall of the ${tr.name}`,`Their cities empty. They fall back into the ${ERAS[tr.E]}.`,live().find(s=>s.t===ti),1);if(isHero(ti))chapter(tr,live().find(s=>s.t===ti),0,1);
  if(tr.monk)log(tr.sp?`High in the mountains, the ${tr.name} are keeping the old knowledge alive.`:`In their mountain monasteries, monks of the ${tr.name} are copying out the old books by candlelight. Not everything will be forgotten.`,1);
  tDirty=true;oDirty=true;
 }
@@ -1398,9 +1399,11 @@ function yearStep(){
    if(b.k==='wseg'&&S.megas)for(const m of S.megas)if(m.id===b.mg&&m.done===1&&!S.b.some(q=>q!==b&&q.mg===m.id&&!q.ruin))m.done=-1;
    if(b.foot)for(const j of b.foot)if((ter[j]===2||ter[j]===3)&&Math.random()<.5)tree[j]=1}
   else keep.push(b)}S.b=keep}
- for(let k=0;k<(lush?160:60);k++){const i=Math.floor(Math.random()*N);if(wear[i])wear[i]=Math.max(0,wear[i]-10);if(tree[i]&&dryAt(i)&&Math.random()<.25){tree[i]--;oDirty=true}
+ /* bare land greens faster: the fewer trees are left, the more of the world is sampled for regrowth, and a seedling can take root on open grass far from any town */
+ const bare=Math.max(0,.5-(S.forest==null?1:S.forest));
+ for(let k=0,kn=(lush?160:60)+Math.round(bare*320);k<kn;k++){const i=Math.floor(Math.random()*N);if(wear[i])wear[i]=Math.max(0,wear[i]-10);if(tree[i]&&dryAt(i)&&Math.random()<.25){tree[i]--;oDirty=true}
   if((use[i]===1||use[i]===3||use[i]===4)&&Math.random()<.5){const x=i%M,y=(i/M)|0;if(!L.some(o=>Math.abs(o.x-x)<13&&Math.abs(o.y-y)<13)){use[i]=0;fe[i]=0;tDirty=true;continue}}
-  if((ter[i]===2||ter[i]===3)&&tree[i]<3&&!use[i]&&!occ[i]&&!occ[i-1]&&!occ[i-M]&&!occ[i-M-1]&&!riv[i]&&wear[i]<25){let nbT=0;for(const j of nb4(i))nbT+=tree[j];if(nbT&&fall[i]<60&&Math.random()<.35){tree[i]++;oDirty=true}}}
+  if((ter[i]===2||ter[i]===3)&&tree[i]<3&&!use[i]&&!occ[i]&&!occ[i-1]&&!occ[i-M]&&!occ[i-M-1]&&!riv[i]&&wear[i]<25){let nbT=0;for(const j of nb4(i))nbT+=tree[j];if(fall[i]<60&&(nbT?Math.random()<.35:bare>.15&&ter[i]===2&&!dryAt(i)&&Math.random()<.05&&!L.some(o=>Math.abs(o.x-i%M)<7&&Math.abs(o.y-((i/M)|0))<7))){tree[i]++;oDirty=true}}}
  if(S.year%10===0){let c=0;for(let i=0;i<N;i++)c+=tree[i];S.forest=c/S.f0}
  let pol=0,mx=0,any9=0;
  for(let ti=0;ti<S.tribes.length;ti++){const tr=S.tribes[ti],p=tp[ti];if(!p)continue;const Ee=tr.E;
@@ -1414,8 +1417,9 @@ function yearStep(){
   if(Ee<9&&tr.K>=KT[Ee+1])eraUp(ti);
   if(tr.dark>0)tr.dark--;
   if(Ee>=6&&Ee<9)pol+=p*.6e-6*(Ee===6?1.4:1)*(tr.way==='wood'?.5:1);
-  const st=(tu[ti]/tn[ti])*.6+S.P+Math.max(0,.4-S.forest)*(tr.way==='wood'?.7:1.5);
-  if(!S.utopia&&!S.trial&&tr.E>=3&&st>.55&&S.year-tr.lastC>350&&Math.random()<.006*st)collapse(ti);
+  const cu=(tu[ti]/tn[ti])*.6,cf=Math.max(0,.4-S.forest)*(tr.way==='wood'?.5:.9),st=cu+S.P+cf;
+  /* a fall needs real unrest or poisoned air on top of bare land, and one fall rarely follows another within a century */
+  if(!S.utopia&&!S.trial&&tr.E>=3&&st>.55&&S.year-tr.lastC>500&&Math.random()<.006*st*(S.year-(S.colY||-9999)<100?.2:1))collapse(ti,cu>=S.P&&cu>=cf?'unrest':S.P>=cf?'smog':'forest');
   if(Math.random()<.0012){const nw=pick(WAYK.filter(k=>k!==tr.way));tr.way=nw;log(`The ${tr.name} ${(tr.E>=5&&!tr.sp?WAYTURN2:WAYTURN)[nw]}.`)}
   mx=Math.max(mx,tr.E);if(tr.E>=9)any9=1;
  }
