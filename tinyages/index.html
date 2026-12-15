@@ -1188,12 +1188,12 @@ function warWords(ck,a,o,r,back){
  if(ck==='grudge')return[r.lw?`The ${ORD[Math.min(7,n+1)]||'Last'} ${r.lw.replace(/^The (Second |Third |Fourth |Fifth |Sixth |Seventh )?/,'')}`:'The War of Revenge',`The ${A} never forgave the ${B} for ${r.gw[sdOf(a.t,o.t)]||'the last war'}. ${back?`They have come to take ${o.name} back.`:`They have marched on ${o.name}.`}`];
  if(ck==='weak')return[pick([`The Siege of ${o.name}`,`The War of the Vultures`]),`The ${B} are ${P&&P.inf[o.id]?`dying of ${P.n.replace(/^The /,'the ')}`:tb.dark>0?'in disarray after their fall':'reeling from their losses'}, and the ${A} have seen their chance. They marched on ${o.name}.`];
  if(ck==='pride')return[ord(`The ${A}–${B} War`),`The ${A} are a people of the ${ERAS[tribeOf(a).E].replace(/^The /,'')} and think the ${B} backward. They have come to rule them.`];
- if(ck==='war')return[ord(pick([`The War of ${a.name} and ${o.name}`,`The ${A} Conquest`])),`The ${A} are warriors, and they want ${o.name}. They marched out of ${a.name} with banners flying.`];
+ if(ck==='war')return[ord(pick([`The War of ${a.name} and ${o.name}`,`The ${A} Conquest`])),pick([`The ${A} are warriors, and they want ${o.name}. They marched out of ${a.name} with banners flying.`,`The ${A} live for war, and ${o.name} is close and rich. Their army is already on the road.`,`The young warriors of ${a.name} want glory. They have gone looking for it in ${o.name}.`])];
  if(ck==='ruler'&&tribeOf(a).ru){const ru=tribeOf(a).ru,R=rn(tribeOf(a));return[pick([`${ru.n}'s War`,`The War of ${R}`]),ru.tr==='cruel'?`${R} of the ${A} wants the ${B} on their knees, and has sent an army to ${o.name}.`:ru.tr==='greedy'?`${R} of the ${A} has always wanted ${o.name}. Now an army is on the road.`:`${R} of the ${A} wants a war to be remembered by, and has marched on ${o.name}.`]}
  if(ck==='crown')return[pick([`The War of the ${A} Succession`,`The War of Two Crowns`]),`Two heirs, one crown. The army of ${a.name} has marched on ${o.name}.`];
- if(ck==='oath')return[ord(pick([`The War of the Oath`,`The ${r.of} Alliance War`,`The Oathkeepers' War`])),`The ${A} keep their oath to the ${r.of} and march on ${o.name}.`];
+ if(ck==='oath')return[ord(pick([`The War of the Oath`,`The ${r.of} Alliance War`,`The Oathkeepers' War`])),pick([`The ${A} keep their oath to the ${r.of} and march on ${o.name}.`,`The ${r.of} called, and the ${A} came. Their army is marching on ${o.name}.`,`An old promise to the ${r.of} has dragged the ${A} into war with ${o.name}.`])];
  if(ck==='free')return[`The War of ${o.name}'s Freedom`,`${a.name} will not let them go. The ${A} have marched on ${o.name}.`];
- return[ord(pick([`The Border War`,`The War of the ${o.name} Marches`])),`The ${A} and the ${B} both claim the land between ${a.name} and ${o.name}. Years of skirmishing have turned into war.`]}
+ return[ord(pick([`The Border War`,`The War of the ${o.name} Marches`])),tribeOf(a).E>=6&&!tribeOf(a).sp&&Math.random()<.5?`Shots were fired across the border between ${a.name} and ${o.name}. Within a week the ${A} and the ${B} were at war.`:pick([`The ${A} and the ${B} both claim the land between ${a.name} and ${o.name}. Years of skirmishing have turned into war.`,`A quarrel over the fields between ${a.name} and ${o.name} has grown into a war between the ${A} and the ${B}.`,`Nobody agrees where the ${A} end and the ${B} begin. Now ${a.name} and ${o.name} are at war over it.`])]}
 /* when a war ends, it leaves something behind */
 function warAfter(w,a,o,attWon,took,sacked,tn){
  const at=w.ta??a.t,df=w.td??o.t;if(at===df)return;const r=relOf(at,df),RA=S.tribes[at].ru,RD=S.tribes[df].ru;if(RA){RA.d.wars++;if(attWon&&took)RA.d.took++;if(!attWon)RA.d.lost++}if(RD){RD.d.wars++;if(attWon)RD.d.lost++}
@@ -1487,8 +1487,12 @@ function blast(s,from,R=6){
 /* the bombs only fall when two nuclear powers are already fighting; otherwise the world usually steps back from the edge */
 function nukeRoll(L){const pw=new Set(S.tribes.map((t,i)=>i).filter(i=>S.tribes[i].E>=7&&L.some(s=>s.t===i)));if(pw.size<2)return;
  const hot=(S.wars||[]).some(w=>{const a=byId(w.a),d=byId(w.d);return a&&d&&!a.dead&&!d.dead&&pw.has(a.t)&&pw.has(d.t)});
- if(!hot&&Math.random()<.8){if(S.year-(S.nearY||-9999)>300){S.nearY=S.year;const P=[...pw].sort((a,b)=>L.filter(s=>s.t===b).length-L.filter(s=>s.t===a).length),A=S.tribes[P[0]],B=S.tribes[P[1]];
-  event('The World Held Its Breath',`For thirteen days the ${A.name} and the ${B.name} pointed everything they had at each other. Then, quietly, both sides stepped back.`,capOf(P[0])||L.find(s=>s.t===P[0]),0);const r=relOf(P[0],P[1]);r.t=Math.max(0,r.t-.25)}return}
+ if(!hot&&Math.random()<.8){if(S.year-(S.nearY||-9999)>450){S.nearY=S.year;const P=[...pw].sort((a,b)=>L.filter(s=>s.t===b).length-L.filter(s=>s.t===a).length),A=S.tribes[P[0]],B=S.tribes[P[1]],pk=P.slice(0,2).sort().join('|');
+  /* the first standoff between two powers is a headline; later ones between the same pair are told more briefly */
+  S.nearP=S.nearP||{};const nn=S.nearP[pk]=(S.nearP[pk]||0)+1,cc=capOf(P[0])||L.find(s=>s.t===P[0]);
+  if(nn===1)event('The World Held Its Breath',`For thirteen days the ${A.name} and the ${B.name} pointed everything they had at each other. Then, quietly, both sides stepped back.`,cc,0);
+  else if(nn===2)event('Again, the Brink',`Once more the ${A.name} and the ${B.name} came within a word of ending the world. Once more, someone on each side refused to give the order.`,cc,0);
+  else log(`Another standoff between the ${A.name} and the ${B.name} ended quietly. People have almost stopped being afraid.`,1);const r=relOf(P[0],P[1]);r.t=Math.max(0,r.t-.25)}return}
  nukeWar(L)}
 function nukeWar(L){
  const pw=S.tribes.map((t,i)=>i).filter(i=>S.tribes[i].E>=7&&L.some(s=>s.t===i));if(pw.length<2)return false;
@@ -2990,7 +2994,7 @@ function drawRefs(g,t,dt){refs=refs.filter(r=>r.pi-r.n*.4<r.p.length);for(const 
   if(r.aid&&k===0){g.fillStyle='#3a2a1e';g.fillRect(X+2,Y-12,1,9);const w=Math.floor(t*4)%2;g.fillStyle=r.aid;g.fillRect(X+3,Y-12+w,5,3);g.fillStyle='#f2f0ea';g.fillRect(X+5,Y-12+w,1,3);g.fillRect(X+3,Y-11+w,5,1)}}}}
 function sack(w,l){const ln=l.name,p0=l.pop;l.pop*=rnd(.25,.45);ruinShare(l,rnd(.35,.6));l.unrest=Math.min(1,(l.unrest||0)+.5);burnTown(l,45);
  const fall=l.pop<10;if(fall)event(`The Fall of ${ln}`,`${ln} was burned to the ground. The survivors scattered and nobody went back.`,l);
- else event(`The Sack of ${ln}`,`The army of ${w.name} broke into ${ln} and set it alight. Half the town is gone.`,l);
+ else event(`The Sack of ${ln}`,tribeOf(w).E>=6&&!tribeOf(w).sp?`${ln} was shelled for weeks before soldiers from ${w.name} marched in. Half the town is gone.`:pick([`The army of ${w.name} broke into ${ln} and set it alight. Half the town is gone.`,`Soldiers from ${w.name} came over the walls of ${ln} at dawn. By nightfall half the town was burning.`]),l);
  refugees(l,p0-l.pop);if(fall)abandon(l)}
 const PLN=[[2,4,['The Great Plague','The Black Cough','The Sweating Sickness','The Red Death']],[5,6,['The Cholera Years','The Blue Fever','The Spotted Fever']],[7,9,['The Grey Flu','The Long Fever','The Pandemic']]];
 const hostOf=s=>{const p=tribeOf(s).sp;return p==='robot'?'machine':p||'flesh'};
