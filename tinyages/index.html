@@ -1361,7 +1361,7 @@ function tryWonder(L){
 const fMax=(Ee,w)=>(w==='farm'?10:6)+Ee*(w==='farm'?6:4);
 const fEff=(s,Ee,w)=>{const o=(w==='farm'?4:2)+Ee*(w==='farm'?2.2:1.3);return Math.min(s.fields,o)+Math.max(0,s.fields-o)*.3};
 function yearStep(){
- S.year++;const L=live();let tot=0;const tp={},tu={},tn={},avgP=L.length?L.reduce((a,s)=>a+s.pop,0)/L.length:1,tcnt={};for(const s of L)tcnt[s.t]=(tcnt[s.t]||0)+1;
+ S.year++;const L=live();let tot=0;const tp={},tu={},tn={},lone=L.length<=3&&S.bk&&S.year-(S.bk.y0||0)>150,avgP=L.length?L.reduce((a,s)=>a+s.pop,0)/L.length:1,tcnt={};for(const s of L)tcnt[s.t]=(tcnt[s.t]||0)+1;
  for(const s of L){
   const tr=tribeOf(s),Ee=tr.E,w=tr.way,n=sample(s);FSP=tr.sp?1:0;const fz=fall[s.y*M+s.x];
   const cap=(3+n.f*(w==='wood'?2:1.3)+n.g*.5+(n.w?(w==='sea'?10:6):0)+fEff(s,Ee,w)*FY[Ee]*(w==='farm'?1.3:1))*(1+Ee*.1)*(S.drought>0?.7:1)*(Ee>=6?1.3:1)*(tr.dark>0?.8:1)*(s.bless>0?1.3:1)*(tr.sp?1+fz/200:(1-Math.min(.85,fz/180))*(S.winter>0?.55:1))*(iceL>0&&(s.x+s.y)*.5<iceL?.45:1)*clCap(tr,Ee,n)*(s.pop>avgP*3?.85:1)*(Ee>=3&&tr.capId===s.id&&tcnt[s.t]>=3?1.2+.06*Math.min(6,tcnt[s.t]):1)*(Ee>=2?1+.05*Math.min(3,(s.links||[]).length):1);s.cap=cap*(s.mine?1.12:1)*(s.lift?1.06:1)*(s.seac?1.1:1)*(S.ash&&S.year>=S.ash.from&&S.year<S.ash.until&&Math.hypot(s.x-S.ash.x,s.y-S.ash.y)<13&&!tr.sp?1.2:1);
@@ -1380,7 +1380,7 @@ function yearStep(){
   if(Ee>=8&&!s.mill&&Math.random()<.05){const b=build(s,'wind');if(b)s.mill=b.id}
   if(w==='war'&&Ee>=2&&!s.fort&&s.pop>16&&Math.random()<.06){const b=build(s,'fort');if(b)s.fort=b.id}
   if(Math.random()<Math.min(.8,s.pop*.004*(Ee>=4&&Ee<=7?1.3:Ee>=8?.5:1)*(w==='wood'?.3:1)))cutTree(s);
-  if(s.pop>16&&s.pop>.75*cap&&Math.random()<.006*(.5+Ee*.3)*(w==='sea'?1.6:1)*Math.max(0,1-L.length/56)*(L.some(o=>o!==s&&Math.hypot(o.x-s.x,o.y-s.y)<15)?1:2))found(s);
+  if(s.pop>(lone?9:16)&&s.pop>(lone?.55:.75)*cap&&Math.random()<.006*(lone?3:1)*(.5+Ee*.3)*(w==='sea'?1.6:1)*Math.max(0,1-L.length/56)*(L.some(o=>o!==s&&Math.hypot(o.x-s.x,o.y-s.y)<15)?1:2))found(s);
   if(Ee>=(w==='sea'?1:2)&&s.pop>18&&n.w>0&&Math.random()<.003*(w==='sea'?3:1)*(1+Ee*.15)*Math.max(0,1-L.length/56))voyage(s);
   if(Ee>=2&&Math.random()<.05)link(s);
   if(Ee>=2&&n.w>0&&Math.random()<(w==='sea'?.05:.02))seaLink(s);
@@ -3189,8 +3189,11 @@ function drawWar(g,t,dt){
 let dirHold=0,dirNext=0,dshot=null,dirLast=0,hotChk=0;const evQ=[],recent=[],hotQ=[];
 /* anything the chronicle says about a town becomes somewhere worth looking */
 function hot(x,y,why,pri){if(!liveMode||pend)return;const now=performance.now(),key=(why||'').split(' ').slice(0,3).join(' ');for(let k=hotQ.length-1;k>=0;k--)if(hotQ[k].key===key&&key.split(' ').length===3)hotQ.splice(k,1);for(const h of hotQ)if(Math.hypot(h.x-x,h.y-y)<4&&now-h.t<8000){if(pri>h.pri){h.pri=pri;h.why=why;h.key=key}return}hotQ.unshift({x,y,why,pri,t:now,yr:S.year,key});if(hotQ.length>10)hotQ.length=10}
+const hotTk={};
 function hotLog(tx,m){if(!dirOn())return;let best=null,bp=1e9;for(const s of S.set){if(s.dead)continue;const k=tx.indexOf(s.name);if(k<0||k>=bp)continue;const a=tx.charCodeAt(k+s.name.length);if(a>=97&&a<=122)continue;const pre=tx.slice(Math.max(0,k-9),k);if(/(founded|into|reached|towards?|on|to) $/.test(pre)){best=s;bp=-1;break}bp=k;best=s}
- if(best){const h=isHero(best.t)||aboutFol(tx),rv=isRival(best.t);const side=folT()&&!h&&!rv,pr=side?(m>=2?2:m>=1&&Math.random()<.35?1:0):Math.min(4,(m>=2?3:m>=1?2:1)+(h?2:rv?1:0));if(pr)hot(best.x,best.y,tx.split(/(?<=[.!])\s/)[0],pr)}}
+ if(best){const h=isHero(best.t)||aboutFol(tx),rv=isRival(best.t);const side=folT()&&!h&&!rv;let pr=side?(m>=2?2:m>=1&&Math.random()<.35?1:0):Math.min(4,(m>=2?3:m>=1?2:1)+(h?2:rv?1:0));
+  /* the same kind of news twice in two minutes (a second fire, another statue) is not worth a second trip */
+  if(pr>1&&m<2){const tk=tx.replace(/[A-Z][a-z]+/g,'X').slice(0,24),nw=performance.now();if(nw-(hotTk[tk]||-1e9)<120000)pr=1;else hotTk[tk]=nw}if(pr)hot(best.x,best.y,tx.split(/(?<=[.!])\s/)[0],pr)}}
 const ssOn=()=>document.body.classList.contains('ss');
 const dirOn=()=>ssOn()||((document.body.classList.contains('wall')||document.body.classList.contains('bare'))&&performance.now()-lastIn>45000);
 function capShow(t,l){const c=$('cap');if(!c)return;if(!t){c.classList.remove('on');return}c.querySelector('b').textContent=t;c.querySelector('span').textContent=l||'';c.classList.add('on')}
