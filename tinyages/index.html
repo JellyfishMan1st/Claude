@@ -1254,9 +1254,9 @@ function rulerYear(by){
      if(nt.warPend){nt.warPend=0;startWar(cap,lead,'crown',relOf(ti,ni))}continue}}}}
   crown(ti);if(liveMode&&!pend&&cap)startFest(cap);
   /* other peoples' routine handovers stay out of the chronicle (their rulers list keeps them); long reigns and the story's own people still show */
-  const pres=t.E>=5&&!t.sp,sharp=/cruel|bold|beloved/.test(t.ru.tr),fo=aboutFol(t.name);
-  /* elected leaders change every decade or so: only the story people's longer terms and the handovers that will matter make the chronicle */
-  if(pres?(fo&&(yrs>=12||sharp))||(isRival(ti)&&sharp)||yrs>=50:fo||isRival(ti)||yrs>=50)log(`${old} of the ${t.name} ${verb}. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, ${t.E>=5&&!t.sp?'leads them now':'rules now'}.`,aboutFol(t.name)&&(yrs>=12||t.E<5)?1:0);honour(ti,ru,old,yrs,cap)}}
+  const pres=t.E>=5&&!t.sp,fo=aboutFol(t.name),sharp=/cruel|beloved/.test(t.ru.tr)&&S.year-(t.hoY||-99)>=30;
+  /* the follow card already lists every ruler: the chronicle keeps long reigns and the handovers that will matter (a cruel, bold or beloved successor) */
+  if((fo&&(yrs>=(pres?12:20)&&S.year-(t.hoY||-99)>=30||sharp))||(isRival(ti)&&(sharp||yrs>=40))||yrs>=50)t.hoY=S.year,log(`${old} of the ${t.name} ${verb}. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, ${t.E>=5&&!t.sp?'leads them now':'rules now'}.`,aboutFol(t.name)&&(yrs>=12||t.E<5)?1:0);honour(ti,ru,old,yrs,cap)}}
 /* following one people's story */
 let lastIn=performance.now(),tourBack=0;
 const folT=()=>S&&S.fol!=null&&S.tribes[S.fol]?S.tribes[S.fol]:null;
