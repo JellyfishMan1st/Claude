@@ -2404,7 +2404,6 @@ function drawSpx(g,t,dt){
  }
  spx=keep;g.globalAlpha=1;
 }
-function boom(x,y,s=1){spxAdd({k:'flash',x,y,R:40*s,col:'#ffa040',l:1.4});spxAdd({k:'shock',x,y,R:110*s,col:'#ffb060',l:2.2});for(let q=0;q<60*s;q++)fparts.push({k:'mu',x:x+rnd(-4,4),y,vx:rnd(-16,16),vy:-rnd(6,30),sp:0,l:rnd(3,6),L:0})}
 /* ---- wildfires ---- */
 function startFire(){for(let q=0;q<60;q++){const p=landPx(Math.random()<.5);if(p&&tree[p.i]>=2&&!coldAt(p.i)){fire={b:new Map([[p.i,0]]),cap:Math.round(rnd(40,160)),n:1,x:p.x,y:p.y};const s=live().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];banner('Wildfire',s&&Math.hypot(s.x-p.x,s.y-p.y)<14?`The forest near ${s.name} is burning.`:'A forest is burning.',{x:p.x,y:p.y},1);return true}}return false}
 function fireStep(dt){
