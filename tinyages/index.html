@@ -3305,7 +3305,7 @@ function netYear(L){
     if(bld&&t.ru&&Math.random()<.6)log(`${rn(t)} ordered a ${t.E>=5?'line':'road'} built from ${tie.name} to ${s.name}. People are already calling it the ${t.ru.n} ${t.E>=5?'Line':'Road'}.`,aboutFol(t.name)?1:0);else if(Math.random()<.35)log(t.E>=5?`The ${t.name} laid a line from ${tie.name} out to ${s.name}, binding it to ${c.name}.`:`The ${t.name} paved a road from ${tie.name} to ${s.name}, to bind it to ${c.name}.`,0)}}}
  /* hungry towns send families down the road to towns with food to spare */
  for(const s of L){if(s.pop<=s.cap*1.12||Math.random()>.18)continue;const to=s.links.map(byId).filter(o=>o&&!o.dead&&o.t===s.t&&o.pop<o.cap*.85).sort((a,b)=>a.pop/a.cap-b.pop/b.cap)[0];if(!to)continue;
-  const n=Math.min(s.pop*.15,(to.cap-to.pop)*.8);if(n<6)continue;s.pop-=n;to.pop+=n;migrate(s,to,n,0);if(Math.random()<.35)log(`Hungry families from ${s.name} have taken the road to ${to.name}, where there is still bread.`,0)}
+  const n=Math.min(s.pop*.15,(to.cap-to.pop)*.8);if(n<6)continue;s.pop-=n;to.pop+=n;migrate(s,to,n,0);if(Math.random()<.35){const e=tE(s);log(e>=7?`${s.name} is full to bursting. Families are moving out to ${to.name}, where there is room.`:e>=5?`Families from crowded ${s.name} took the ${e>=6?'train':'coach'} to ${to.name} to look for work.`:`Hungry families from ${s.name} have taken the road to ${to.name}, where there is still bread.`,0)}}
  /* upgrades and decay */
  S.rgr=S.rgr||{};
  for(const k in roads){const [ia,ib]=k.split('-').map(Number),A=byId(ia),B=byId(ib),g=rgOf(k),deadEnd=!A||!B||A.dead||B.dead;
