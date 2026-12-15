@@ -1012,11 +1012,12 @@ function siteNear(px,py,dmin,dmax,way){
 const FEAT={river:'on a bend of the river',coast:'on the coast',forest:'at the edge of the forest',hills:'below the hills',plain:'out on the open plain'};
 function cultureAt(x,y){let s=0,hi=0;for(let k=0;k<30;k++){const j=Math.round(y+rnd(-6,6))*M+Math.round(x+rnd(-6,6));if(j<0||j>=N)continue;if(ter[j]===1||ter[j]===3)s++;if(elev[j]>=7)hi++}return s>11?'desert':hi>8?'north':pick(['meadow','meadow','east','north','desert'])}
 const SPPAL={lizard:['#7ac23a','#30b080','#d0c838','#2a8040','#a8e878','#60c8c0'],roach:['#b07a3a','#e0b040','#7a4a28','#d86838','#f0d090','#a09060'],alien:['#c080ff','#7a50e8','#ff90e0','#6f8fff','#d04898','#c8b8ff'],robot:['#9ab0c8','#40c8e0','#e8eef4','#5a78c8','#b090d0','#50b0a0']};
+function humColor(){const live=new Set(S.set.filter(s=>!s.dead).map(s=>s.t)),n=TRIBE.map(c=>S.tribes.filter((t,i)=>live.has(i)&&t.color===c).length),o=S.tribes.length%TRIBE.length;let b=o;for(let k=1;k<TRIBE.length;k++){const i=(o+k)%TRIBE.length;if(n[i]<n[b])b=i}return TRIBE[b]}
 function spColor(sp){const P=SPPAL[sp],live=new Set(S.set.filter(s=>!s.dead).map(s=>s.t)),n=P.map(c=>S.tribes.filter((t,i)=>live.has(i)&&t.color===c).length);let b=0;for(let i=1;i<P.length;i++)if(n[i]<n[b])b=i;return P[b]}
 function newTribe(x,y,par){
  const used=new Set(S.tribes.map(t=>t.cul)),uw=new Set(S.tribes.map(t=>t.way));let c=cultureAt(x,y);if(used.has(c)&&(S.tribes.length<4||Math.random()<.6))c=pick(['meadow','desert','east','north'].filter(k=>!used.has(k)).concat([c]));
  if(par&&par.sp)c=par.cul;const fw=WAYK.filter(k=>!uw.has(k)),way=par&&Math.random()<.4?par.way:pick(fw.length?fw:WAYK);
- const E=par?par.E:0,t={name:mkName(),color:TRIBE[S.tribes.length%TRIBE.length],cul:c,way,E,K:par?Math.max(KT[E],par.K*.85):0,disc:par?par.disc:0,lastC:-999,dark:0};if(par&&par.sp){t.sp=par.sp;t.name=mkNameSp(par.sp);t.color=spColor(par.sp)}
+ const E=par?par.E:0,t={name:mkName(),color:humColor(),cul:c,way,E,K:par?Math.max(KT[E],par.K*.85):0,disc:par?par.disc:0,lastC:-999,dark:0};if(par&&par.sp){t.sp=par.sp;t.name=mkNameSp(par.sp);t.color=spColor(par.sp)}
  tp_(t);S.tribes.push(t);return S.tribes.length-1;
 }
 /* ================= what each people cares about ================= */
