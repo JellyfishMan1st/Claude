@@ -898,7 +898,10 @@ function spot(s){
   if(sc>bs){bs=sc;best=i}}
  return best;
 }
-function place(s,k,i){if(i<0)return null;if(use[i]===1){use[i]=0;fe[i]=0;if(s.fields>0)s.fields--;tDirty=true}const b={id:S.nid++,i,x:i%M,y:(i/M)|0,s:s.id,k,e:tE(s),c:tribeOf(s).cul,v:Math.floor(Math.random()*12),ruin:0};occ[i]++;tree[i]=0;gard[i]=0;S.b.push(b);oDirty=true;if(ter[i]===0)b.wt=1;if(k==='home'){layStreets(s,i);if(tribeOf(s).pas==='garden'){plantGarden(s,i);plantGarden(s,i)}const e=tE(s),x=i%M,y=(i/M)|0,d=Math.hypot(x-s.x,y-s.y);if(Math.random()<(d>4.6?.65:.35))plantGarden(s,i);if(e>=5&&d>2.3&&Math.random()<.12){plantGarden(s,i);plantGarden(s,i)}
+/* the trees just in front of a building are drawn over it: people clear them, so small huts are not lost in the forest */
+const FRONT=[[1,0],[0,1],[1,1]],RING=[[1,0],[0,1],[1,1],[-1,0],[0,-1],[-1,-1],[1,-1],[-1,1]];
+function clearFront(i,all){const x=i%M,y=(i/M)|0;for(const [dx,dy] of all?RING:FRONT){if(x+dx>=M||y+dy>=M||x+dx<0||y+dy<0)continue;const j=i+dx+dy*M;if(tree[j]&&!occ[j])tree[j]=0}}
+function place(s,k,i){if(i<0)return null;if(use[i]===1){use[i]=0;fe[i]=0;if(s.fields>0)s.fields--;tDirty=true}const b={id:S.nid++,i,x:i%M,y:(i/M)|0,s:s.id,k,e:tE(s),c:tribeOf(s).cul,v:Math.floor(Math.random()*12),ruin:0};occ[i]++;tree[i]=0;gard[i]=0;clearFront(i,b.e<=2&&(k==='home'||k==='mon'));S.b.push(b);oDirty=true;if(ter[i]===0)b.wt=1;if(k==='home'){layStreets(s,i);if(tribeOf(s).pas==='garden'){plantGarden(s,i);plantGarden(s,i)}const e=tE(s),x=i%M,y=(i/M)|0,d=Math.hypot(x-s.x,y-s.y);if(Math.random()<(d>4.6?.65:.35))plantGarden(s,i);if(e>=5&&d>2.3&&Math.random()<.12){plantGarden(s,i);plantGarden(s,i)}
   if(e>=2&&d>1.5&&Math.random()<.45){const sx=Math.sign(s.x-x),sy=Math.sign(s.y-y),j=Math.random()<.5&&sx?i+sx:sy?i+sy*M:i+sx;if(j!==c0of(s)&&j>=0&&j<N&&ter[j]>=1&&ter[j]<=3&&!occ[j]&&!riv[j]&&use[j]!==2&&use[j]!==3&&use[j]!==5){use[j]=tribeOf(s).pas==='canal'&&Math.random()<.6?5:2;fe[j]=0;tree[j]=0;tDirty=true}}}return b}
 const c0of=s=>s.y*M+s.x;
 function build(s,k){return place(s,k,spot(s))}
@@ -1636,7 +1639,7 @@ function fresh(){
  log(`${S.tribes.map(t=>'the '+t.name).join(', ').replace(/, ([^,]*)$/,' and $1')} light their first fires on the shore.`);
  setup();
 }
-function setup(){SPR.clear();sJob=null;netTiles();vehs=[];flights=[];refs=[];tDirty=true;oDirty=true;agents=[];boats=[];parts=[];fests=[];fparts=[];fauna=[];troops=[];if(liveMode)balance()}
+function setup(){for(const b of S.b)if(!b.ruin)clearFront(b.i,b.e<=2&&(b.k==='home'||b.k==='mon'));SPR.clear();sJob=null;netTiles();vehs=[];flights=[];refs=[];tDirty=true;oDirty=true;agents=[];boats=[];parts=[];fests=[];fparts=[];fauna=[];troops=[];if(liveMode)balance()}
 
 /* ================= agents ================= */
 const target=s=>{const e=tE(s);return clamp(Math.round(s.pop/(e>=7?30:e>=6?16:e>=3?5:2.5)),1,14)};
@@ -2069,13 +2072,14 @@ function load(d){tSync=true;tJob=null;terrY=-99;NLAB=[];
 const dur=s=>s<3600?`${Math.max(1,Math.round(s/60))} minutes`:s<172800?`${Math.round(s/3600)} hours`:`${Math.round(s/86400)} days`;
 let pend=0,pi=null;
 function catchUp(sec){const yrs=Math.min(3000-pend,Math.floor(sec/YEAR_S));if(yrs<1)return;if(!pi)pi={ev:S.ev,y0:S.year,sec:0,yrs:0};pi.sec+=sec;pi.yrs+=yrs;pend+=yrs;$('awayl').innerHTML='';$('away').hidden=false}
+let awayT=0;
 function runPending(){
  const k=Math.min(pend,25);liveMode=false;for(let j=0;j<k;j++)yearStep();liveMode=true;pend-=k;
  $('awayh').textContent=`You were gone ${dur(pi.sec)}. Catching up on history… year ${fmt(S.year)}`;
  if(pend>0)return;balance();const n=S.ev-pi.ev;
  $('awayh').textContent=`You were gone ${dur(pi.sec)}. ${fmt(pi.yrs)} year${pi.yrs>1?'s':''} passed, from year ${fmt(pi.y0)} to ${fmt(S.year)}.${n?'':' It was a quiet time.'}`;
  const ne=S.log.slice(0,n),top=ne.filter(e=>e.m>=2).concat(ne.filter(e=>e.m===1),ne.filter(e=>e.m===0)).slice(0,7).sort((a,b)=>a.y-b.y);
- $('awayl').innerHTML=top.map(e=>`<li><b style="font:400 12px 'Pixelify Sans';color:#8d97bd">Y${fmt(e.y)}</b> ${esc(e.tx)}</li>`).join('')+(n>7?`<li>…and ${n-7} more in the chronicle</li>`:'');pi=null;
+ $('awayl').innerHTML=top.map(e=>`<li><b style="font:400 12px 'Pixelify Sans';color:#8d97bd">Y${fmt(e.y)}</b> ${esc(e.tx)}</li>`).join('')+(n>7?`<li>…and ${n-7} more in the chronicle</li>`:'');pi=null;awayT=performance.now();
 }
 
 /* ================= climate ================= */
@@ -3178,9 +3182,10 @@ const ssOn=()=>document.body.classList.contains('ss');
 const dirOn=()=>ssOn()||((document.body.classList.contains('wall')||document.body.classList.contains('bare'))&&performance.now()-lastIn>45000);
 function capShow(t,l){const c=$('cap');if(!c)return;if(!t){c.classList.remove('on');return}c.querySelector('b').textContent=t;c.querySelector('span').textContent=l||'';c.classList.add('on')}
 function placeLine(x,y,why){const s=live().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];const yr=`Year ${Math.round(S.year).toLocaleString()}`;if(!s||Math.hypot(s.x-x,s.y-y)>14)return`${yr} · ${ERAS[S.top]||''}`;const t=tribeOf(s);return`${why&&why.startsWith(s.name)?'':s.name+' · '}${isHero(s.t)?'★ ':''}the ${t.name}${isRival(s.t)?', the rivals':''} · ${ERAS[t.E]} · ${yr}`}
-function dirPx(px,py,secs,zz,why,line,key){const z=Math.min(fitZ()*(zz||2.4),8);flyT={x:px,y:py,z,s:.016};const now=performance.now();dirHold=now+(secs||26)*1000;
- const a=Math.random()*6.283;dshot={t0:now,dx:Math.cos(a)*5,dy:Math.sin(a)*2.5,dz:z*.006,why,line,cap:0,end:dirHold};if(key){recent.push(key);if(recent.length>6)recent.shift()}}
-function dirGo(x,y,secs,zz,why,key,pri){const [sx,sy]=proj(x,y,E(y*M+x));dirPx(sx,sy-24,secs,zz,why,placeLine(x,y,why),key);dshot.pri=pri||0}
+/* near the map edge the camera leans inward; if that would push the subject toward the frame's edge, it moves in closer instead */
+function dirPx(px,py,secs,zz,why,line,key){let z=Math.min(fitZ()*(zz||2.4),8);for(let k=0;k<5&&z<8;k++){const [tx,ty]=camClamp(px,py,z);if(Math.abs(tx-px)*z<innerWidth*.1&&Math.abs(ty-py)*z<innerHeight*.1)break;z=Math.min(8,z*1.15)}flyT={x:px,y:py,z,s:.016};const now=performance.now();dirHold=now+(secs||26)*1000;
+ const a=Math.random()*6.283;dshot={t0:now,dx:Math.cos(a)*3,dy:Math.sin(a)*1.5,dz:z*.006,why,line,cap:0,end:dirHold};if(key){recent.push(key);if(recent.length>6)recent.shift()}}
+function dirGo(x,y,secs,zz,why,key,pri){const [sx,sy]=proj(x,y,E(y*M+x));dirPx(sx,sy-24,secs,zz*(S.top<=1?1.3:1),why,placeLine(x,y,why),key);dshot.pri=pri||0}
 function dirWide(now){const z=fitZ()*rnd(1,1.25),L=live();flyT={x:WWp/2+rnd(-60,60),y:WHp/2+10+rnd(-30,30),z,s:.012};dirHold=now+rnd(18,28)*1000;
  const nT=new Set(L.map(s=>s.t)).size;dshot={t0:now,dx:rnd(-3,3),dy:rnd(-1.5,1.5),dz:z*.004,why:`Year ${Math.round(S.year).toLocaleString()}`,line:L.length?`${nT} ${nT===1?'people':'peoples'} · ${L.length} towns · ${ERAS[S.top]}`:'An empty world',cap:0,end:dirHold}}
 function busy(){const g=new Map(),put=(x,y,n)=>{if(!(x>=0))return;const k=(x>>3)+(y>>3)*64;g.set(k,(g.get(k)||0)+n)};
@@ -3220,7 +3225,8 @@ function director(now){
 function storyBox(){const el=$('story');if(!el)return;const t=folT();if(!t||!S){el.classList.remove('on');return}const ti=S.fol,L=live().filter(s=>s.t===ti),c=capOf(ti),rv=S.rival!=null&&S.tribes[S.rival];
  const h=`<b><i style="background:${t.color}"></i>The story of the ${esc(t.name)}</b><span>${t.ru?esc(rn(t))+' · ':''}${ERAS[t.E]} · ${L.length} town${L.length===1?'':'s'}${c?' · '+esc(c.name):''}</span>${rv?`<span>${atWar(ti,S.rival)?'At war with':'Rivals:'} the ${esc(rv.name)}</span>`:''}`;
  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}el.classList.add('on')}
-setInterval(()=>{storyBox();epiCheck()},2000);
+/* unattended (wallpaper, screensaver) nobody can click the catch-up summary away, so it leaves by itself */
+setInterval(()=>{storyBox();epiCheck();if(awayT&&!pend&&dirOn()&&performance.now()-awayT>25000){awayT=0;$('away').hidden=true}},2000);
 /* screensaver: fullscreen, no cursor, nothing on screen but the world */
 let ssHintT=0,ssT0=0,ssWasBare=false,ssSpd=0;
 function screensaver(on){const b=document.body;if(on===b.classList.contains('ss'))return;if(on)ssWasBare=b.classList.contains('bare');b.classList.toggle('ss',on);bare(on||ssWasBare);
