@@ -3000,7 +3000,7 @@ function refugees(l,lost){const cand=live().filter(s=>s!==l&&s.t===l.t&&comp[s.y
  migrate(l,t,n,1)}
 function migrate(l,t,n,flee){if(!liveMode||pend)return;let p=roads[l.id+'-'+t.id];if(p)p=p.slice();else{p=roads[t.id+'-'+l.id];p=p?p.slice().reverse():null}
  if(!p){p=[];const d=Math.max(1,Math.ceil(Math.hypot(t.x-l.x,t.y-l.y)));for(let k=0;k<=d;k++)p.push(Math.round(l.y+(t.y-l.y)*k/d)*M+Math.round(l.x+(t.x-l.x)*k/d))}
- refs.push({p,pi:0,n:Math.min(12,4+Math.round(n/15)),sp:tribeOf(l).sp,c:tribeOf(l).color,cart:!flee})}
+ refs.push({p,pi:0,n:Math.min(12,4+Math.round(n/15)),sp:tribeOf(l).sp,c:tribeOf(l).color,cart:!flee,fl:flee?1:0,f:l.name,to:t.name})}
 function drawRefs(g,t,dt){refs=refs.filter(r=>r.pi-r.n*.4<r.p.length);for(const r of refs){r.pi+=dt*.55;for(let k=0;k<r.n;k++){const q=r.pi-k*.4;if(q<0||q>r.p.length-1)continue;const [[sx,sy],key]=vehPos(r,q),X=Math.round(sx+((k*7)%3)-1),Y=Math.round(sy)-1;if(hidden(X,Y-3,key))continue;
   const st=Math.floor(t*5+k)%2,body=r.sp==='robot'?'#8a929c':r.sp==='roach'?'#3a2818':r.sp==='lizard'?'#4a8a3a':r.sp==='alien'?'#b080ff':'#7a6a5a';
   g.fillStyle='rgba(0,0,0,.3)';g.fillRect(X-1,Y,4,1);if(k===r.n-1&&!r.sp){g.fillStyle='#6b4a2e';g.fillRect(X-3,Y-3,5,2);g.fillStyle='#c8b890';g.fillRect(X-3,Y-5,5,2);g.fillStyle='#3a2a1e';g.fillRect(X-3,Y-1,1,1);g.fillRect(X+1,Y-1,1,1);continue}
@@ -3234,7 +3234,7 @@ function dirCands(){const hero=S.fol!=null?live().filter(s=>s.t===S.fol):[],C=[]
  for(const b of battles){if(b.dud||b.ending)continue;const c=b.f&&(b.ph==='volley'||b.ph==='clash')?b.f:b.sea||b.f;if(!c)continue;const w_=(S.wars||[]).find(w=>w.id===b.w);add(c[0],c[1],b.ph==='clash'||b.ph==='volley'?14:6,w_?w_.n:'A battle',b.f?3.6:3,'bt'+b.w)}
  for(const f of fests){const s=byId(f.s);if(s)add(s.x,s.y,night?7:4,`A celebration in ${s.name}`,2.8,'fe'+s.id)}
  if(S.plague)for(const id of Object.keys(S.plague.inf).slice(0,4)){const s=byId(+id);if(s)add(s.x,s.y,3,`${S.plague.n} in ${s.name}`,2.6,'pl'+id)}
- for(const r of refs){const i=r.p[Math.min(r.p.length-1,Math.max(0,Math.floor(r.pi-r.n*.2)))];add(i%M,(i/M)|0,6,'Refugees on the road',3.6,'rf'+r.p[0])}
+ for(const r of refs){const i=r.p[Math.min(r.p.length-1,Math.max(0,Math.floor(r.pi-r.n*.2)))];add(i%M,(i/M)|0,r.aid?5:r.fl?6:3,!r.f?'Refugees on the road':r.aid?`Help from ${r.f} on its way to ${r.to}`:r.fl?`Refugees from ${r.f}, heading for ${r.to}`:`Families from ${r.f} moving to ${r.to}`,3.6,r.aid?'ra':r.fl?'rf':'rm')}
  for(const v of vehs)if(v.pil){const i=v.p[Math.floor(Math.max(0,Math.min(v.p.length-1,v.pi)))];add(i%M,(i/M)|0,2.5,'Pilgrims on the road',3.8,'pg'+v.k);break}
  if(fire)add(fire.x,fire.y,8,'Wildfire',2.6,'wf');if(S.volc&&S.year<S.volc.until)add(S.volc.i%M,(S.volc.i/M)|0,6,'The mountain is burning',2.4,'vo');if(wx.hur&&wx.hur.R>40&&!recent.includes('hu'))C.push({px:wx.hur.x,py:wx.hur.y-30,w:9,why:'A great storm',zz:1.5,key:'hu'});
  for(const b of burns)add(b.x,b.y,5,'Fire in the town',3,'bu'+b.x+'_'+b.y);
