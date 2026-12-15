@@ -1475,7 +1475,7 @@ const SPSYL={robot:['unit','ax','zero','ion','kr','vex','tron','ix','one'],lizar
 const mkNameSp=sp=>cap1(pick(SPSYL[sp])+pick(SPSYL[sp])+(Math.random()<.4?pick(SPSYL[sp]):''));
 let FSP=0;
 const BIGT=new Set(['The Lizard Folk','The Cockroach Folk','The Machines Inherit','The Inheritors','The Sky Tears Open','The Grey Tide','They Came From the Stars','The End of the World','The Long Peace','The Ascension','A New Dawn','A Star Fell','The Mountain Woke','The Great Flood','The Seas Rise','The Long Cold','The Great Thaw','The Machines Wake Up','They Left for the Stars','Something in the Deep','The Portal','Gone','A Tower to Heaven','The Tower Falls','Visitors','The World Warms','Land Bridges','The Land Splits','A New Island','The Plates Move']);
-function event(title,tx,s,big){const fo=aboutFol(tx)||aboutFol(title);big=big||BIGT.has(title)||fo;if(s&&s.x!=null&&liveMode&&!pend){evQ.unshift({x:Math.round(s.x),y:Math.round(s.y),t:performance.now(),n:title});evQ.length=Math.min(evQ.length,4)}else if(!s&&liveMode&&!pend){evQ.unshift({wide:1,t:performance.now(),n:title});evQ.length=Math.min(evQ.length,4)}if(fo&&s&&liveMode&&!pend&&performance.now()-lastIn>60000&&!document.body.classList.contains('wall')&&!dirOn()){flyTo(s.x,s.y);tourBack=performance.now()+35000}S.evc=S.evc||{};S.evc[title]=(S.evc[title]||0)+1;if(big&&S.bk){const B=S.bk;B.hi.push({y:S.year,t:title,h:fo?1:0});if(B.hi.length>80)B.hi.splice(1+Math.floor(Math.random()*78),1)}log(tx,4,title);banner(title,tx,s,!big);if(big&&alertFn&&liveMode&&!pend&&(document.hidden||!document.hasFocus()||document.body.classList.contains('wall')))alertFn((title+': '+tx).slice(0,300))}
+function event(title,tx,s,big){const fo=aboutFol(tx)||aboutFol(title);big=big||BIGT.has(title)||fo;if(s&&s.x!=null&&liveMode&&!pend){evQ.unshift({x:Math.round(s.x),y:Math.round(s.y),t:performance.now(),n:title,top:title==='The Great Ships'||title==='The Machines Went Quiet'||title==='The Seas Rise'?1:0});evQ.length=Math.min(evQ.length,4)}else if(!s&&liveMode&&!pend){evQ.unshift({wide:1,t:performance.now(),n:title});evQ.length=Math.min(evQ.length,4)}if(fo&&s&&liveMode&&!pend&&performance.now()-lastIn>60000&&!document.body.classList.contains('wall')&&!dirOn()){flyTo(s.x,s.y);tourBack=performance.now()+35000}S.evc=S.evc||{};S.evc[title]=(S.evc[title]||0)+1;if(big&&S.bk){const B=S.bk;B.hi.push({y:S.year,t:title,h:fo?1:0});if(B.hi.length>80)B.hi.splice(1+Math.floor(Math.random()*78),1)}log(tx,4,title);banner(title,tx,s,!big);if(big&&alertFn&&liveMode&&!pend&&(document.hidden||!document.hasFocus()||document.body.classList.contains('wall')))alertFn((title+': '+tx).slice(0,300))}
 function bigSite(c,R=5){
  for(let t=0;t<50;t++){const x=Math.round(c.x+rnd(-R,R)),y=Math.round(c.y+rnd(-R,R)),i=y*M+x;const foot=[];let ok=x>1&&y>1&&x<M-2&&y<M-2;
   if(ok)for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1;dx++){const j=i+dy*M+dx;if(!(j===i?fits(j):(ter[j]>=1&&ter[j]<=3&&!riv[j]&&!occ[j]&&Math.abs(elev[j]-elev[i])<=1))){ok=false;break}foot.push(j)}
@@ -2639,12 +2639,14 @@ function bookYear(L){const B=bk();let pop=0;for(const s of L)pop+=s.pop;if(pop>B
  else if(!S.asc&&!B.end){if(!B.age)B.age=5200+Math.floor(Math.random()*1800);
   if(S.E>=9){if(!B.n9)B.n9=S.year;else if(!(S.wars||[]).length&&S.stress<.3)B.n9--;if(!B.n9max)B.n9max=1500+Math.floor(Math.random()*1000);if(S.year-B.n9>B.n9max&&L.length&&!S.trial){ascend(L);return}}else B.n9=0;if(S.year-B.y0>B.age){if(S.E>=8&&L.length)ascend(L);else if(!B.wait){B.wait=1;B.age+=1200}else endBook('age')}}}
 const ENDS={asc:['They Became Light','One quiet evening every person in the world walked outside, looked up, and became light. The forests have the world to themselves now.'],
+ ships:['They Left in Great Ships','They wore the world out, then built ships and went looking for another. The forests are taking back what they left behind.'],
+ still:['The Machines Went Quiet','The machines finished their work and switched off the lights. Nobody knows what they were building.'],
  dust:['The Last Fire Goes Out','No one is left. Grass is growing over the roads, and the animals are coming back into the towns.'],
  age:['The World Grows Old','Its peoples have had their time. The ruins will keep their stories.']};
 function endBook(kind){const B=bk();if(B.end===kind)return;B.end=kind;B.y1=S.year;B.fin=kind==='age'||B.n>=3;
  B.works=(S.works||[]).filter(w=>w.y0>=B.y0).length+(S.won||[]).length;
- log(`${ENDS[kind][0]}. The end of Book ${RNUM(B.n)}.`,2);S.lastBk=B;B.shown=0;
- if(liveMode&&!pend)setTimeout(()=>epiCheck(),kind==='asc'?7000:2500)}
+ log(`${ENDS[kind][0]}. The end of Book ${RNUM(B.n)}.`,2);S.lastBk=B;B.shown=0;epiAt=performance.now()+(kind==='asc'||kind==='ships'||kind==='still'?9000:2500);
+ if(liveMode&&!pend)setTimeout(()=>epiCheck(),kind==='asc'||kind==='ships'||kind==='still'?7000:2500)}
 function epiHTML(B){const yrs=(B.y1||S.year)-B.y0,peoples=Math.max(1,S.tribes.length-B.t0),E_=ENDS[B.end]||ENDS.age;
  const seen=new Set(),hi=[];for(const h of B.hi.slice().sort((a,b)=>b.h-a.h||a.y-b.y)){if(seen.has(h.t))continue;seen.add(h.t);hi.push(h);if(hi.length>=6)break}hi.sort((a,b)=>a.y-b.y);
  const who=B.hero.length?`Told through the ${B.hero.slice(0,4).join(', then the ')}${B.hero.length>4?', and others':''}.`:'';
@@ -2655,8 +2657,8 @@ function epiHTML(B){const yrs=(B.y1||S.year)-B.y0,peoples=Math.max(1,S.tribes.le
  ${ages}${who?`<p class="who">${esc(who)}</p>`:''}
  ${hi.length?`<ul>${hi.map(h=>`<li><small>${fmt(h.y)}</small>${esc(h.t)}</li>`).join('')}</ul>`:''}
  <div class="bt"><button id="epn">Begin a new world</button><button id="epk">${B.fin?'Keep watching this one':'Keep watching'}</button></div><div class="cd" id="epc"></div>`}
-let epiT=0,epiEnd=0;
-function epiCheck(){const B=S&&S.lastBk;if(!B||B.shown||!liveMode||pend)return;B.shown=1;if(S.year-(B.y1||0)>400&&!B.fin)return;
+let epiT=0,epiEnd=0,epiAt=0;
+function epiCheck(){const B=S&&S.lastBk;if(!B||B.shown||!liveMode||pend||performance.now()<epiAt)return;B.shown=1;if(S.year-(B.y1||0)>400&&!B.fin)return;
  const e=$('epi');$('epb').innerHTML=epiHTML(B);e.classList.add('on');$('banner').hidden=true;$('chap').classList.remove('on');
  const auto=dirOn()||document.body.classList.contains('wall');epiEnd=performance.now()+(auto?30000:120000);
  $('epn').onclick=()=>{epiClose();newWorld()};$('epk').onclick=()=>{lastIn=performance.now();epiClose()};
@@ -3258,7 +3260,7 @@ function director(now){
  if(!dirOn()){if(dirHold&&now-lastIn<1000){dirHold=0;dshot=null;capShow(null)}return}
  if(dirHold&&dshot){if(flyT){flyT.x+=dshot.dx*dt;flyT.y+=dshot.dy*dt;flyT.z=Math.min(8,flyT.z+dshot.dz*dt)}else{view.x+=dshot.dx*dt;view.y+=dshot.dy*dt;view.z=Math.min(8,view.z+dshot.dz*dt)}if(!dshot.cap&&now>dshot.t0+(dshot.pri?1800:3500)){dshot.cap=1;capShow(dshot.why,dshot.line)}if(now>dshot.end-3500&&dshot.cap===1){dshot.cap=2;capShow(null)}}
  if(now>hotChk){hotChk=now+500;
-  for(const e of evQ.splice(0)){if(e.wide){if(!dshot||!(dshot.pri>=3)||now-dshot.t0>6000){dirWide(now);dshot.why=e.n;dshot.pri=3}continue}const o=live().filter(s=>Math.hypot(s.x-e.x,s.y-e.y)<6)[0],side=folT()&&!(o&&(isHero(o.t)||isRival(o.t)));hot(e.x,e.y,e.n||'',side?3:4)}
+  for(const e of evQ.splice(0)){if(e.wide){if(!dshot||!(dshot.pri>=3)||now-dshot.t0>6000){dirWide(now);dshot.why=e.n;dshot.pri=3}continue}const o=live().filter(s=>Math.hypot(s.x-e.x,s.y-e.y)<6)[0],side=folT()&&!(o&&(isHero(o.t)||isRival(o.t)));hot(e.x,e.y,e.n||'',e.top?5:side?3:4)}
   for(const b of battles){if(b.dud||!b.f||(b.ph!=='clash'&&b.ph!=='volley')||b.shown)continue;b.shown=1;const w_=(S.wars||[]).find(w=>w.id===b.w);hot(b.f[0],b.f[1],w_?w_.n:'A battle',3)}
   if(serpR&&serpR.ph==='hunt'&&!serpR.shown){serpR.shown=1;if(now-(director.serpT||-1e9)>120000){director.serpT=now;hot(Math.round(serpR.x),Math.round(serpR.y),'The serpent is hunting',3)}}else if(serpR&&serpR.ph!=='hunt')serpR.shown=0;
   for(let k=hotQ.length-1;k>=0;k--)if(now-hotQ[k].t>45000||S.year-(hotQ[k].yr??S.year)>40)hotQ.splice(k,1);
@@ -3478,10 +3480,15 @@ function peaceEnds(L){S.utopia=null;S.clean=0;
  event('The Long Peace Ends','The great union has broken apart. Old quarrels came back, the nations went their own ways, and the world is restless again.',pick(L)||null,1)}
 function ascend(L){
  S.utopia=null;S.asc={y0:S.year,until:S.year+110+Math.floor(Math.random()*120)};
- if(liveMode&&!pend)for(const s of L){const [x,y]=proj(s.x,s.y,E(s.y*M+s.x));for(let q=0;q<50;q++)fparts.push({k:'sp',x:x+rnd(-12,12),y:y-rnd(0,10),vx:rnd(-2,2),vy:-rnd(20,45),l:rnd(2,4),L:-rnd(0,3),col:pick(['#fff6d0','#ffe9a8','#bfe8ff']),gr:-6})}
+ const rob=L.filter(s=>tribeOf(s).sp==='robot').length/Math.max(1,L.length),worn=(S.forest!=null&&S.forest<.25)||S.P>.3||(S.cl&&S.cl.co2*1.3>.6),kind=rob>.6?'still':worn&&!S.peaceY?'ships':worn&&S.year-(S.peaceY||-9999)>1000?'ships':'asc';
+ if(liveMode&&!pend){if(kind==='ships'){for(const s of L.slice().sort((a,b)=>b.pop-a.pop).slice(0,8)){const [x,y]=proj(s.x,s.y,E(s.y*M+s.x));fparts.push({k:'ark',x:x+rnd(-4,4),y:y-6,vy:-rnd(1.2,3.2),L:0,l:16})}}
+  else for(const s of L){const [x,y]=proj(s.x,s.y,E(s.y*M+s.x));for(let q=0;q<(kind==='still'?20:50);q++)fparts.push(kind==='still'?{k:'sp',x:x+rnd(-12,12),y:y-rnd(0,10),vx:rnd(-1,1),vy:-rnd(3,8),l:rnd(2,4),L:-rnd(0,6),col:pick(['#7ae0ff','#9ab0c8','#c8f0ff']),gr:0}:{k:'sp',x:x+rnd(-12,12),y:y-rnd(0,10),vx:rnd(-2,2),vy:-rnd(20,45),l:rnd(2,4),L:-rnd(0,3),col:pick(['#fff6d0','#ffe9a8','#bfe8ff']),gr:-6})}}
  for(const s of L){s.dead=true;for(const b of S.b)if(b.s===s.id&&!b.ruin&&b.k!=='wtree')ruin(b)}
  S.wars=[];oDirty=true;
- event('The Ascension','One quiet evening, every person in the world walked outside, looked up, and became light. The world belongs to the forests and the animals now.',null);endBook('asc');
+ const big=L.slice().sort((a,b)=>b.pop-a.pop)[0];
+ if(kind==='ships')event('The Great Ships',`The world was worn out. The peoples built great ships, and one by one they rose from ${big?big.name+' and every other city':'the cities'} and did not come back. Slowly, the forests are returning.`,big||null);
+ else if(kind==='still')event('The Machines Went Quiet','The machines finished whatever they had been building. One by one their lights went out, and the forests grew back over them.',big||null);
+ else event('The Ascension','One quiet evening, every person in the world walked outside, looked up, and became light. The world belongs to the forests and the animals now.',null);endBook(kind);
 }
 function rebirth(){
  S.asc=null;S.cycle=(S.cycle||1)+1;newBook('dawn');S.top=0;S.fallTop=0;S.E=0;S.won=[];S.nineY=0;S.trialY=S.year;S.P=0;S.clean=0;S.fate=rollFate();S.nukeY=0;S.machY=0;S.exoY=0;
