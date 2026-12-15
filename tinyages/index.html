@@ -600,7 +600,7 @@ function echoYear(L){
  for(const c of S.craters||[]){if(c.used||S.year-c.yr<25)continue;const s=L.filter(o=>tribeOf(o).E>=2&&Math.hypot(o.x-c.x,o.y-c.y)<10).sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];if(!s||Math.random()>.05)continue;
   c.used=1;const i=c.y*M+c.x;if(!occ[i]&&ter[i]){const b=place(s,'mine',i);if(b){b.star=1;s.mine=1}}const t=tribeOf(s);t.K+=(KT[Math.min(9,t.E+1)]-KT[t.E])*.08;
   log(t.sp==='robot'?`The machines of ${s.name} are mining the fallen star for rare metals.`:`The smiths of ${s.name} have dug into the old crater. Star-iron makes the finest blades and the best tools.`,1)}
- for(const b of S.b){if(b.k!=='mem'||b.ruin||!b.yr||!b.wn)continue;const a=S.year-b.yr;if(a!==100||(b.v%3))continue;const s=byId(b.s);if(!s||s.dead)continue;
+ for(const b of S.b){if(b.k!=='mem'||b.ruin||!b.yr||!b.wn)continue;const a=S.year-b.yr;if(a!==100||(b.v%3))continue;const s=byId(b.s);if(!s||s.dead)continue;if((S.wars||[]).some(w=>w.n===b.wn||S.year-w.y0<10&&(w.ta===b.pa?.[0]||w.td===b.pa?.[0])))continue;
   if(b.pa){const r=relOf(b.pa[0],b.pa[1]);r.t=Math.max(0,r.t-.06)}if(liveMode&&!pend)startFest(s);
   log(`A hundred years since ${b.wn.replace(/^The /,'the ')}. People gather at the old battlefield near ${s.name} to remember.`,1)}
 }
@@ -1256,7 +1256,7 @@ function aboutFol(tx){const t=folT();return t&&tx&&tx.includes(t.name)}
 /* the world tells one people's story at a time: it picks a protagonist, and finds them a rival */
 function heroYear(by){
  if(S.fol==null&&!S.folOff&&S.year-bk().y0>=40){let best=null,bs=-1;const ids=Object.keys(by).map(Number);
-  for(const ti of ids){const ts=by[ti],t=S.tribes[ti];if(ts.length<2)continue;const pop=ts.reduce((a,s)=>a+s.pop,0);let nb=0;for(const o of ids)if(o!==ti&&by[o].some(q=>ts.some(s=>Math.hypot(s.x-q.x,s.y-q.y)<30)))nb++;
+  const multi=ids.some(o=>by[o].length>=2);for(const ti of ids){const ts=by[ti],t=S.tribes[ti];if(ts.length<2&&multi)continue;const pop=ts.reduce((a,s)=>a+s.pop,0);let nb=0;for(const o of ids)if(o!==ti&&by[o].some(q=>ts.some(s=>Math.hypot(s.x-q.x,s.y-q.y)<30)))nb++;
    const sc=ts.length*2+Math.sqrt(pop)+Math.min(3,nb)*4+(t.ru?2:0)+Math.random()*4;if(sc>bs){bs=sc;best=ti}}
   if(best!=null){S.fol=best;S.folAuto=1;S.heroY=S.year;const t=S.tribes[best],c=capOf(best)||by[best][0];logN=-1;
    const first=!S.heroN;S.heroN=(S.heroN||0)+1;bk().hero.push(t.name);event(first?`The Story of the ${t.name}`:`The Story Turns to the ${t.name}`,`${first?'This is':'Now it is'} the story of the ${t.name} of ${c.name}${t.ru?`, and of ${rn(t)}`:''}. Watch them.`,c,1)}}
@@ -1449,7 +1449,7 @@ const SPN={lizard:'lizard folk',roach:'cockroach folk',alien:'visitors',robot:'m
 const SPSYL={robot:['unit','ax','zero','ion','kr','vex','tron','ix','one'],lizard:['ss','ka','rakh','zi','ssa','th','ix','ur','sith','kha'],roach:['kk','tch','ik','ch','tk','ri','kz','chi','tik'],alien:['ae','lu','vy','oon','iel','sy','qua','nn']};
 const mkNameSp=sp=>cap1(pick(SPSYL[sp])+pick(SPSYL[sp])+(Math.random()<.4?pick(SPSYL[sp]):''));
 let FSP=0;
-const BIGT=new Set(['The Lizard Folk','The Cockroach Folk','The Machines Inherit','A New World','The Sky Tears Open','The Grey Tide','They Came From the Stars','The End of the World','The Long Peace','The Ascension','A New Dawn','A Star Fell','The Mountain Woke','The Great Flood','The Seas Rise','The Long Cold','The Great Thaw','The Machines Wake Up','They Left for the Stars','Something in the Deep','The Portal','Gone','A Tower to Heaven','The Tower Falls','Visitors','The World Warms','Land Bridges','The Land Splits','A New Island','The Plates Move']);
+const BIGT=new Set(['The Lizard Folk','The Cockroach Folk','The Machines Inherit','The Inheritors','The Sky Tears Open','The Grey Tide','They Came From the Stars','The End of the World','The Long Peace','The Ascension','A New Dawn','A Star Fell','The Mountain Woke','The Great Flood','The Seas Rise','The Long Cold','The Great Thaw','The Machines Wake Up','They Left for the Stars','Something in the Deep','The Portal','Gone','A Tower to Heaven','The Tower Falls','Visitors','The World Warms','Land Bridges','The Land Splits','A New Island','The Plates Move']);
 function event(title,tx,s,big){const fo=aboutFol(tx)||aboutFol(title);big=big||BIGT.has(title)||fo;if(s&&s.x!=null&&liveMode&&!pend){evQ.unshift({x:Math.round(s.x),y:Math.round(s.y),t:performance.now(),n:title});evQ.length=Math.min(evQ.length,4)}if(fo&&s&&liveMode&&!pend&&performance.now()-lastIn>60000&&!document.body.classList.contains('wall')&&!dirOn()){flyTo(s.x,s.y);tourBack=performance.now()+35000}S.evc=S.evc||{};S.evc[title]=(S.evc[title]||0)+1;if(big&&S.bk){const B=S.bk;B.hi.push({y:S.year,t:title,h:fo?1:0});if(B.hi.length>80)B.hi.splice(1+Math.floor(Math.random()*78),1)}log(tx,4,title);banner(title,tx,s,!big);if(big&&alertFn&&liveMode&&!pend&&(document.hidden||!document.hasFocus()||document.body.classList.contains('wall')))alertFn((title+': '+tx).slice(0,300))}
 function bigSite(c,R=5){
  for(let t=0;t<50;t++){const x=Math.round(c.x+rnd(-R,R)),y=Math.round(c.y+rnd(-R,R)),i=y*M+x;const foot=[];let ok=x>1&&y>1&&x<M-2&&y<M-2;
@@ -1501,7 +1501,7 @@ function heirYear(L){
  if(!mine.length&&S.year-h.y0>40){S.heir=null;return}
  for(const s of hum){s.pop*=.96;if(Math.random()<.05)ruinShare(s,.2);if(s.pop<3)abandon(s)}
  if(mine.length&&Math.random()<.05+Math.min(.1,hum.length*.01)){const s=pick(mine);s.pop=Math.max(s.pop,14);found(s)}
- if(!hum.length&&!h.told){h.told=1;const t=S.tribes[h.ti];event('A New World',`The last human town has fallen quiet. The world belongs to the ${SPN[h.sp]} now.`,mine[0],1);S.heir=null}
+ if(!hum.length&&!h.told){h.told=1;const t=S.tribes[h.ti];event('The Inheritors',`The last human town has fallen quiet. The world belongs to the ${SPN[h.sp]} now.`,mine[0],1);S.heir=null}
 }
 function startBabel(L){
  const cs=L.filter(s=>{const e=tE(s);return e>=2&&e<=5&&s.pop>35&&!tribeOf(s).sp&&!hasBig(s)}).sort((a,b)=>b.pop-a.pop).slice(0,3);if(!cs.length)return;const c=pick(cs);
@@ -1896,7 +1896,7 @@ function frameDraw(){
  const t=RT,Lt=light(),g=wcx;
  director(now);
  if(tourBack&&now>tourBack){tourBack=0;flyT={x:WWp/2,y:WHp/2+10,z:fitZ()}}
- if(flyT){view.fit=0;const fs=flyT.s||.05;view.x+=(flyT.x-view.x)*fs;view.y+=(flyT.y-view.y)*fs;view.z+=(flyT.z-view.z)*fs;if(Math.abs(flyT.x-view.x)+Math.abs(flyT.y-view.y)<1&&Math.abs(flyT.z-view.z)<.02)flyT=null}
+ if(flyT){view.fit=0;const fs=flyT.s||.05,[tx,ty]=camClamp(flyT.x,flyT.y,flyT.z);view.x+=(tx-view.x)*fs;view.y+=(ty-view.y)*fs;view.z+=(flyT.z-view.z)*fs;if(Math.abs(tx-view.x)+Math.abs(ty-view.y)<1&&Math.abs(flyT.z-view.z)<.02)flyT=null}
  {const [a,b,w,h]=vrect(),x0=Math.max(0,Math.floor(a)-4),y0=Math.max(0,Math.floor(b)-4),x1=Math.min(WWp,Math.ceil(a+w)+4),y1=Math.min(WHp,Math.ceil(b+h)+4);VR=[x0,y0,Math.max(1,x1-x0),Math.max(1,y1-y0)];g.drawImage(scv,VR[0],VR[1],VR[2],VR[3],VR[0],VR[1],VR[2],VR[3])}
  drawFalls(g,t);
  for(let k=0;k<40&&waterPts.length;k++){const p=waterPts[(k*97+Math.floor(t*1.3)*31)%waterPts.length],a=Math.sin(t*2+k)*.5+.5;g.fillStyle=`rgba(255,255,255,${(.5*a).toFixed(2)})`;g.fillRect(p[0]-1+((k*3)%5),p[1]-1,3,1)}
@@ -1952,7 +1952,11 @@ function frameDraw(){
  cx.drawImage(wcv,view.x-vw/2,view.y-vh/2,vw,vh,0,0,cv.width,cv.height);
  drawFar();drawLabels();
 }
-const view={x:WWp/2,y:WHp/2,z:1,fit:1};let VR=[0,0,WWp,WHp];
+const view={x:WWp/2,y:WHp/2,z:1,fit:1};
+/* camera moves keep the shot over the world: near the edge the camera leans inward (never losing the subject) instead of showing the void */
+function camClamp(x,y,z){const vw=innerWidth/z,vh=innerHeight/z,cx=OX,cy=OY+M*4-12,W2=M*8,H2=M*4,r=1.22-vw/2/W2-vh/2/H2;
+ if(r<=0)return[cx,cy];const dx=(x-cx)/W2,dy=(y-cy)/H2,d=Math.abs(dx)+Math.abs(dy);if(d<=r)return[x,y];
+ const k=r/d;return[x+clamp(cx+dx*k*W2-x,-vw*.22,vw*.22),y+clamp(cy+dy*k*H2-y,-vh*.2,vh*.2)]}let VR=[0,0,WWp,WHp];
 let dpr=1;
 const fitZ=()=>Math.max(innerWidth/WWp,innerHeight/(WHp-60));
 function resize(){dpr=devicePixelRatio||1;cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);if(view.fit){view.z=fitZ();view.x=WWp/2;view.y=WHp/2+10}}
