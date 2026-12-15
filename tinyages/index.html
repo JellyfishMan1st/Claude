@@ -1281,7 +1281,7 @@ function sagaHTML(){
  return`<div class="sg"><div class="sgh"><i style="background:${t.color}"></i>Following the ${esc(t.name)}<button id="unf" class="x">stop</button></div>
  <p>${t.ru?`${esc(rn(t))} of House ${esc(t.ru.h)}, who is ${RTR[t.ru.tr][0]}. ${RTR[t.ru.tr][1]}`:'They have no ruler yet; the elders decide.'}</p>
  <p class="minor">${ERAS[t.E]} · ${L.length} town${L.length===1?'':'s'} · ${fmt(pop)} people${c?` · ruled from ${esc(c.name)}`:''}</p>
- ${(()=>{const r=relText(ti).split('<br>').slice(1).join('<br>');return r?`<p class="minor">${r}</p>`:''})()}
+ ${(()=>{const r=relText(ti).split('<br>').filter(x=>x&&!x.startsWith('Ruled')).join('<br>');return r?`<p class="minor">${r}</p>`:''})()}
  ${past?`<ul>${past}</ul>`:''}</div>`}
 /* ================= provinces that have had enough ================= */
 function secede(ti,cap,lead,go,why,ck,warP){
