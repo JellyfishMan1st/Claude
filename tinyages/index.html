@@ -1135,7 +1135,7 @@ function relYear(L){
  const by={};for(const s of L)(by[s.t]=by[s.t]||[]).push(s);const ids=Object.keys(by).map(Number);
  for(const ti of ids){const tr=S.tribes[ti],ts=by[ti];let c=capOf(ti);
   if(!c){const nw=ts.slice().sort((a,b)=>b.pop-a.pop)[0],old=tr.capId&&byId(tr.capId);
-   if(old&&ts.length>2&&old.name!==nw.name){log(old.dead?`With ${old.name} gone, the ${tr.name} rule from ${nw.name} now. Their far towns grumble.`:`${old.name} has fallen to the ${tribeOf(old).name}, so the ${tr.name} rule from ${nw.name} now.`,1);for(const s of ts)s.unrest=Math.min(1,s.unrest+.15)}
+   if(old&&ts.length>2&&old.name!==nw.name){if(S.year-(S.nukeY||-999)>20&&S.year-(S.cmY||-99)>=5){S.cmY=S.year;log(old.dead?`With ${old.name} gone, the ${tr.name} rule from ${nw.name} now. Their far towns grumble.`:`${old.name} has fallen to the ${tribeOf(old).name}, so the ${tr.name} rule from ${nw.name} now.`,1)}for(const s of ts)s.unrest=Math.min(1,s.unrest+.15)}
    tr.capId=nw.id;c=nw}
   const ov=1+Math.max(0,ts.length/L.length-.3)*6;for(const s of ts){const d=Math.hypot(s.x-c.x,s.y-c.y);if(d>13)s.unrest=Math.min(1,s.unrest+.006*ov*Math.min(3,(d-13)/9))}}
  rulerYear(by);folCheck(by);heroYear(by);campYear(by);
@@ -1234,7 +1234,7 @@ function crown(ti,house){
  const k=1+t.past.filter(p=>p.h===h&&p.n===n).length;
  t.ru={n,k,h,g:Math.random()<.5?1:0,tr:pick(RTK),y0:S.year,y1:S.year+Math.round(t.sp||t.E<5?rnd(8,46):t.E<7?rnd(5,26):rnd(4,14)),d:{took:0,lost:0,wars:0,wonders:0,works:0}};return t.ru}
 function epithet(ru,how){const d=ru.d,y=S.year-ru.y0;
- if(how==='battle')return pick(['the Fallen','the Brave']);if(how==='deposed')return ru.tr==='cruel'?'the Tyrant':pick(['the Deposed','the Unloved']);
+ if(how==='battle')return pick(['the Fallen','the Brave']);if(how==='deposed')return ru.tr==='cruel'?'the Tyrant':pick(['the Unloved','the Hated']);
  if(d.took>=2)return pick(['the Conqueror','the Great']);if(d.wonders||d.works)return'the Builder';if(d.lost>=2)return pick(['the Unlucky','the Ill-Starred']);
  if(y<4)return'the Brief';if(y>42&&Math.random()<.5)return'the Old';if(!d.wars&&y>25&&ru.tr!=='cruel'&&Math.random()<.4)return pick(['the Peaceful','the Good']);if(d.wars>=3)return pick(['the Warlike','the Restless']);return EPI[ru.tr]}
 function endReign(ti,how){const t=S.tribes[ti],ru=t.ru;if(!ru)return'';const ep=epithet(ru,how),full=`${rn(t,ru)} ${ep}`;t.past=t.past||[];
@@ -1250,7 +1250,7 @@ function rulerYear(by){
    {const again=S.year-(cap.upY||-9999)<400;cap.upY=S.year;if(again){log(`${cap.name} rose up again. ${old} is gone, and ${rn(t)} rules the ${t.name} now.`,isHero(ti)?1:0);continue}}
    event(t.E>=5?`The ${cap.name} Uprising`:`Revolution in ${cap.name}`,t.E>=7?`Millions filled the streets of ${cap.name} until ${old} gave up power. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, leads the ${t.name} now.`:t.E>=5?`Crowds filled the squares of ${cap.name} for weeks, until ${old} fled. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, leads the ${t.name} now.`:`The people of ${cap.name} dragged ${old} from the throne. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, rules the ${t.name} now.`,cap);continue}
   if(S.year<ru.y1)continue;
-  const yrs=S.year-ru.y0,old=endReign(ti,'died');const verb=t.E>=5&&!t.sp?`stepped down after ${yrs} years`:`died after ${yrs} years ${t.E<=1?'as chief':'on the throne'}`;
+  const yrs=S.year-ru.y0,old=endReign(ti,'died');const verb=t.E>=5&&!t.sp?`stepped down after ${yrs} years`:t.sp==='robot'?`was switched off after ${yrs} years in command`:`died after ${yrs} years ${t.E<=1?'as chief':'on the throne'}`;
   if(ts.length>=4&&un>.35&&!S.utopia&&S.year-(S.splitY||-9999)>150&&Object.values(by).filter(v=>v.length>=2).length<9&&Math.random()<.15+un*.3){
    const far=ts.filter(s=>s!==cap&&Math.hypot(s.x-cap.x,s.y-cap.y)>9).sort((a,b)=>b.pop-a.pop),lead=far[0];
    if(lead){const go=ts.filter(s=>s!==cap&&Math.hypot(s.x-lead.x,s.y-lead.y)<Math.hypot(s.x-cap.x,s.y-cap.y));
@@ -1269,7 +1269,7 @@ function aboutFol(tx){const t=folT();return t&&tx&&tx.includes(t.name)}
 /* the world tells one people's story at a time: it picks a protagonist, and finds them a rival */
 function heroYear(by){
  if(S.fol==null&&!S.folOff&&S.year-bk().y0>=40){let best=null,bs=-1;const ids=Object.keys(by).map(Number);
-  const multi=ids.some(o=>by[o].length>=2);for(const ti of ids){const ts=by[ti],t=S.tribes[ti];if(ts.length<2&&multi)continue;const pop=ts.reduce((a,s)=>a+s.pop,0);let nb=0;for(const o of ids)if(o!==ti&&by[o].some(q=>ts.some(s=>Math.hypot(s.x-q.x,s.y-q.y)<30)))nb++;
+  const multi=ids.some(o=>by[o].length>=2);for(const ti of ids){const ts=by[ti],t=S.tribes[ti];if(ts.length<2&&multi)continue;const pop=ts.reduce((a,s)=>a+s.pop,0);if(pop<10&&ids.some(o=>by[o].reduce((a,s)=>a+s.pop,0)>=10))continue;let nb=0;for(const o of ids)if(o!==ti&&by[o].some(q=>ts.some(s=>Math.hypot(s.x-q.x,s.y-q.y)<30)))nb++;
    const sc=ts.length*2+Math.sqrt(pop)+Math.min(3,nb)*4+(t.ru?2:0)+Math.random()*4;if(sc>bs){bs=sc;best=ti}}
   if(best!=null){S.fol=best;S.folAuto=1;S.heroY=S.year;const t=S.tribes[best],c=capOf(best)||by[best][0];logN=-1;
    const first=!S.heroN;S.heroN=(S.heroN||0)+1;bk().hero.push(t.name);event(first?`The Story of the ${t.name}`:`The Story Turns to the ${t.name}`,`${first?'This is':'Now it is'} the story of the ${t.name} of ${c.name}${t.ru?`, and of ${rn(t)}`:''}. Watch them.`,c,1)}}
@@ -1509,7 +1509,7 @@ function nukeWar(L){
  for(const s of L)if(!hits.includes(s)&&Math.random()<.25){hits.push(s);blast(s,null,6)}
  for(let i=0;i<N;i++)if(ter[i]){fall[i]=Math.max(fall[i],70+(hsh(i%M,(i/M)|0)&31));if(tree[i]&&Math.random()<.6)tree[i]=0;if(gard[i]&&Math.random()<.7)gard[i]=0}
  const deep=[];for(const s of live()){if(!hits.includes(s)){const m=s.mine&&S.b.some(b=>b.s===s.id&&b.k==='mine'&&!b.ruin);s.pop*=m?.6:.3;if(m)deep.push(s.name);ruinShare(s,.5)}}
- if(deep.length)log(`In ${deep.slice(0,3).join(', ')}${deep.length>3?' and a few other towns':''}, people sheltered deep in the old mines. They came up into the ash, but they came up.`,2);
+ if(deep.length)log(`In ${deep.length>3?deep.slice(0,3).join(', ')+' and a few other towns':deep.length>1?deep.slice(0,-1).join(', ')+' and '+deep[deep.length-1]:deep[0]}, people sheltered deep in the old mines. They came up into the ash, but they came up.`,2);
  for(const t of S.tribes){t.E=Math.min(t.E,1);t.K=KT[t.E];t.disc=DISC[t.E].length;t.dark=200;t.lastC=S.year}
  S.fallTop=Math.max(S.fallTop||0,S.top||0);S.top=1;S.E=1;S.nukeY=S.year;S.winter=110;S.mutDone=0;S.P=0;S.clean=0;S.sea=[];tDirty=true;oDirty=true;
  const names=pw.length>3?`${['','one','two','three','four','five','six','seven','eight','nine','ten'][pw.length]||pw.length} peoples`:pw.map(i=>'the '+S.tribes[i].name).join(' and ');
@@ -2161,7 +2161,7 @@ function setSea(level,L){
   if(moved.length)log(moved.length===1?`The people of ${gone.find(g=>moved[0].name==='New '+g.name)?.name||'a drowned town'} moved inland and built ${moved[0].name}.`:`Survivors from ${moved.length} drowned towns moved inland and started again, in ${moved.slice(0,2).map(n=>n.name).join(', ')}${moved.length>2?' and other new towns':''}.`,1)}
  else if(level<0)event('Land Bridges','So much water is locked up in the ice that the sea has fallen. Islands are joined by bridges of land, and animals are walking across.',null);
  else if(prev<0)log('The sea has come back up and covered the land bridges.',2);
- else log('The seas have fallen back a little. Old drowned fields are drying out.',2);
+ else if(level<prev)log('The seas have fallen back a little. Old drowned fields are drying out.',2);
 }
 function clCap(tr,Ee,n){
  let m=1;const t=S.cl?S.cl.t:0,fa=S.fa;
@@ -3009,7 +3009,7 @@ function drawRefs(g,t,dt){refs=refs.filter(r=>r.pi-r.n*.4<r.p.length);for(const 
 function sack(w,l){const ln=l.name,p0=l.pop;l.pop*=rnd(.25,.45);ruinShare(l,rnd(.35,.6));l.unrest=Math.min(1,(l.unrest||0)+.5);burnTown(l,45);
  const fall=l.pop<10;if(fall)event(`The Fall of ${ln}`,`${ln} was burned to the ground. The survivors scattered and nobody went back.`,l);
  else event(`The Sack of ${ln}`,tribeOf(w).E>=6&&!tribeOf(w).sp?`${ln} was shelled for weeks before soldiers from ${w.name} marched in. Half the town is gone.`:pick([`The army of ${w.name} broke into ${ln} and set it alight. Half the town is gone.`,`Soldiers from ${w.name} came over the walls of ${ln} at dawn. By nightfall half the town was burning.`]),l);
- refugees(l,p0-l.pop);if(fall)abandon(l)}
+ refugees(l,p0-l.pop);if(fall)abandon(l,1)}
 const PLN=[[2,4,['The Great Plague','The Black Cough','The Sweating Sickness','The Red Death']],[5,6,['The Cholera Years','The Blue Fever','The Spotted Fever']],[7,9,['The Grey Flu','The Long Fever','The Pandemic']]];
 const hostOf=s=>{const p=tribeOf(s).sp;return p==='robot'?'machine':p||'flesh'};
 function plagueStart(L){
