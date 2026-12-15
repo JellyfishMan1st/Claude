@@ -2937,9 +2937,9 @@ function wallSprite(tw,e,cul){return mk(26,84,p=>{p.ax=13;p.ay=74;
 })}
 /* ---- the orbital ring ---- */
 function drawRing(g,t,Lt,night){const R=S.ring;if(!R||R.st<=0)return;const cx=WWp/2,cy=OY+M*4-380,rx=WWp*.47,ry=150,n=Math.round(900*R.st);
- for(let k=0;k<n;k++){const an=-Math.PI/2+k/900*Math.PI*2,x=cx+Math.cos(an)*rx,y=cy+Math.sin(an)*ry,front=Math.sin(an)>0;
+ for(let k=0;k<n;k++){const an=-Math.PI/2+k/900*Math.PI*2,x=cx+Math.cos(an)*rx,y=cy+Math.sin(an)*ry,front=Math.sin(an)>0;if(!inVR(x,y,12,12))continue;
   if(night){if(k%30===0){g.fillStyle=Math.floor(t*2+k)%2?'#fff6c0':'#ffe27a';g.fillRect(Math.round(x),Math.round(y)+1,2,2)}continue}
-  g.globalAlpha=front?.95:.6;g.fillStyle=front?'#d8e0ec':'#8a94a8';g.fillRect(Math.round(x),Math.round(y),3,front?5:3);if(k%30===0){g.fillStyle='#f4f6fa';g.fillRect(Math.round(x)-2,Math.round(y)-2,7,8)}}
+  g.globalAlpha=front?.95:.6;g.fillStyle=front?'#d8e0ec':'#8a94a8';{const xr=Math.round(x),xn=Math.round(cx+Math.cos(an+Math.PI/450)*rx);g.fillRect(Math.min(xr,xn),Math.round(y),Math.max(2,Math.abs(xn-xr)),front?5:3)}if(k%30===0){g.fillStyle='#f4f6fa';g.fillRect(Math.round(x)-2,Math.round(y)-2,7,8)}}
  if(!night&&R.st<1){const an=-Math.PI/2+n/900*Math.PI*2,x=cx+Math.cos(an)*rx,y=cy+Math.sin(an)*ry;if(Math.random()<.5*FS)fparts.push({k:'sp',x:x+rnd(-2,2),y,vx:rnd(-6,6),vy:rnd(-6,6),l:.5,L:0,col:'#fff6c0',gr:0})}
  g.globalAlpha=1}
 /* ================= war you can watch ================= */
