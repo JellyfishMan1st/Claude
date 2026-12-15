@@ -1334,7 +1334,7 @@ function collapse(ti,why){
  const tr=S.tribes[ti],old=tr.E;S.colY=S.year;const drop=old>=6&&Math.random()<.5?2:1;tr.E=Math.max(1,old-drop);tr.K=KT[tr.E]+(KT[tr.E+1]-KT[tr.E])*.12;tr.dark=tr.monk?70:120;tr.lastC=S.year;tr.disc=DISC[tr.E].length;S.P*=.6;
  for(const s of live())if(s.t===ti){s.pop*=rnd(.25,.6);s.unrest=.3;ruinShare(s,.45);if(s.pop<3)abandon(s)}
  const cause=why==='unrest'?`The ${tr.name} turned on each other until nothing held. `:why==='smog'?(old>=6&&!tr.sp?`The ${tr.name} choked on their own smoke. `:`Poisoned air drifted over the ${tr.name} from distant factories. `):why==='forest'?`The ${tr.name} cut down the last of their forests, and the harvests failed. `:'';
- log(`${cause||`The ${tr.name} collapsed. `}Their ${ERAS[old]} cities emptied, much was forgotten, and they fell back into the ${ERAS[tr.E]}.`,3);banner(`The Fall of the ${tr.name}`,`Their cities empty. They fall back into the ${ERAS[tr.E]}.`,live().find(s=>s.t===ti),1);if(isHero(ti))chapter(tr,live().find(s=>s.t===ti),0,1);
+ log(`${cause||`The ${tr.name} collapsed. `}Their ${ERAS[old]} cities emptied, much was forgotten, and they fell back into the ${ERAS[tr.E]}.`,3);banner(`The Fall of the ${tr.name}`,`${cause||'Their cities empty. '}They fall back into the ${ERAS[tr.E]}.`,live().find(s=>s.t===ti),1);if(isHero(ti))chapter(tr,live().find(s=>s.t===ti),0,1);
  if(tr.monk)log(tr.sp?`High in the mountains, the ${tr.name} are keeping the old knowledge alive.`:`In their mountain monasteries, monks of the ${tr.name} are copying out the old books by candlelight. Not everything will be forgotten.`,1);
  tDirty=true;oDirty=true;
 }
