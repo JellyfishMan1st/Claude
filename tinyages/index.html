@@ -3491,6 +3491,7 @@ function rebirth(){
 function trialRare(L){
  if(S.top>=9&&!S.nineY)S.nineY=S.year;fateDrift();
  if(!S.trial&&!S.utopia&&!S.asc&&S.nineY&&S.top>=8&&S.year-S.nineY>120&&S.year-(S.trialY||-9999)>2500&&Math.random()<.004)startTrial(L);
+ if(S.E>=9&&!S.trial&&!S.utopia&&!S.asc&&!(S.wars||[]).length&&S.stress<.25&&L.length>=8&&S.year-(S.peaceY||-9999)>3000&&S.year-Math.max(-9999,...S.tribes.map(t=>t.lastWar?t.lastWar.y:-9999))>250&&Math.random()<.004)startUtopia(L);
  trialYear(L);utopiaYear(L);relYear(L);warYear();plagueYear(L);passYear(L);unions(L);netYear(L);highYear(L);histYear(L);echoYear(L);worksYear(L);rebuildYear(L);ambYear(L);bookYear(L);
  if(S.asc&&S.year>=S.asc.until)rebirth();
  if(S.gooFade&&goo){let left=0;for(let k=0;k<gooL.length;k++){if(Math.random()<.08){const i=gooL[k];goo[i]=0;gooL[k]=-1;tDirty=true}else left++}gooL=gooL.filter(i=>i>=0);if(!left){S.gooFade=0}}
