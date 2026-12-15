@@ -3535,7 +3535,7 @@ function frame(now){
  if((balT+=rdt)>1){balT=0;balance()}
  frameDraw();
  if((uiT+=rdt)>.5){uiT=0;ui();renderLog();nudgeTick()}
- if((svT+=rdt)>20){svT=0;save()}
+ if((svT+=rdt)>(dirOn()?60:20)){svT=0;save()}
  requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
