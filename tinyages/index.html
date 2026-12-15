@@ -1030,7 +1030,7 @@ function passYear(L){
    for(let dy=-R-1;dy<=R+1;dy++)for(let dx=-R-1;dx<=R+1;dx++){const d=Math.hypot(dx,dy);if(Math.abs(d-R)>=.55)continue;const x=s.x+dx,y=s.y+dy;if(x<1||y<1||x>=M-1||y>=M-1)continue;const i=y*M+x;
     if(ter[i]<1||ter[i]>3||riv[i]||occ[i]||use[i]===5)continue;const gate=use[i]===2;const b=place(s,'cwall',i);if(b){b.gt=gate?1:0;b.tw=!gate&&n%4===0?1:0;n++}}
    if(n>6){s.wl=S.year;s.wr=R;if(s.wr<=4||Math.random()<.3)log(s.wr>4?`${s.name} has outgrown its walls, so the ${t.name} built a new ring further out.`:`The ${t.name} have walled in ${s.name}.`,0)}}
-  if(t.pas==='statue'&&e>=1&&Math.random()<.05){const have=S.b.filter(b=>b.s===s.id&&b.k==='stat'&&!b.ruin).length;if(have<1+s.nh/9){const i=spot(s);if(i>=0){const b=place(s,'stat',i);if(b&&e>=3&&!S.b.some(q=>q.s===s.id&&q.k==='stat'&&q.big&&!q.ruin)&&s.pop>=ZT.mid&&S.year-(t.giY||-999)>300&&S.year-(S.giY||-999)>60){b.big=1;t.giY=S.year;S.giY=S.year;event('A Giant Statue',`The people of ${s.name} have carved ${pick(['their first queen','a famous poet','a fisherman who once saved the town','their founder','a goddess of the harvest','a beloved old dog'])} as tall as a hill.`,s)}}}}
+  if(t.pas==='statue'&&e>=1&&Math.random()<.05){const have=S.b.filter(b=>b.s===s.id&&b.k==='stat'&&!b.ruin).length;if(have<1+s.nh/9){const i=spot(s);if(i>=0){const b=place(s,'stat',i);if(b&&e>=3&&!S.b.some(q=>q.s===s.id&&q.k==='stat'&&q.big&&!q.ruin)&&s.pop>=ZT.mid&&S.year-(t.giY||-999)>300&&S.year-(S.giY||-999)>60){b.big=1;t.giY=S.year;S.giY=S.year;event(`A Giant Statue in ${s.name}`,`The people of ${s.name} have carved ${pick(['their first queen','a famous poet','a fisherman who once saved the town','their founder','a goddess of the harvest','a beloved old dog'])} as tall as a hill.`,s)}}}}
   if(t.pas==='lantern'&&liveMode&&!pend&&light()<.4&&Math.random()<.5){const [sx,sy]=proj(s.x,s.y,E(c0of(s)));for(let k=0;k<4;k++)fparts.push({k:'lan',x:sx+rnd(-16,16),y:sy+rnd(-3,5),vy:-rnd(3,6),l:rnd(9,15),L:0,ph:rnd(0,6)})}
  }
  projYear(L);breakaway(L);
@@ -1236,8 +1236,9 @@ function rulerYear(by){
   const ru=t.ru,un=ts.reduce((a,s)=>a+s.unrest,0)/ts.length;
   if(ru.tr==='cruel')for(const s of ts)s.unrest=Math.min(1,s.unrest+.008);else if(ru.tr==='beloved')for(const s of ts)s.unrest=Math.max(0,s.unrest-.012);
   const cap=capOf(ti)||ts[0];
-  if(un>.5&&S.year-ru.y0>3&&!S.utopia&&Math.random()<.035*(ru.tr==='cruel'?2.2:ru.tr==='beloved'?.2:1)){
+  if(un>.5&&S.year-ru.y0>20&&!S.utopia&&Math.random()<.035*(ru.tr==='cruel'?2.2:ru.tr==='beloved'?.2:1)){
    const old=endReign(ti,'deposed');crown(ti,rName(t));if(liveMode&&!pend)burnTown(cap,20);if(Math.random()<.6)topple(cap,`The crowds in ${cap.name} also pulled down the statue of {w}.`);for(const s of ts)s.unrest=Math.max(0,s.unrest-.35);
+   {const again=S.year-(cap.upY||-9999)<150;cap.upY=S.year;if(again){log(`${cap.name} rose up again. ${old} is gone, and ${rn(t)} rules the ${t.name} now.`,isHero(ti)?1:0);continue}}
    event(t.E>=5?`The ${cap.name} Uprising`:`Revolution in ${cap.name}`,t.E>=7?`Millions filled the streets of ${cap.name} until ${old} gave up power. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, leads the ${t.name} now.`:t.E>=5?`Crowds filled the squares of ${cap.name} for weeks, until ${old} fled. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, leads the ${t.name} now.`:`The people of ${cap.name} dragged ${old} from the throne. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, rules the ${t.name} now.`,cap);continue}
   if(S.year<ru.y1)continue;
   const yrs=S.year-ru.y0,old=endReign(ti,'died');honour(ti,ru,old,yrs,cap);const verb=t.E>=5&&!t.sp?`stepped down after ${yrs} years`:`died after ${yrs} years ${t.E<=1?'as chief':'on the throne'}`;
@@ -1347,12 +1348,12 @@ function tryWonder(L){
 const fMax=(Ee,w)=>(w==='farm'?10:6)+Ee*(w==='farm'?6:4);
 const fEff=(s,Ee,w)=>{const o=(w==='farm'?4:2)+Ee*(w==='farm'?2.2:1.3);return Math.min(s.fields,o)+Math.max(0,s.fields-o)*.3};
 function yearStep(){
- S.year++;const L=live();let tot=0;const tp={},tu={},tn={},avgP=L.length?L.reduce((a,s)=>a+s.pop,0)/L.length:1;
+ S.year++;const L=live();let tot=0;const tp={},tu={},tn={},avgP=L.length?L.reduce((a,s)=>a+s.pop,0)/L.length:1,tcnt={};for(const s of L)tcnt[s.t]=(tcnt[s.t]||0)+1;
  for(const s of L){
   const tr=tribeOf(s),Ee=tr.E,w=tr.way,n=sample(s);FSP=tr.sp?1:0;const fz=fall[s.y*M+s.x];
-  const cap=(3+n.f*(w==='wood'?2:1.3)+n.g*.5+(n.w?(w==='sea'?10:6):0)+fEff(s,Ee,w)*FY[Ee]*(w==='farm'?1.3:1))*(1+Ee*.1)*(S.drought>0?.7:1)*(Ee>=6?1.3:1)*(tr.dark>0?.8:1)*(s.bless>0?1.3:1)*(tr.sp?1+fz/200:(1-Math.min(.85,fz/180))*(S.winter>0?.55:1))*(iceL>0&&(s.x+s.y)*.5<iceL?.45:1)*clCap(tr,Ee,n)*(s.pop>avgP*3?.85:1);s.cap=cap*(s.mine?1.12:1)*(s.lift?1.06:1)*(s.seac?1.1:1)*(S.ash&&S.year>=S.ash.from&&S.year<S.ash.until&&Math.hypot(s.x-S.ash.x,s.y-S.ash.y)<13&&!tr.sp?1.2:1);
+  const cap=(3+n.f*(w==='wood'?2:1.3)+n.g*.5+(n.w?(w==='sea'?10:6):0)+fEff(s,Ee,w)*FY[Ee]*(w==='farm'?1.3:1))*(1+Ee*.1)*(S.drought>0?.7:1)*(Ee>=6?1.3:1)*(tr.dark>0?.8:1)*(s.bless>0?1.3:1)*(tr.sp?1+fz/200:(1-Math.min(.85,fz/180))*(S.winter>0?.55:1))*(iceL>0&&(s.x+s.y)*.5<iceL?.45:1)*clCap(tr,Ee,n)*(s.pop>avgP*3?.85:1)*(Ee>=3&&tr.capId===s.id&&tcnt[s.t]>=3?1.2+.06*Math.min(6,tcnt[s.t]):1)*(Ee>=2?1+.05*Math.min(3,(s.links||[]).length):1);s.cap=cap*(s.mine?1.12:1)*(s.lift?1.06:1)*(s.seac?1.1:1)*(S.ash&&S.year>=S.ash.from&&S.year<S.ash.until&&Math.hypot(s.x-S.ash.x,s.y-S.ash.y)<13&&!tr.sp?1.2:1);
   if(s.bless>0)s.bless--;
-  s.pop=Math.max(0,s.pop+s.pop*.035*(1-s.pop/cap)+(Math.random()-.5)*.8);
+  s.pop=Math.max(0,s.pop+s.pop*.035*(1-s.pop/cap)+(Math.random()-.5)*Math.min(.8,.1+s.pop*.02));
   s.unrest=s.pop>cap*1.05?Math.min(1,s.unrest+.04):Math.max(0,s.unrest-.02);
   if(Ee>=1&&s.pop>.3*cap&&s.fields<fMax(Ee,w)*Math.min(1,.4+s.pop/60)&&Math.random()<.3)addField(s);
   if(Ee>=1&&Math.random()<.25)modernise(s);
@@ -1466,6 +1467,12 @@ function blast(s,from,R=6){
  tDirty=true;oDirty=true;
  if(liveMode&&!pend&&from){const [x0,y0]=proj(from.x,from.y,E(from.y*M+from.x)),[x1,y1]=proj(cxp,cyp,E(cyp*M+cxp));fparts.push({k:'msl',x0,y0:y0-6,x1,y1,x:x0,y:y0,L:-rnd(0,2.5),l:3.2})}
 }
+/* the bombs only fall when two nuclear powers are already fighting; otherwise the world usually steps back from the edge */
+function nukeRoll(L){const pw=new Set(S.tribes.map((t,i)=>i).filter(i=>S.tribes[i].E>=7&&L.some(s=>s.t===i)));if(pw.size<2)return;
+ const hot=(S.wars||[]).some(w=>{const a=byId(w.a),d=byId(w.d);return a&&d&&!a.dead&&!d.dead&&pw.has(a.t)&&pw.has(d.t)});
+ if(!hot&&Math.random()<.8){if(S.year-(S.nearY||-9999)>300){S.nearY=S.year;const P=[...pw].sort((a,b)=>L.filter(s=>s.t===b).length-L.filter(s=>s.t===a).length),A=S.tribes[P[0]],B=S.tribes[P[1]];
+  event('The World Held Its Breath',`For thirteen days the ${A.name} and the ${B.name} pointed everything they had at each other. Then, quietly, both sides stepped back.`,capOf(P[0])||L.find(s=>s.t===P[0]),0);const r=relOf(P[0],P[1]);r.t=Math.max(0,r.t-.25)}return}
+ nukeWar(L)}
 function nukeWar(L){
  const pw=S.tribes.map((t,i)=>i).filter(i=>S.tribes[i].E>=7&&L.some(s=>s.t===i));if(pw.length<2)return false;
  const hits=[];
@@ -1588,7 +1595,7 @@ function rareEvents(L){
  if(S.winter>0)S.winter--;
  if(S.nukeY&&!S.mutDone&&S.year-S.nukeY>40&&Math.random()<.06)spawnMutants();
  const un=L.length?L.reduce((a,s)=>a+s.unrest,0)/L.length:0;
- if((has('nuke')||Math.random()<.25)&&!S.utopia&&!S.trial&&S.year-(S.nukeY||-9999)>(S.nukeY?2000:800)&&Math.random()<.0012*(1+un*4)*(S.tribes.some(t=>t.E>=7&&t.way==='war')?2:1))nukeWar(L);
+ if((has('nuke')||Math.random()<.25)&&!S.utopia&&!S.trial&&S.year-(S.nukeY||-9999)>(S.nukeY?2000:800)&&Math.random()<.0012*(1+un*4)*(S.tribes.some(t=>t.E>=7&&t.way==='war')?2:1))nukeRoll(L);
  if(has('babel')&&S.year-(S.babelY||-9999)>900&&Math.random()<.0025*(S.tribes.some(t=>t.way==='build'&&t.E>=2&&t.E<=5)?3:1))startBabel(L);
  if(has('portal')&&S.year-(S.portalY||-9999)>500&&Math.random()<.002*(S.tribes.some(t=>t.way==='learn'&&t.E>=8)?2:1))startPortal(L);
  if(has('meteor')&&S.year-(S.metY||-9999)>500&&Math.random()<.0007){S.metY=S.year;meteor(L)}
@@ -2040,7 +2047,14 @@ $('awayx').addEventListener('click',()=>{$('away').hidden=true});
 const enc=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
 const dec=b=>{const s=atob(b),u=new Uint8Array(N);for(let i=0;i<s.length&&i<N;i++)u[i]=s.charCodeAt(i);return u};
 const pack=()=>({...S,roads,A:{elev:enc(elev),ter:enc(ter),riv:enc(riv),tree:enc(tree),use:enc(use),wear:enc(wear),wd:enc(wd),gard:enc(gard),fall:enc(fall),lava:enc(lava),fe:enc(fe),dr:enc(dr),soot:enc(soot),...(goo?{goo:enc(goo)}:{})}});
-function save(){if(!S)return;S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){}}
+/* if the browser refuses a save (storage full after a very long run), drop what nothing refers to any more and try again */
+function compactSave(){const lt=new Set(live().map(s=>s.t)),ref=new Set();
+ for(const b of S.b)ref.add(b.s);for(const w of S.wars||[]){ref.add(w.a);ref.add(w.d)}for(const t of S.tribes)if(t.capId)ref.add(t.capId);
+ for(const k in roads)for(const id of k.split('-'))ref.add(+id);for(const s of S.set)if(!s.dead&&s.links)for(const id of s.links)ref.add(id);
+ S.set=S.set.filter(s=>!s.dead||ref.has(s.id));
+ if(S.rel)for(const k in S.rel){const [a,b]=k.split('|').map(Number);if(!lt.has(a)||!lt.has(b))delete S.rel[k]}
+ if(S.log.length>60)S.log.length=60}
+function save(){if(!S)return;S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e){try{compactSave();localStorage.setItem(KEY,JSON.stringify(pack()))}catch(e2){}}}
 function load(d){tSync=true;tJob=null;terrY=-99;NLAB=[];
  const {A,roads:r,...rest}=d;S=rest;roads=r||{};elev=dec(A.elev);ter=dec(A.ter);riv=dec(A.riv);tree=dec(A.tree);use=dec(A.use);wear=dec(A.wear);wd=dec(A.wd);gard=A.gard?dec(A.gard):new Uint8Array(N);fall=A.fall?dec(A.fall):new Uint8Array(N);lava=A.lava?dec(A.lava):new Uint8Array(N);fe=A.fe?dec(A.fe):new Uint8Array(N);if(!A.fe)for(let i=0;i<N;i++)if(use[i]===1)fe[i]=(Math.min(9,S.E)<<3);if(!S.fate)S.fate=rollFate();dr=A.dr?dec(A.dr):new Uint8Array(N);soot=A.soot?dec(A.soot):new Uint8Array(N);goo=A.goo?dec(A.goo):null;gooL=[];if(goo)for(let i=0;i<N;i++)if(goo[i])gooL.push(i);iceL=0;if(S.ice){S.chill={s:S.ice.start,u:S.ice.until};S.ice=null}clApply();seaP.clear();labelComp();
  occ=new Uint8Array(N);for(const b of S.b){occ[b.i]++;if(b.foot)for(const j of b.foot)occ[j]++}
@@ -2577,7 +2591,8 @@ function chapter(tr,c,first,fall){const B=bk();B.ch.push({y:S.year,E:tr.E,t:tr.n
  card('Chapter '+RNUM(B.ch.length+1),CHAP[tr.E],INTRO[tr.E],`the ${tr.name}${c?' of '+c.name:''} · year ${fmt(S.year)}${first?' · first in the world':''}`);return 1}
 function bookYear(L){const B=bk();let pop=0;for(const s of L)pop+=s.pop;if(pop>B.peak)B.peak=pop;if((S.top||0)>B.top)B.top=S.top;
  if(!L.length&&!S.asc){if(!S.dustY){S.dustY=S.year+50+Math.floor(Math.random()*70);endBook('dust')}}
- else if(!S.asc&&!B.end){if(!B.age)B.age=5200+Math.floor(Math.random()*1800);if(S.year-B.y0>B.age){if(S.E>=8&&L.length)ascend(L);else if(!B.wait){B.wait=1;B.age+=1200}else endBook('age')}}}
+ else if(!S.asc&&!B.end){if(!B.age)B.age=5200+Math.floor(Math.random()*1800);
+  if(S.E>=9){if(!B.n9)B.n9=S.year;if(!B.n9max)B.n9max=1500+Math.floor(Math.random()*1000);if(S.year-B.n9>B.n9max&&L.length&&!S.trial){ascend(L);return}}else B.n9=0;if(S.year-B.y0>B.age){if(S.E>=8&&L.length)ascend(L);else if(!B.wait){B.wait=1;B.age+=1200}else endBook('age')}}}
 const ENDS={asc:['They Became Light','One quiet evening every person in the world walked outside, looked up, and became light. The forests have the world to themselves now.'],
  dust:['The Last Fire Goes Out','No one is left. Grass is growing over the roads, and the animals are coming back into the towns.'],
  age:['The World Grows Old','Its peoples have had their time. The ruins will keep their stories.']};
