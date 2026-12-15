@@ -1351,6 +1351,7 @@ function eraUp(ti){
  const shown=(isHero(ti)||(first&&S.fol==null))&&chapter(tr,c0,first);
  if(first){if(!shown)banner(CHAP[tr.E],INTRO[tr.E],c0,1);log(tr.E<=(S.fallTop||0)?`The ${tr.name} are the first since the fall to reach the ${ERAS[tr.E]}.`:`The ${tr.name} were the first to reach the ${ERAS[tr.E]}.`)}
  else log(`The ${tr.name} entered the ${ERAS[tr.E]}.`,isHero(ti)?1:0);
+ if(tr.ru&&!tr.sp){const a=rTitle({E:tr.E-1},tr.ru.g),b=rTitle(tr,tr.ru.g),n=tr.ru.n;if(a!==b)log({King:`The ${tr.name} have a crown now. ${a} ${n} is their first king.`,Queen:`The ${tr.name} have a crown now. ${a} ${n} is their first queen.`,Chancellor:`The ${tr.name} no longer bow to ${tr.ru.g?'queens':'kings'}. ${n} governs on as Chancellor.`,President:`The ${tr.name} hold elections now. ${n} won the first one.`,'First Speaker':`The ${tr.name} now govern through great councils, and ${n} speaks for them as First Speaker.`}[b]||`${n} of the ${tr.name} is ${b} now.`,isHero(ti)?1:0)}
 }
 const hasBig=s=>S.b.some(b=>b.s===s.id&&!b.ruin&&(b.k==='won'||b.k==='babel'||b.k==='portal'||b.k==='wtree'||b.k==='mega'));
 function spreadOut(L){if(S.year%5)return;const by={};for(const s of L)(by[s.t]=by[s.t]||[]).push(s);for(const k in by){const ts=by[k];if(ts.length<2)continue;ts.sort((a,b)=>b.pop-a.pop);const avg=ts.reduce((a,s)=>a+s.pop,0)/ts.length,big=ts[0],small=ts[ts.length-1];if(big.pop>avg*2.2){const m=big.pop*.05;big.pop-=m;small.pop+=m;if(liveMode&&comp[big.y*M+big.x]===comp[small.y*M+small.x])for(let q=0;q<2;q++)agents.push(mkAgent(big,{tx:small.x,ty:small.y,job:'mig',to:small.id,w:0}))}}}
@@ -2983,7 +2984,7 @@ function memorial(w,a,o,wn){if(Math.random()>.75||tribeOf(a).E<1)return;let f=nu
 function topple(s,msg){for(const b of S.b)if(b.s===s.id&&b.k==='stat'&&b.who&&!b.ruin){ruin(b);log(msg.replace('{w}',b.who),1);return 1}return 0}
 function honour(ti,ru,old,yrs,cap){if(!cap||!ru)return;const great=yrs>=38||(ru.tr==='beloved'&&yrs>=18)||(ru.d&&ru.d.took>=2);if(!great||Math.random()>.4||S.b.filter(q=>q.s===cap.id&&q.who&&!q.ruin).length>=2)return;
  const i=spot(cap);if(i<0)return;const b=place(cap,'stat',i);if(!b)return;b.who=old;b.ti=ti;b.tr=ru.tr;if(cap.pop>=ZT.mid&&(yrs>=40||(ru.d&&ru.d.took>=3)))b.big=1;
- log(`The people of ${cap.name} raised a ${b.big?'giant ':''}statue of ${old}${ru.d&&ru.d.took>=2?', who won them so much land':ru.tr==='beloved'?', whom they loved':yrs>=30?`, who ruled for ${yrs} years`:''}.`,aboutFol(S.tribes[ti].name)?1:0)}
+ log(ru.tr==='cruel'?`A ${b.big?'giant ':''}statue of ${old} went up in ${cap.name}, paid for by the palace. Few people came to see it.`:`The people of ${cap.name} raised a ${b.big?'giant ':''}statue of ${old}${ru.d&&ru.d.took>=2?', who won them so much land':ru.tr==='beloved'?', whom they loved':yrs>=30?`, who ruled for ${yrs} years`:''}.`,aboutFol(S.tribes[ti].name)?1:0)}
 /* refugees: a sacked town empties down the roads into the nearest friendly town */
 let refs=[];
 /* after a disaster: people flee to kin, and neighbours who like them send help */
