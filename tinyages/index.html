@@ -883,7 +883,8 @@ const tribeOf=s=>S.tribes[s.t];
 const tE=s=>S.tribes[s.t].E;
 const WAYS={sea:['seafarers','They live by the sea and sail far along the coast.'],farm:['farmers','Wide fields, full granaries, turning windmills.'],war:['warriors','Proud, quarrelsome and behind strong walls.'],learn:['scholars','Always asking why. Ideas come to them first.'],build:['builders','They love to build big: temples, towers, wonders.'],wood:['forest folk','They live gently with the woods and cut little.']};
 const WAYK=Object.keys(WAYS);
-const WAYTURN={sea:'turned to the sea',farm:'settled down to farming',war:'took up the sword',learn:'fell in love with learning',build:'began to build big',wood:'went back to the forest ways'};
+const WAYTURN={sea:'turned to the sea',farm:'settled down to farming',war:'took up the sword',learn:'fell in love with learning',build:'began to build big',wood:'went back to the forest ways'},
+ WAYTURN2={sea:'turned to the sea again, with harbours and great fleets',farm:'put their wealth back into the land',war:'built up their armies',learn:'poured their wealth into schools and laboratories',build:'began to build big',wood:'turned against their own factories and began planting forests'};
 const nb4=i=>{const x=i%M,y=(i/M)|0,o=[];if(x>0)o.push(i-1);if(x<M-1)o.push(i+1);if(y>0)o.push(i-M);if(y<M-1)o.push(i+M);return o};
 function flat(i){const e=elev[i];for(const j of nb4(i))if(ter[j]&&Math.abs(elev[j]-e)>1)return false;return true}
 const fits=i=>i>=0&&i<N&&(ter[i]===1||ter[i]===2||ter[i]===3)&&!riv[i]&&!occ[i]&&!use[i]&&(FSP||fall[i]<110)&&flat(i);
@@ -1253,7 +1254,9 @@ function rulerYear(by){
      if(nt.warPend){nt.warPend=0;startWar(cap,lead,'crown',relOf(ti,ni))}continue}}}}
   crown(ti);if(liveMode&&!pend&&cap)startFest(cap);
   /* other peoples' routine handovers stay out of the chronicle (their rulers list keeps them); long reigns and the story's own people still show */
-  if(aboutFol(t.name)||isRival(ti)||yrs>=25)log(`${old} of the ${t.name} ${verb}. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, ${t.E>=5&&!t.sp?'leads them now':'rules now'}.`,aboutFol(t.name)&&(yrs>=12||t.E<5)?1:0);honour(ti,ru,old,yrs,cap)}}
+  const pres=t.E>=5&&!t.sp,sharp=/cruel|bold|beloved/.test(t.ru.tr),fo=aboutFol(t.name);
+  /* elected leaders change every decade or so: only the story people's longer terms and the handovers that will matter make the chronicle */
+  if(pres?(fo&&(yrs>=12||sharp))||(isRival(ti)&&sharp)||yrs>=50:fo||isRival(ti)||yrs>=50)log(`${old} of the ${t.name} ${verb}. ${rn(t)}, who is ${RTR[t.ru.tr][0]}, ${t.E>=5&&!t.sp?'leads them now':'rules now'}.`,aboutFol(t.name)&&(yrs>=12||t.E<5)?1:0);honour(ti,ru,old,yrs,cap)}}
 /* following one people's story */
 let lastIn=performance.now(),tourBack=0;
 const folT=()=>S&&S.fol!=null&&S.tribes[S.fol]?S.tribes[S.fol]:null;
@@ -1413,7 +1416,7 @@ function yearStep(){
   if(Ee>=6&&Ee<9)pol+=p*.6e-6*(Ee===6?1.4:1)*(tr.way==='wood'?.5:1);
   const st=(tu[ti]/tn[ti])*.6+S.P+Math.max(0,.4-S.forest)*(tr.way==='wood'?.7:1.5);
   if(!S.utopia&&!S.trial&&tr.E>=3&&st>.55&&S.year-tr.lastC>350&&Math.random()<.006*st)collapse(ti);
-  if(Math.random()<.0012){const nw=pick(WAYK.filter(k=>k!==tr.way));tr.way=nw;log(`The ${tr.name} ${WAYTURN[nw]}.`)}
+  if(Math.random()<.0012){const nw=pick(WAYK.filter(k=>k!==tr.way));tr.way=nw;log(`The ${tr.name} ${(tr.E>=5&&!tr.sp?WAYTURN2:WAYTURN)[nw]}.`)}
   mx=Math.max(mx,tr.E);if(tr.E>=9)any9=1;
  }
  S.E=mx;
@@ -2519,7 +2522,7 @@ function rebuildYear(L){
  const byS=new Map();for(const b of S.b)if(b.ruin&&b.k==='home'&&S.year-b.ruin<300){const a=byS.get(b.s);if(a)a.push(b);else byS.set(b.s,[b])}
  for(const s of L){const grow=s.lp!=null&&s.pop>s.lp*1.004;s.lp=s.pop;const rs=byS.get(s.id);if(!rs||!grow||s.unrest>.5||(S.wars||[]).some(w=>w.a===s.id||w.d===s.id)||(S.plague&&S.plague.inf[s.id]))continue;if(Math.random()>.3)continue;
   const n=Math.min(rs.length,1+Math.floor(Math.random()*2));for(let k=0;k<n;k++){const b=rs[k];b.ruin=0;b.e=tE(s);b.c=tribeOf(s).cul;b.bld=S.year+3+Math.floor(Math.random()*5);s.nh=(s.nh||0)+1;oDirty=true}
-  if(rs.length>=8&&(!s.rbY||S.year-s.rbY>500)){s.rbY=S.year;log(`The people of ${s.name} are rebuilding. Scaffolding is going up where the ruins were.`,isHero(s.t)?1:0)}}}
+  if(rs.length>=8&&(!s.rbY||S.year-s.rbY>500)){s.rbY=S.year;if(S.year-(S.rbG||-99)>=(isHero(s.t)?20:40))S.rbG=S.year,log(`The people of ${s.name} are rebuilding. Scaffolding is going up where the ruins were.`,isHero(s.t)?1:0)}}}
 function scafSprite(e,v){return mk(28,40,p=>{p.ax=14;p.ay=32;const X=14,Y=32,wd=C(e>=6?'#9aa0a8':'#8a6a44'),wl=C(e>=6?'#c8c4bc':e>=3?'#c8b89a':'#a08460');
  box(p,{a:8,h:5+v%3*2,wall:wl,roof:SH(wl,.9),win:0,noShadow:1});
  for(const [dx,dy] of [[-8,0],[0,4],[8,0],[0,-4]]){for(let k=0;k<18;k++)p.set(X+dx,Y+dy-k,wd)}
@@ -2822,7 +2825,7 @@ function megaYear(L,only){
   m=mm;break}
  if(!m)return;
  S.megas.push(m);S.megaY=S.year;
- banner(`The ${T.n} of ${s.name}`,`The people of ${s.name} have begun to build a ${T.n.toLowerCase()}. It will take generations.`,s,1);log(`${s.name} began building a ${T.n.toLowerCase()}.`,2);
+ banner(`The ${T.n} of ${s.name}`,`The people of ${s.name} have begun to build ${/^[aeiou]/i.test(T.n)?'an':'a'} ${T.n.toLowerCase()}. It will take generations.`,s,1);log(`${s.name} began building ${/^[aeiou]/i.test(T.n)?'an':'a'} ${T.n.toLowerCase()}.`,2);
 }
 /* ---- megastructure sprites ---- */
 const MPAL={meadow:{arco:['#c0d8e0','#a8c8d8'],roof:'#5a9a48',top:'#e8eef4',stat:['#4f9a80','#3a7a66','#7acaa8']},
