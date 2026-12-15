@@ -2152,7 +2152,7 @@ function setSea(level,L){
  const gone=L.filter(s=>!s.dead&&ter[s.y*M+s.x]===0);drowned=gone.length;
  labelComp();seaP.clear();tDirty=true;oDirty=true;
  if(liveMode){boats=boats.filter(b=>ter[Math.round(b.y)*M+Math.round(b.x)]===0);fauna=[]}
- if(level>prev&&level>0)event('The Seas Rise',drowned?`The oceans are rising. ${drowned} town${drowned>1?'s':''} slipped under the waves, and the beaches are gone.`:'The oceans are rising. Beaches and low fields are slipping under the waves.',null);
+ if(level>prev&&level>0)event('The Seas Rise',(c.co2*1.3>.6?'The ice is melting in the heat from a thousand chimneys. ':'')+(drowned?`The oceans are rising. ${drowned} town${drowned>1?'s':''} slipped under the waves, and the beaches are gone.`:'The oceans are rising. Beaches and low fields are slipping under the waves.'),null);
  else if(level>prev&&prev<0)log(`The sea has come back up and covered the land bridges.${drowned?` ${drowned===1?'A town':drowned+' towns'} built on them went under.`:''}`,2);
  else if(level<0)event('Land Bridges','So much water is locked up in the ice that the sea has fallen. Islands are joined by bridges of land, and animals are walking across.',null);
  else if(level<prev)log('The seas have fallen back a little. Old drowned fields are drying out.',2);
