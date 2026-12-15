@@ -880,7 +880,8 @@ function plantGarden(s,i){const cul=S.tribes[s.t].cul,n=[i-1,i+1,i-M,i+M,i-M-1,i
 /* ================= world logic ================= */
 const log=(tx,m=1,h)=>{if(window.__lg)window.__lg.push([m,tx]);S.log.unshift(h?{y:S.year,tx,m,h}:{y:S.year,tx,m});S.ev++;if(S.log.length>160)S.log.pop();if(liveMode&&!pend&&typeof hotLog==='function')hotLog(tx,m,h)};
 const live=()=>S.set.filter(s=>!s.dead);
-const byId=id=>S.set.find(s=>s.id===id);
+/* towns by id: an index rebuilt whenever the town list is replaced or grows (towns are only ever pushed, or filtered into a new list) */
+let BI=null,BIs=null,BIn=-1;const byId=id=>{if(BIs!==S.set||BIn!==S.set.length){BI=new Map();for(const s of S.set)if(!BI.has(s.id))BI.set(s.id,s);BIs=S.set;BIn=S.set.length}return BI.get(id)};
 const tribeOf=s=>S.tribes[s.t];
 const tE=s=>S.tribes[s.t].E;
 const WAYS={sea:['seafarers','They live by the sea and sail far along the coast.'],farm:['farmers','Wide fields, full granaries, turning windmills.'],war:['warriors','Proud, quarrelsome and behind strong walls.'],learn:['scholars','Always asking why. Ideas come to them first.'],build:['builders','They love to build big: temples, towers, wonders.'],wood:['forest folk','They live gently with the woods and cut little.']};
