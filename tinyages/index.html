@@ -335,6 +335,7 @@ function tileTop(i,x,y,dx,dy,X,Y,r,hw){
  return SH(c,f);
 }
 function sideCol(i,k,left){
+ if(dr[i]===128)return k===0?SH(SWC2,left?.8:.95):SH(k&1?SWC:SH(SWC,.86),left?.72:.9);
  const t=ter[i];let c=t===1?T.sideS:t===4?(hsh(i,k*3+(left?1:0))<40?SH(T.sideR,.85):hsh((i%M)>>3,(i/M)>>3)<128?MX(T.sideR,RKW,.25):T.sideR):t===5?T.sideW:T.sideE;
  if(k===0&&(t===2||t===3)&&!use[i])c=T.lipG;
  if(k%LV===LV-1)c=SH(c,.86);
@@ -351,7 +352,7 @@ function drawTile(x,y){
   for(let dx=-hw;dx<hw;dx++){const X=sx+dx;buf[Y*WWp+X]=tileTop(i,x,y,dx,dy,X,Y,r,hw)}}
  if(ter[i]===0&&(hsh(x,y)&7)===0)wpOut.push([sx,sy]);
 }
-let wpOut=[],tJob=null,tSync=true,gly=null;const GLC=PK('#f4f1e6');
+let wpOut=[],tJob=null,tSync=true,gly=null;const GLC=PK('#f4f1e6'),SWC=PK('#7a7670'),SWC2=PK('#e2ded4');
 function glyBuild(){gly=null;for(const w of (S&&S.works)||[])if(w.k==='glyph'&&w.tiles){gly=gly||new Uint8Array(N);const f=Math.max(.3,1-(S.year-w.y0)/4000);for(const i of w.tiles)if(ter[i]>=1&&ter[i]<=3)gly[i]=Math.round(250*f)}}
 function tBack(){const bg=T.bg;buf.fill(bg);for(let y=0;y<WHp;y+=2)for(let x=(y>>1)&3;x<WWp;x+=9)if(hsh(x,y)<20)buf[y*WWp+x]=SH(bg,1.12)}
 function drawTerrain(){
@@ -1784,8 +1785,13 @@ function personAt(g,x,y,a,t){
 }
 /* ---- a proper mushroom cloud ---- */
 const NKP=[[255,255,255],[255,246,200],[255,206,110],[245,140,60],[190,80,46],[120,72,60],[104,96,96],[128,122,120]];
-function nkCol(T,sh){const f=Math.max(0,Math.min(NKP.length-1.001,(1-T)*(NKP.length-1))),i=Math.floor(f),q=f-i,a=NKP[i],b=NKP[i+1];return`rgb(${Math.round((a[0]+(b[0]-a[0])*q)*sh)},${Math.round((a[1]+(b[1]-a[1])*q)*sh)},${Math.round((a[2]+(b[2]-a[2])*q)*sh)})`}
-function pb(g,cx,cy,rx,ry,col){if(rx<.5)return;g.fillStyle=col;ry=Math.max(1,ry);for(let yy=-Math.round(ry);yy<=Math.round(ry);yy++){const w=rx*Math.sqrt(Math.max(0,1-(yy/ry)**2));if(w<.5)continue;g.fillRect(Math.round(cx-w),Math.round(cy+yy),Math.round(w*2),1)}}
+const NKC=new Map();function nkCol(T,sh){const key=Math.round(Math.max(0,T)*96)*1000+Math.round(sh*100);let c=NKC.get(key);if(!c){c=nkCol0(Math.round(Math.max(0,T)*96)/96,sh);NKC.set(key,c)}return c}
+function nkCol0(T,sh){const f=Math.max(0,Math.min(NKP.length-1.001,(1-T)*(NKP.length-1))),i=Math.floor(f),q=f-i,a=NKP[i],b=NKP[i+1];return`rgb(${Math.round((a[0]+(b[0]-a[0])*q)*sh)},${Math.round((a[1]+(b[1]-a[1])*q)*sh)},${Math.round((a[2]+(b[2]-a[2])*q)*sh)})`}
+/* a pixel ellipse, drawn as rows; rows of the same span are merged into one rectangle */
+function pb(g,cx,cy,rx,ry,col){if(rx<.5)return;g.fillStyle=col;ry=Math.max(1,ry);const R=Math.round(ry);let px=0,pw=0,py=0,ph=0;
+ for(let yy=-R;yy<=R;yy++){const w=rx*Math.sqrt(Math.max(0,1-(yy/ry)**2));if(w<.5)continue;const X=Math.round(cx-w),W=Math.round(w*2),Y=Math.round(cy+yy);
+  if(ph&&X===px&&W===pw&&Y===py+ph){ph++;continue}if(ph)g.fillRect(px,py,pw,ph);px=X;pw=W;py=Y;ph=1}
+ if(ph)g.fillRect(px,py,pw,ph)}
 function drawNuke(g,p,t){const L=p.L,s=p.s||1,A=Math.min(1,(p.l-L)/7),X0=p.x,Y0=p.y,drift=L*1.6*s,
   e1=1-Math.exp(-L/2.4),h=(20+108*e1)*s,rx=(9+40*(1-Math.exp(-L/1.9)))*s,ry=rx*.42,cx=X0+drift,cy=Y0-h,T=Math.exp(-L/2.8),Tc=Math.exp(-L/6);
  // ground surge and glow
@@ -1805,6 +1811,15 @@ function drawNuke(g,p,t){const L=p.L,s=p.s||1,A=Math.min(1,(p.l-L)/7),X0=p.x,Y0=
  lump(true);pb(g,cx-rx*.15,cy-ry*.9,rx*.38,ry*.5,nkCol(Math.min(1,T*1.3+.05),1.08));
  if(Tc>.12){g.globalAlpha=Math.min(.85,Tc*1.3)*A;pb(g,cx+rx*.05,cy+ry*.95,rx*.42,ry*.28,nkCol(Math.min(1,.45+Tc*.6),1.05))}g.globalAlpha=A;
  if(L<1.2){g.globalAlpha=(1.2-L)/1.2;pb(g,cx,cy,rx*.6,rx*.5,'#ffffff')}g.globalAlpha=1}
+/* once the fireball has settled, a cloud changes slowly: draw it to its own small canvas a few times a second and blit it in between */
+const NKPOOL=[];
+function nukeCached(g,p,t){
+ if(p.L<3.5){drawNuke(g,p,t);return}
+ const ox=100,oy=214,fx=p.x-Math.floor(p.x),fy=p.y-Math.floor(p.y);
+ if(!p.cv){p.cv=NKPOOL.pop()||Object.assign(document.createElement('canvas'),{width:300,height:244});p.cL=-1}
+ if(p.L-p.cL>.12){const c=p.cv.getContext('2d');c.clearRect(0,0,300,244);drawNuke(c,{L:p.L,l:p.l,s:p.s,x:ox+fx,y:oy+fy},t);p.cL=p.L}
+ g.globalAlpha=1;g.drawImage(p.cv,Math.floor(p.x)-ox,Math.floor(p.y)-oy);
+ if(p.L+.2>=p.l&&NKPOOL.length<6){NKPOOL.push(p.cv);p.cv=null}}
 function drawBoat(g,b,t){
  const [sx,sy]=proj(b.x,b.y,0),x=Math.round(sx),y=Math.round(sy)+Math.round(Math.sin(t*2+b.x)*.6),Ee=b.E||0,d=b.dir||1;
  g.fillStyle='rgba(255,255,255,.55)';g.fillRect(x-5*d-1,y+1,3,1);
@@ -1841,7 +1856,7 @@ function drawFests(g,t,Lt){
  for(const p of fparts){p.L+=dt;if(p.L>=p.l){if(p.k==='rk'){const n=22+Math.floor(Math.random()*12),c2=Math.random()<.3?pick(FWC):p.col;for(let k=0;k<n;k++){const a=k/n*Math.PI*2,v=rnd(14,24);out.push({k:'sp',x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,l:rnd(1,1.6),L:0,col:k%3?p.col:c2,gr:7})}}continue}
   out.push(p);const a=1-p.L/p.l;
   if(p.k==='msl'){if(p.L<0)continue;const q=p.L/p.l,x=p.x0+(p.x1-p.x0)*q,y=p.y0+(p.y1-p.y0)*q-Math.sin(Math.PI*q)*(Math.hypot(p.x1-p.x0,p.y1-p.y0)*.4+80);g.globalAlpha=1;g.fillStyle='#ffffff';g.fillRect(Math.round(x),Math.round(y),2,2);if(Math.random()<.7)out.push({k:'sm',x,y,vx:0,vy:0,l:rnd(1.5,3),L:0});if(p.L+dt>=p.l){out.push({k:'fl',x:p.x1,y:p.y1,L:0,l:2.2});out.push({k:'nk',x:p.x1,y:p.y1,L:0,l:26,s:.9+Math.random()*.3});for(let q2=0;q2<40;q2++)out.push({k:'sp',x:p.x1,y:p.y1-4,vx:rnd(-30,30),vy:-rnd(10,40),l:rnd(1,2.2),L:0,col:Math.random()<.5?'#ffd36b':'#ff8a3c',gr:30})}continue}
-  if(p.k==='nk'){drawNuke(g,p,t);continue}
+  if(p.k==='nk'){if(!(p.x+170<VR[0]||p.x-100>VR[0]+VR[2]||p.y+30<VR[1]||p.y-200>VR[1]+VR[3]))nukeCached(g,p,t);continue}
   if(p.k==='aa'){const q=Math.min(1,p.L/p.l),x=p.x0+(p.x1-p.x0)*q,y=p.y0+(p.y1-p.y0)*q;g.globalAlpha=1;g.fillStyle=p.c||'#fff3a0';g.fillRect(Math.round(x),Math.round(y),1,2);g.globalAlpha=.5;g.fillRect(Math.round(x-(p.x1-p.x0)*.05),Math.round(y-(p.y1-p.y0)*.05),1,1);if(p.L+dt>=p.l){for(let q2=0;q2<6;q2++)out.push({k:'sp',x:p.x1,y:p.y1,vx:rnd(-12,12),vy:rnd(-12,6),l:.5,L:0,col:p.c?'#c8f8ff':'#ffd36b',gr:20})}continue}
   if(p.k==='jet'){p.x+=p.vx*dt;const X=Math.round(p.x),Y=Math.round(p.y);g.globalAlpha=1;g.fillStyle='#5a6070';g.fillRect(X-3,Y,7,1);g.fillRect(X-1,Y-1,2,3);g.fillStyle=p.c;g.fillRect(X-3,Y-1,1,1);g.globalAlpha=.4;g.fillStyle='#ffffff';g.fillRect(X-12,Y,8,1);continue}
   if(p.k==='met'){const q=Math.min(1,p.L/p.l),x=p.x0+(p.x1-p.x0)*q,y=p.y0+(p.y1-p.y0)*q;g.globalAlpha=1;g.fillStyle='#fff6d0';g.fillRect(Math.round(x)-1,Math.round(y)-1,3,3);for(let k=1;k<10;k++){g.globalAlpha=1-k/10;g.fillStyle=k<4?'#ffb02e':'#ff6a1e';g.fillRect(Math.round(x-(p.x1-p.x0)*k*.012),Math.round(y-(p.y1-p.y0)*k*.012),2,2)}if(p.L+dt>=p.l){out.push({k:'fl',x:p.x1,y:p.y1,L:0,l:2.5});for(let q2=0;q2<50;q2++)out.push({k:'mu',x:p.x1+rnd(-3,3),y:p.y1,vx:rnd(-12,12),vy:-rnd(6,22),sp:0,l:rnd(3,6),L:0})}continue}
@@ -2145,19 +2160,28 @@ function climate(L){
 function seaSpot(f){for(let k=0;k<4000;k++){const i=Math.floor(Math.random()*N);if(f(i))return{x:i%M,y:(i/M)|0}}return null}
 function setSea(level,L){
  const c=S.cl,prev=c.sl;c.sl=level;
- for(let i=0;i<N;i++){if(dr[i]===255){ter[i]=0;elev[i]=0;wd[i]=0;dr[i]=0;tree[i]=0;use[i]=0}else if(dr[i]){ter[i]=dr[i]-1;dr[i]=0}}
+ for(let i=0;i<N;i++){if(dr[i]===255){ter[i]=0;elev[i]=0;wd[i]=0;dr[i]=0;tree[i]=0;use[i]=0}else if(dr[i]===128)dr[i]=0;else if(dr[i]){ter[i]=dr[i]-1;dr[i]=0}}
  let drowned=0;
- if(level>0){const q=[];for(let i=0;i<N;i++)if(ter[i]===0&&!dr[i])q.push(i);const seen=new Uint8Array(N);
-  while(q.length){const i=q.pop();for(const j of nb4(i)){if(seen[j]||!ter[j]||ter[j]>=4||elev[j]>level)continue;seen[j]=1;dr[j]=ter[j]+1;ter[j]=0;wd[j]=0;tree[j]=0;use[j]=0;gard[j]=0;lava[j]=0;q.push(j)}}}
+ /* the sea creeps a few tiles inland per level: coasts drown, the heartlands stay dry */
+ /* some towns of the Modern Age and after build sea walls, the richer and later the likelier,, and keep their streets dry (dr 128 marks a walled tile) */
+ const walls=[];
+ if(level>0){for(const s of L){if(s.dead||s.pop<30||Math.random()>[0,0,0,0,0,0,0,.3,.55,.8][Math.min(9,tE(s))]*Math.min(1,s.pop/60))continue;const r=1.5+Math.min(2.5,s.pop/80),R=Math.ceil(r),mk=[];
+   for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const x=s.x+dx,y=s.y+dy;if(x<1||y<1||x>=M-1||y>=M-1||Math.hypot(dx,dy)>r)continue;const i=y*M+x;if(ter[i]>=1&&ter[i]<=3&&elev[i]<=level&&!dr[i]){dr[i]=128;mk.push(i)}}
+   if(mk.length)walls.push([s,mk])}}
+ if(level>0){let q=[];for(let i=0;i<N;i++)if(ter[i]===0&&!dr[i])q.push(i);const seen=new Uint8Array(N);
+  for(let d=0;d<level*3&&q.length;d++){const nq=[];for(const i of q)for(const j of nb4(i)){if(seen[j]||!ter[j]||ter[j]>=4||elev[j]>level||dr[j]===128)continue;seen[j]=1;dr[j]=ter[j]+1;ter[j]=0;wd[j]=0;tree[j]=0;use[j]=0;gard[j]=0;lava[j]=0;nq.push(j)}q=nq}}
  else if(level<0){for(let i=0;i<N;i++)if(ter[i]===0&&wd[i]===0&&!riv[i]){dr[i]=255;ter[i]=1;elev[i]=1}}
  for(const b of S.b)if(!b.ruin&&(ter[b.i]===0||(b.foot&&b.foot.some(j=>ter[j]===0))))ruin(b);
+ const held=[];for(const [s,mk] of walls){if(mk.some(i=>nb4(i).some(j=>dr[j]&&dr[j]<128)))held.push(s);else for(const i of mk)dr[i]=0}
  const gone=L.filter(s=>!s.dead&&ter[s.y*M+s.x]===0);drowned=gone.length;
  labelComp();seaP.clear();tDirty=true;oDirty=true;
  if(liveMode){boats=boats.filter(b=>ter[Math.round(b.y)*M+Math.round(b.x)]===0);fauna=[]}
- if(level>prev&&level>0)event('The Seas Rise',(c.co2*1.3>.6?'The ice is melting in the heat from a thousand chimneys. ':'')+(drowned?`The oceans are rising. ${drowned} town${drowned>1?'s':''} slipped under the waves, and the beaches are gone.`:'The oceans are rising. Beaches and low fields are slipping under the waves.'),gone.slice().sort((a,b)=>b.pop-a.pop)[0]||seaSpot(i=>dr[i]&&dr[i]!==255));
+ if(level>prev&&level>0)event('The Seas Rise',(c.co2*1.3>.6?'The ice is melting in the heat from a thousand chimneys. ':'')+(drowned?`The oceans are rising. ${drowned} town${drowned>1?'s':''} slipped under the waves, and the beaches are gone.`:'The oceans are rising. Beaches and low fields are slipping under the waves.'),gone.slice().sort((a,b)=>b.pop-a.pop)[0]||seaSpot(i=>dr[i]&&dr[i]<128));
  else if(level>prev&&prev<0)log(`The sea has come back up and covered the land bridges.${drowned?` ${drowned===1?'A town':drowned+' towns'} built on them went under.`:''}`,2);
  else if(level<0)event('Land Bridges','So much water is locked up in the ice that the sea has fallen. Islands are joined by bridges of land, and animals are walking across.',seaSpot(i=>dr[i]===255&&nb4(i).some(j=>ter[j]>=2&&dr[j]!==255)));
  else if(level<prev)log('The seas have fallen back a little. Old drowned fields are drying out.',2);
+ if(held.length){const nm=held.sort((a,b)=>b.pop-a.pop).map(s=>s.name),ls=nm.length>3?nm.slice(0,2).join(', ')+` and ${nm.length-2} other towns`:nm.length>1?nm.slice(0,-1).join(', ')+' and '+nm[nm.length-1]:nm[0];
+  log(held.length===1?`${ls} had built sea walls in time. It stands dry while the water rises around it.`:`Behind new sea walls, ${ls} stand dry while the water rises around them.`,1)}
  for(const s of gone)abandon(s,1);
  /* the people of a drowned town move a little inland and start again where there is room */
  if(level>prev&&gone.length){const moved=[];for(const s of gone){if(s.pop<6)continue;let best=null;
